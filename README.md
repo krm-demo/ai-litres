@@ -20,6 +20,9 @@ This is a personal project, not affiliated with Litres.
 
 ## API
 
+Read and try it on https://books.krm-demo.org/docs. The same as a file for programs:
+[openapi.yaml](src/main/resources/openapi.yaml), served at `/openapi.yaml`. The tests fail when it and the code differ.
+
 Everybody reads the books marked `is_public`. The owner sees and changes everything with a key, sent as
 `Authorization: Bearer <key>`. A hidden book answers 404, exactly like one that does not exist.
 
@@ -45,7 +48,8 @@ curl -s -X PATCH "$URL/api/v1/books/101" -H "Authorization: Bearer $KEY" -H 'Con
      -d '{"status": "finished", "finished_on": "2026-12-20"}'
 ```
 
-**Pages:** `/` (search and list), `/books/{id}`, `/stats`. `/login` asks for the key and keeps the browser signed in for 90 days
+**Pages:** `/` (search and list), `/books/{id}`, `/stats`. `/docs` (the API; its Swagger UI comes from the jsDelivr
+CDN, pinned by hash). `/login` asks for the key and keeps the browser signed in for 90 days
 with a cookie that scripts cannot read; `/logout` ends it.
 
 ### A book
@@ -74,6 +78,7 @@ Package `org.krmdemo.litres`:
 | `BookFields`, `TextMatch` | The fields and their checks; the comparison of words |
 | `BookStore`, `DynamoBookStore` | The table: one item per book. A change writes only its own fields, so two edits do not undo each other |
 | `LibraryApi`, `Pages`, `OwnerKey` | HTTP and JSON; th-tool templates in `src/main/resources/pages`; the owner's key |
+| `openapi.yaml` (resources) | The description of the REST API; `OpenApiTest` compares it with the code |
 | `LibraryHandler` | Lambda entry point (function URL, payload 2.0) |
 
 Lists and searches read the whole table and keep it in memory for 30 seconds, which is cheap for a few thousand books.
