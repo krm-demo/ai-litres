@@ -26,6 +26,8 @@ public final class LibraryApi {
     }
 
     private static final String API = "/api/v1";
+    /** Swagger UI for the page /docs; pages/docs.html also pins the hashes of its two files. */
+    private static final String SWAGGER_UI = "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0/";
     private static final Set<String> FILTERS = Set.of("q", "title", "author", "genre", "series", "year", "status",
         "offset", "limit");
 
@@ -105,7 +107,7 @@ public final class LibraryApi {
                 default -> throw notAllowed(method, "GET, PATCH, DELETE");
             };
         }
-        throw new Refusal(404, "no such path: " + path + " (see https://github.com/krm-demo/ai-litres#api)");
+        throw new Refusal(404, "no such path: " + path + " (see /docs)");
     }
 
     /** The body as JSON. The content type is required: with it a foreign web page cannot send a request in the owner's name. */
@@ -152,11 +154,17 @@ public final class LibraryApi {
             return html(200, pages.book(caller, library.get(caller, path.substring("/books/".length()))));
         }
         if (path.equals("/login")) {
-            Response r = html(200, pages.login());
-            // The only script of the site, allowed by its hash.
+            return allow(html(200, pages.login()), "connect-src 'self'; script-src " + pages.loginScriptSource());
+        }
+        if (path.equals("/docs")) {
+            Response r = html(200, pages.docs(caller));
             r.headers().computeIfPresent("content-security-policy",
-                (k, v) -> v + "; connect-src 'self'; script-src '" + pages.loginScriptHash() + "'");
-            return r;
+                (k, v) -> v.replace("style-src", "style-src " + SWAGGER_UI + "swagger-ui.css"));
+            return allow(r, "img-src 'self' data:; connect-src 'self'; script-src " + SWAGGER_UI + "swagger-ui-bundle.js "
+                + pages.docsScriptSource());
+        }
+        if (path.equals("/openapi.yaml")) {
+            return new Response(200, headers("application/yaml; charset=utf-8"), pages.openapi());
         }
         if (path.equals("/session")) {
             // The sign-in page sends the key here as a program would and gets the cookie.
@@ -174,6 +182,12 @@ public final class LibraryApi {
             return new Response(200, headers("text/plain; charset=utf-8"), "ok");
         }
         throw new Refusal(404, "no such page: " + path);
+    }
+
+    /** Adds rules to the Content-Security-Policy of a page; without them a page runs no script at all. */
+    private static Response allow(Response r, String rules) {
+        r.headers().computeIfPresent("content-security-policy", (k, v) -> v + "; " + rules);
+        return r;
     }
 
     private static Response html(int status, String body) {

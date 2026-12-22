@@ -21,6 +21,9 @@ final class Pages {
     private final String error = template("error");
     private final String login = template("login");
     private final String loginScript = resource("login.js");
+    private final String docs = template("docs");
+    private final String docsScript = resource("docs.js");
+    private final String openapi = resource("/openapi.yaml");
 
     String list(Caller caller, Map<String, String> query, Library.Page page) {
         Map<String, Object> vars = new LinkedHashMap<>();
@@ -56,9 +59,27 @@ final class Pages {
         return render(login, Caller.ANONYMOUS, Map.of()).replace("/*SCRIPT*/", loginScript);
     }
 
-    /** The hash of the script for the Content-Security-Policy: the page may run this script and no other. */
-    String loginScriptHash() {
-        return "sha256-" + Base64.getEncoder().encodeToString(OwnerKey.hash(loginScript));
+    /** The page to read and try the API: Swagger UI over {@link #openapi()}. */
+    String docs(Caller caller) {
+        return render(docs, caller, Map.of()).replace("/*SCRIPT*/", docsScript);
+    }
+
+    /** The OpenAPI description of the REST API. */
+    String openapi() {
+        return openapi;
+    }
+
+    /** The script of the sign-in page as a source for the Content-Security-Policy: this script and no other. */
+    String loginScriptSource() {
+        return source(loginScript);
+    }
+
+    String docsScriptSource() {
+        return source(docsScript);
+    }
+
+    private static String source(String script) {
+        return "'sha256-" + Base64.getEncoder().encodeToString(OwnerKey.hash(script)) + "'";
     }
 
     private static String render(String template, Caller caller, Map<String, Object> vars) {
@@ -83,9 +104,10 @@ final class Pages {
     }
 
     private static String resource(String name) {
-        try (InputStream in = Pages.class.getResourceAsStream("/pages/" + name)) {
+        String path = name.startsWith("/") ? name : "/pages/" + name;
+        try (InputStream in = Pages.class.getResourceAsStream(path)) {
             if (in == null) {
-                throw new IllegalStateException("missing resource /pages/" + name);
+                throw new IllegalStateException("missing resource " + path);
             }
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {

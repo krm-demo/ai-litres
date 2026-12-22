@@ -1,0 +1,325 @@
+openapi: 3.1.0
+info:
+  title: ai-litres
+  version: "1"
+  summary: A personal book library.
+  description: |
+    Is this book in the library, when was it bought, has it been read?
+
+    - **Everybody** sees only the books marked `is_public`. A hidden book answers 404, exactly like one that does not
+      exist.
+    - **The owner** sees and changes everything with a key, sent as `Authorization: Bearer <key>`. A browser that is
+      signed in on `/login` needs no key here.
+    - **A request with a body** to books.krm-demo.org also needs the header `x-amz-content-sha256` with the SHA-256 of
+      the body in hex; without it AWS answers 403. The "try it" page adds it by itself.
+    - An unknown value is `null`, never guessed. Unknown fields and parameters are refused with 400.
+
+    The changes made on this page are real.
+  license:
+    name: Apache 2.0
+    identifier: Apache-2.0
+externalDocs:
+  description: The code on GitHub
+  url: https://github.com/krm-demo/ai-litres
+servers:
+  - url: /
+    description: The site this description comes from
+  - url: https://books.krm-demo.org
+security:
+  - {}
+  - ownerKey: []
+tags:
+  - name: Read
+  - name: Change
+    description: Only with the owner's key.
+
+paths:
+  /api/v1/books:
+    get:
+      operationId: listBooks
+      tags: [Read]
+      summary: List and filter books
+      description: |
+        The best matches first when words are searched, otherwise the newest purchases first. Letter case, punctuation
+        and е/ё do not matter, and a word may be only started.
+      parameters:
+        - {name: q, in: query, description: "Words of the title, author or series", schema: {$ref: "#/components/schemas/Words"}}
+        - $ref: "#/components/parameters/title"
+        - $ref: "#/components/parameters/author"
+        - {name: genre, in: query, schema: {$ref: "#/components/schemas/Words"}}
+        - {name: series, in: query, schema: {$ref: "#/components/schemas/Words"}}
+        - {name: year, in: query, description: The year of the purchase, schema: {type: integer}}
+        - {name: status, in: query, schema: {$ref: "#/components/schemas/Status"}}
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200": {$ref: "#/components/responses/BookList"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+    post:
+      operationId: createBook
+      tags: [Change]
+      summary: Add a book
+      description: The id is the given one, else the litres id, else a new one.
+      security: [{ownerKey: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/NewBook"}
+            example: {title: A paper book, authors: [Somebody], format: paper, status: reading}
+      responses:
+        "201":
+          description: The new book
+          headers:
+            location: {description: The address of the book, schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Book"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "409": {description: The id is taken, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "415": {$ref: "#/components/responses/NotJson"}
+  /api/v1/books/search:
+    get:
+      operationId: searchBooks
+      tags: [Read]
+      summary: '"Do I have this book?"'
+      description: Needs `title` or `author`, or both. No result is a normal answer with `"match":"none"`, not an error.
+      parameters:
+        - $ref: "#/components/parameters/title"
+        - $ref: "#/components/parameters/author"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200": {$ref: "#/components/responses/BookList"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/v1/books/import:
+    post:
+      operationId: importBooks
+      tags: [Change]
+      summary: Add or refresh many books
+      description: |
+        Only the given fields are written and `null` ones are skipped, so a second import keeps what was recorded by
+        hand. A wrong book is reported and the others are saved. Every book needs `id` or `litres_id`.
+      security: [{ownerKey: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              maxItems: 500
+              items: {$ref: "#/components/schemas/NewBook"}
+            example: [{litres_id: 101, title: An example}]
+      responses:
+        "200":
+          description: What was saved and what was not
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ImportResult"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "413": {description: More than 500 books, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "415": {$ref: "#/components/responses/NotJson"}
+  /api/v1/books/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: The litres id, or the id that the library gave to another book
+        schema: {type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"}
+    get:
+      operationId: getBook
+      tags: [Read]
+      summary: Read one book
+      responses:
+        "200": {$ref: "#/components/responses/OneBook"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NoBook"}
+    patch:
+      operationId: updateBook
+      tags: [Change]
+      summary: Change some fields of a book
+      description: Only the given fields change, and `null` clears one. `id` cannot change and `title` cannot be cleared.
+      security: [{ownerKey: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/Book"}
+            example: {status: finished, finished_on: "2026-12-20"}
+      responses:
+        "200": {$ref: "#/components/responses/OneBook"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NoBook"}
+        "415": {$ref: "#/components/responses/NotJson"}
+    delete:
+      operationId: deleteBook
+      tags: [Change]
+      summary: Delete a book
+      security: [{ownerKey: []}]
+      responses:
+        "204": {description: Deleted}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NoBook"}
+  /api/v1/stats:
+    get:
+      operationId: getStats
+      tags: [Read]
+      summary: Totals by status, purchase year, author and genre
+      parameters:
+        - {name: year, in: query, description: Only the books bought in this year, schema: {type: integer}}
+      responses:
+        "200":
+          description: Totals of the books that the caller may see
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Stats"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+
+components:
+  securitySchemes:
+    ownerKey:
+      type: http
+      scheme: bearer
+      description: The owner's key
+
+  parameters:
+    title: {name: title, in: query, description: Words of the title in any of its languages, schema: {$ref: "#/components/schemas/Words"}}
+    author: {name: author, in: query, schema: {$ref: "#/components/schemas/Words"}}
+    offset: {name: offset, in: query, description: How many books to skip, schema: {type: integer, minimum: 0, default: 0}}
+    limit: {name: limit, in: query, description: How many books to return, schema: {type: integer, minimum: 1, maximum: 200, default: 50}}
+
+  responses:
+    BookList:
+      description: One page of books
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/BookList"}
+    OneBook:
+      description: The book
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Book"}
+    BadRequest:
+      description: A wrong parameter, field or value; `error` says which
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    Unauthorized:
+      description: The key is wrong, or it is missing where only the owner may go
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    NoBook:
+      description: There is no such book, or it is hidden from the caller
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    NotJson:
+      description: "The body was not sent as `content-type: application/json`"
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+
+  schemas:
+    Words: {type: string, maxLength: 200}
+    Status:
+      type: string
+      enum: [unread, reading, finished, abandoned]
+    Book:
+      type: object
+      description: "`download_links` and `is_public` are shown only to the owner."
+      properties:
+        id: {type: string, description: "The litres id, or another id for a book from elsewhere"}
+        litres_id: {type: [integer, "null"], minimum: 0}
+        title: {type: string, maxLength: 2000}
+        title_alt: {type: [string, "null"], maxLength: 2000, description: "The title in another language, recorded by the owner"}
+        authors: {type: [array, "null"], maxItems: 100, items: {type: string}}
+        translators: {type: [array, "null"], maxItems: 100, items: {type: string}}
+        series: {type: [array, "null"], maxItems: 100, items: {type: string}}
+        genres: {type: [array, "null"], maxItems: 100, items: {type: string}}
+        language: {type: [string, "null"], maxLength: 2000}
+        format: {type: [string, "null"], enum: [ebook, audiobook, paper, null], description: "Never null in an answer"}
+        source: {type: [string, "null"], maxLength: 2000, description: "`litres` for a book with a litres id, unless set"}
+        purchased_at: {type: [string, "null"], description: "Date and time as litres gives them, without a time zone", examples: ["2026-06-02T11:09:22"]}
+        date_written_at: {type: [string, "null"], format: date}
+        publication_date: {type: [string, "null"], format: date}
+        on_sale_at: {type: [string, "null"], description: "Date and time as litres gives them, without a time zone", examples: ["2026-06-02T11:09:22"]}
+        status: {type: [string, "null"], enum: [unread, reading, finished, abandoned, null], description: "What the owner recorded, else told by the reading progress; never null in an answer"}
+        finished_on: {type: [string, "null"], format: date}
+        last_read_at: {type: [string, "null"], description: "Date and time as litres gives them, without a time zone", examples: ["2026-06-02T11:09:22"]}
+        read_percent: {type: [integer, "null"], minimum: 0, maximum: 100, description: Reading progress at litres}
+        is_finished: {type: [boolean, "null"], description: Finished according to litres}
+        isbn: {type: [string, "null"], maxLength: 2000}
+        rightholder: {type: [string, "null"], maxLength: 2000}
+        length_raw: {type: [integer, "null"], minimum: 0, description: The length as litres gives it}
+        art_type: {type: [integer, "null"], minimum: 0, description: The type of the book at litres; 1 is an audiobook}
+        url: {type: [string, "null"], format: uri, description: "The page of the book; https, without a session token"}
+        download_links:
+          type: [array, "null"]
+          maxItems: 100
+          description: Links that work only with the owner's own litres sign-in; one with a session token is refused
+          items: {$ref: "#/components/schemas/DownloadLink"}
+        is_public: {type: [boolean, "null"], description: "Visible to everybody; never null in an answer, false unless set"}
+    NewBook:
+      allOf:
+        - $ref: "#/components/schemas/Book"
+        - required: [title]
+    DownloadLink:
+      type: object
+      required: [format, url]
+      properties:
+        format: {type: string, examples: [epub]}
+        url: {type: string, format: uri}
+    BookList:
+      type: object
+      required: [total, offset, limit, match, books]
+      properties:
+        total: {type: integer, description: All matches}
+        offset: {type: integer}
+        limit: {type: integer}
+        match:
+          type: string
+          enum: [exact, similar, none]
+          description: "`similar`: nothing matched as written, these titles are close to it"
+        books: {type: array, items: {$ref: "#/components/schemas/Book"}}
+    ImportResult:
+      type: object
+      required: [saved, rejected]
+      properties:
+        saved: {type: integer}
+        rejected:
+          type: array
+          items:
+            type: object
+            required: [index, litres_id, error]
+            properties:
+              index: {type: integer, description: The place in the request, from 0}
+              litres_id: {description: The litres_id of the request as it was sent}
+              error: {type: string}
+    Stats:
+      type: object
+      required: [year, total, by_status, by_purchase_year, top_authors, top_genres]
+      properties:
+        year: {type: [integer, "null"], description: "The year that was asked for; null means all"}
+        total: {type: integer}
+        by_status: {$ref: "#/components/schemas/Counts"}
+        by_purchase_year: {$ref: "#/components/schemas/Counts"}
+        top_authors: {$ref: "#/components/schemas/Counts"}
+        top_genres: {$ref: "#/components/schemas/Counts"}
+    Counts:
+      type: object
+      description: Name and number of books; the year may be `unknown`
+      additionalProperties: {type: integer}
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: {type: string}
