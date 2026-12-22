@@ -1,3 +1,5 @@
+<img src="docs/images/logo.svg" width="128" alt="A book inside [( and )]">
+
 # ai-litres
 
 Ask about a personal book library: is this book in it, when was it bought, has it been read?

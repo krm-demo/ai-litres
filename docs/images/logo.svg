@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-label="A book inside [( and )]">
+  <rect width="640" height="640" rx="96" fill="#14213d"/>
+  <g fill="none" stroke="#fca311" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M118 150H68V490H118"/><path d="M522 150H572V490H522"/>
+    <path d="M176 160Q92 320 176 480"/><path d="M464 160Q548 320 464 480"/>
+  </g>
+  <g stroke="#14213d" stroke-width="8" stroke-linejoin="round">
+    <path fill="#ffffff" d="M320 252C286 222 236 214 188 224V404C236 394 286 402 320 432Z"/>
+    <path fill="#e5e9f2" d="M320 252C354 222 404 214 452 224V404C404 394 354 402 320 432Z"/>
+  </g>
+  <g fill="none" stroke="#5c6b8a" stroke-width="9" stroke-linecap="round">
+    <path d="M214 264Q258 260 294 282"/><path d="M214 306Q258 302 294 324"/><path d="M214 348Q258 344 294 366"/>
+    <path d="M426 264Q382 260 346 282"/><path d="M426 306Q382 302 346 324"/><path d="M426 348Q382 344 346 366"/>
+  </g>
+</svg>
