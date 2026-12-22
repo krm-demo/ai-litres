@@ -1,0 +1,202 @@
+package org.krmdemo.litres;
+
+import java.net.URI;
+import java.time.DateTimeException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/** The fields of a book, their types, and the check of every value that comes from outside. */
+public final class BookFields {
+
+    enum Type { ID, TEXT, DATE, DATE_TIME, NUMBER, PERCENT, FLAG, TEXTS, LINK, DOWNLOADS, STATUS, FORMAT }
+
+    static final Set<String> STATUSES = Set.of("unread", "reading", "finished", "abandoned");
+    static final Set<String> FORMATS = Set.of("ebook", "audiobook", "paper");
+
+    private static final int MAX_TEXT = 2000;
+    private static final int MAX_LIST = 100;
+    private static final Pattern ID = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,63}");
+    /** Words that are paths of the API, so they cannot be ids. */
+    private static final Set<String> NOT_IDS = Set.of("search", "import");
+    /** Query parameters that carry a login: a stored link must work only with the reader's own sign-in. */
+    private static final Pattern SECRET_PARAM = Pattern.compile(
+        "(?i)(^|&)(sid|session|sessionid|session_id|token|access_token|auth|key|password|pwd)=");
+
+    /** All fields, in the order the API writes them. */
+    static final Map<String, Type> TYPES = types();
+
+    private BookFields() {
+    }
+
+    private static Map<String, Type> types() {
+        Map<String, Type> t = new LinkedHashMap<>();
+        t.put("id", Type.ID);
+        t.put("litres_id", Type.NUMBER);
+        t.put("title", Type.TEXT);
+        t.put("title_alt", Type.TEXT);
+        t.put("authors", Type.TEXTS);
+        t.put("translators", Type.TEXTS);
+        t.put("series", Type.TEXTS);
+        t.put("genres", Type.TEXTS);
+        t.put("language", Type.TEXT);
+        t.put("format", Type.FORMAT);
+        t.put("source", Type.TEXT);
+        t.put("purchased_at", Type.DATE_TIME);
+        t.put("date_written_at", Type.DATE);
+        t.put("publication_date", Type.DATE);
+        t.put("on_sale_at", Type.DATE_TIME);
+        t.put("status", Type.STATUS);
+        t.put("finished_on", Type.DATE);
+        t.put("last_read_at", Type.DATE_TIME);
+        t.put("read_percent", Type.PERCENT);
+        t.put("is_finished", Type.FLAG);
+        t.put("isbn", Type.TEXT);
+        t.put("rightholder", Type.TEXT);
+        t.put("length_raw", Type.NUMBER);
+        t.put("art_type", Type.NUMBER);
+        t.put("url", Type.LINK);
+        t.put("download_links", Type.DOWNLOADS);
+        t.put("is_public", Type.FLAG);
+        return t;
+    }
+
+    /** Checks an id. */
+    static String id(String id) {
+        if (id == null || !ID.matcher(id).matches() || NOT_IDS.contains(id)) {
+            throw new Refusal(400, "id must be 1-64 letters, digits, '.', '_' or '-', got: " + id);
+        }
+        return id;
+    }
+
+    /**
+     * Checks the fields of one book from a request.
+     *
+     * @param input JSON object of the request
+     * @return the same fields with checked values; a {@code null} value stays {@code null} ("unknown")
+     */
+    static Map<String, Object> check(Map<?, ?> input) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        input.forEach((k, v) -> {
+            String name = String.valueOf(k);
+            Type type = TYPES.get(name);
+            if (type == null) {
+                throw new Refusal(400, "unknown field: " + name);
+            }
+            out.put(name, v == null ? null : value(name, type, v));
+        });
+        return out;
+    }
+
+    private static Object value(String name, Type type, Object v) {
+        return switch (type) {
+            case ID -> id(v instanceof String || v instanceof Integer || v instanceof Long ? v.toString() : null);
+            case TEXT -> text(name, v);
+            case DATE -> {
+                String s = text(name, v);
+                try {
+                    yield LocalDate.parse(s).toString();
+                } catch (DateTimeException e) {
+                    throw new Refusal(400, name + " must be a date like 2026-12-21, got: " + s);
+                }
+            }
+            case DATE_TIME -> {
+                String s = text(name, v);
+                try {
+                    LocalDateTime.parse(s);
+                    yield s;
+                } catch (DateTimeException e) {
+                    throw new Refusal(400, name + " must be a date and time like 2026-12-21T18:30:00, got: " + s);
+                }
+            }
+            case NUMBER -> number(name, v);
+            case PERCENT -> {
+                long n = number(name, v);
+                if (n > 100) {
+                    throw new Refusal(400, name + " must be from 0 to 100, got: " + n);
+                }
+                yield n;
+            }
+            case FLAG -> {
+                if (v instanceof Boolean) {
+                    yield v;
+                }
+                throw new Refusal(400, name + " must be true or false");
+            }
+            case TEXTS -> {
+                List<Object> out = new ArrayList<>();
+                for (Object o : list(name, v)) {
+                    out.add(text(name, o));
+                }
+                yield out;
+            }
+            case LINK -> link(name, v);
+            case DOWNLOADS -> {
+                List<Object> out = new ArrayList<>();
+                for (Object o : list(name, v)) {
+                    if (!(o instanceof Map<?, ?> m) || !m.keySet().equals(Set.of("format", "url"))) {
+                        throw new Refusal(400, name + " must be a list of {\"format\", \"url\"}");
+                    }
+                    Map<String, Object> link = new LinkedHashMap<>();
+                    link.put("format", text(name, m.get("format")));
+                    link.put("url", link(name, m.get("url")));
+                    out.add(link);
+                }
+                yield out;
+            }
+            case STATUS -> oneOf(name, STATUSES, v);
+            case FORMAT -> oneOf(name, FORMATS, v);
+        };
+    }
+
+    private static String text(String name, Object v) {
+        if (v instanceof String s && !s.isBlank() && s.length() <= MAX_TEXT) {
+            return s.strip();
+        }
+        throw new Refusal(400, name + " must be text of 1 to " + MAX_TEXT + " characters");
+    }
+
+    private static long number(String name, Object v) {
+        if ((v instanceof Integer || v instanceof Long) && ((Number) v).longValue() >= 0) {
+            return ((Number) v).longValue();
+        }
+        throw new Refusal(400, name + " must be a whole number, 0 or more");
+    }
+
+    private static List<?> list(String name, Object v) {
+        if (v instanceof List<?> list && list.size() <= MAX_LIST) {
+            return list;
+        }
+        throw new Refusal(400, name + " must be a list of at most " + MAX_LIST);
+    }
+
+    private static String oneOf(String name, Set<String> allowed, Object v) {
+        if (v instanceof String s && allowed.contains(s)) {
+            return s;
+        }
+        throw new Refusal(400, name + " must be one of " + allowed.stream().sorted().toList());
+    }
+
+    private static String link(String name, Object v) {
+        String s = text(name, v);
+        URI uri;
+        try {
+            uri = URI.create(s);
+        } catch (IllegalArgumentException e) {
+            throw new Refusal(400, name + " is not a valid link");
+        }
+        // The message never repeats the link: it may hold the very secret it is refused for.
+        if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null) {
+            throw new Refusal(400, name + " must start with https://");
+        }
+        if (uri.getRawUserInfo() != null || uri.getRawQuery() != null && SECRET_PARAM.matcher(uri.getRawQuery()).find()) {
+            throw new Refusal(400, name + " must not contain a login or a session token");
+        }
+        return s;
+    }
+}

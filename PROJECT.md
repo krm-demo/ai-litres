@@ -1,6 +1,6 @@
 # My Library: REST API and MCP server
 
-Status: idea agreed, no code yet. Brief written 2026-12-21.
+Status: the core library, the REST API and the HTML pages are written; the MCP server is not. The API is in [README.md](README.md).
 
 ## Goal
 
@@ -21,11 +21,11 @@ Second goal: a small, complete example of one service exposed through both REST 
 
 - Storing, uploading or downloading book files
 - Logging in to Litres from the server, or storing Litres credentials anywhere in this project
-- Changing data through the public API or MCP tools (read-only)
+- Changing data without the owner's key, or through MCP tools (read-only)
 
 ## Architecture
 
-    Litres -> my book list -> import script -> database
+    Litres -> my book list -> import script -> DynamoDB
                                                   |
                                              core library
                                              /          \
@@ -37,22 +37,9 @@ Second goal: a small, complete example of one service exposed through both REST 
 Main rule: search, privacy and permission logic lives only in the core library.
 REST and MCP are thin layers that call the same functions, so they cannot give different answers.
 
-## Data model (draft)
+## Data model
 
-Table `books`
-
-| Column | Type | Meaning |
-|---|---|---|
-| id | integer | Internal identifier |
-| title | text | Title as shown in the store |
-| title_alt | text, optional | Title in another language |
-| author | text | Author |
-| format | text | `ebook`, `audiobook` or `paper` |
-| source | text | Where it was bought, e.g. `litres` |
-| purchased_on | date, optional | Purchase date |
-| status | text | `unread`, `reading`, `finished` or `abandoned` |
-| finished_on | date, optional | Date finished, recorded by me |
-| is_public | boolean, default false | Visible without login |
+One DynamoDB table, one item per book, keyed by the litres id. The fields are in [README.md](README.md#a-book).
 
 An unknown date stays empty and is reported as "unknown". It is never guessed.
 
@@ -76,13 +63,14 @@ An unknown date stays empty and is reported as "unknown". It is never guessed.
 - Books are hidden by default. Anonymous callers see only `is_public = true`.
 - Anonymous callers are not told that hidden books exist.
 - Secrets go in environment variables, never in the repository.
-- HTTPS only, rate limits, a maximum number of rows per response, parameterized SQL.
+- HTTPS only, a limit of parallel requests, a maximum number of rows per response.
+- Only the owner's key allows changes; AWS holds only its SHA-256.
 
-## Technology (proposed, not final)
+## Technology
 
-- Python, FastAPI for REST, the official MCP Python SDK for MCP (Streamable HTTP)
-- SQLite for local work, PostgreSQL when hosted
-- One container serving both `/api/v1` and `/mcp`
+- Java 21 on AWS Lambda with SnapStart, a function URL, DynamoDB
+- th-tool for the HTML pages
+- CloudFormation, Maven
 
 ## Stages
 
@@ -96,10 +84,7 @@ An unknown date stays empty and is reported as "unknown". It is never guessed.
 
 ## Open questions
 
-- Which domain or subdomain, and where will it be hosted?
-- How do I get the book list out of Litres? No official API for a personal library was found.
-- Is Python the right language for me?
-- Does Litres show the purchase date for every book?
+- How does an invited person sign in: with GitHub?
 
 ## Instructions for the AI assistant
 

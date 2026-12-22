@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ai-litres</title>
+<style>
+/*STYLE*/
+</style>
+</head>
+<body>
+<header><div><a class="brand" href="/"><b>[(</b> ai-litres <b>)]</b></a><a href="/stats">Totals</a><a th:unless="${owner}" href="/login">Sign in</a><a th:if="${owner}" href="/logout">Sign out</a></div></header>
+<main>
+<h1 th:text="${s.year == null ? 'Totals' : 'Books bought in ' + s.year}"></h1>
+<p><strong th:text="${s.total}"></strong> books<span th:if="${s.year != null}"> · <a href="/stats">all years</a></span></p>
+<div class="columns">
+  <section><h2>Status</h2><table><tr th:each="e : ${s.by_status}"><td><a th:href="${'/?status=' + e.key + (s.year == null ? '' : '&amp;year=' + s.year)}" th:text="${e.key}"></a></td><td th:text="${e.value}"></td></tr></table></section>
+  <section><h2>Bought by year</h2><table><tr th:each="e : ${s.by_purchase_year}"><td><a th:if="${e.key != 'unknown'}" th:href="${'/stats?year=' + e.key}" th:text="${e.key}"></a><span th:if="${e.key == 'unknown'}">unknown</span></td><td th:text="${e.value}"></td></tr></table></section>
+  <section><h2>Top authors</h2><table><tr th:each="e : ${s.top_authors}"><td><a th:href="${'/?author=' + #uris.escapeQueryParam(e.key)}" th:text="${e.key}"></a></td><td th:text="${e.value}"></td></tr></table></section>
+  <section><h2>Top genres</h2><table><tr th:each="e : ${s.top_genres}"><td><a th:href="${'/?genre=' + #uris.escapeQueryParam(e.key)}" th:text="${e.key}"></a></td><td th:text="${e.value}"></td></tr></table></section>
+</div>
+</main>
+</body>
+</html>

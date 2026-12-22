@@ -1,11 +1,18 @@
 # Real library data and secrets must never be committed: this repository is public
-/data/private/
 *.db
 *.sqlite
 *.sqlite3
 .env
 .env.*
 !.env.example
+
+/data/
+litres-*.json
+
+# Java
+target/
+dynamodb-local-metadata.json
+*.iml
 
 # Python
 __pycache__/

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ai-litres</title>
+<style>
+/*STYLE*/
+</style>
+</head>
+<body>
+<header><div><a class="brand" href="/"><b>[(</b> ai-litres <b>)]</b></a><a href="/stats">Totals</a><a th:unless="${owner}" href="/login">Sign in</a></div></header>
+<main>
+<h1>Sign in</h1>
+<form id="login" method="post">
+  <input type="text" autocomplete="username" value="owner" hidden>
+  <input id="key" type="password" autocomplete="current-password" aria-label="Owner's key" placeholder="Owner's key" required autofocus>
+  <button>Sign in</button>
+</form>
+<p id="message" class="soft" role="status">The key is in <code>~/.config/ai-litres/key</code> on the computer that deployed the library.</p>
+<script>/*SCRIPT*/</script>
+</main>
+</body>
+</html>

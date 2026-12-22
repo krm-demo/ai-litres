@@ -1,0 +1,31 @@
+package org.krmdemo.litres;
+
+import com.amazonaws.services.dynamodbv2.local.embedded.DynamoDBEmbedded;
+import com.amazonaws.services.dynamodbv2.local.shared.access.AmazonDynamoDBLocal;
+
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+import software.amazon.awssdk.services.dynamodb.model.BillingMode;
+import software.amazon.awssdk.services.dynamodb.model.KeyType;
+import software.amazon.awssdk.services.dynamodb.model.ScalarAttributeType;
+
+/** DynamoDB Local in memory with an empty table of books, the same as in {@code infra/library-api.yaml}. */
+final class LocalTable implements AutoCloseable {
+
+    static final String NAME = "books";
+
+    private final AmazonDynamoDBLocal local = DynamoDBEmbedded.create();
+    final BookStore store;
+
+    LocalTable() {
+        DynamoDbClient db = local.dynamoDbClient();
+        db.createTable(t -> t.tableName(NAME).billingMode(BillingMode.PAY_PER_REQUEST)
+            .attributeDefinitions(a -> a.attributeName("id").attributeType(ScalarAttributeType.S))
+            .keySchema(k -> k.attributeName("id").keyType(KeyType.HASH)));
+        store = new DynamoBookStore(db, NAME);
+    }
+
+    @Override
+    public void close() {
+        local.shutdownNow();
+    }
+}
