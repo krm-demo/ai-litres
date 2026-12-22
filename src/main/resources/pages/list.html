@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ai-litres</title>
+<style>
+/*STYLE*/
+</style>
+</head>
+<body>
+<header><div><a class="brand" href="/"><b>[(</b> ai-litres <b>)]</b></a><a href="/stats">Totals</a><a th:unless="${owner}" href="/login">Sign in</a></div></header>
+<main>
+<h1>Books</h1>
+<form action="/" method="get">
+  <input name="q" type="search" aria-label="Title, author or series" placeholder="Title, author or series" th:value="${query.q}">
+  <input name="genre" aria-label="Genre" placeholder="Genre" th:value="${query.genre}">
+  <input name="year" inputmode="numeric" aria-label="Year bought" placeholder="Bought in" th:value="${query.year}">
+  <select name="status" aria-label="Status">
+    <option value="">Any status</option>
+    <option th:each="s : ${ {'unread', 'reading', 'finished', 'abandoned'} }" th:value="${s}" th:text="${s}" th:selected="${s == query.status}"></option>
+  </select>
+  <input th:if="${query.author != ''}" type="hidden" name="author" th:value="${query.author}">
+  <input th:if="${query.series != ''}" type="hidden" name="series" th:value="${query.series}">
+  <button>Find</button>
+</form>
+<p th:if="${query.author != ''}">Author: <strong th:text="${query.author}"></strong> · <a href="/">all books</a></p>
+<p th:if="${query.series != ''}">Series: <strong th:text="${query.series}"></strong> · <a href="/">all books</a></p>
+<p class="note" th:if="${total == 0}">No book matches.<span th:unless="${owner}"> Only public books are shown without <a href="/login">signing in</a>.</span></p>
+<p class="note" th:if="${similar}">Nothing matches exactly. These are similar.</p>
+<div class="wide" th:if="${total > 0}">
+<table>
+  <thead><tr><th>Bought</th><th>Title</th><th>Author</th><th>Status</th></tr></thead>
+  <tbody>
+  <tr th:each="b : ${books}">
+    <td class="when" th:text="${b.purchased_at == null ? 'unknown' : b.purchased_at.substring(0, 10)}"></td>
+    <td><a th:href="${'/books/' + b.id}" th:text="${b.title}"></a></td>
+    <td th:text="${b.authors == null ? '' : #strings.listJoin(b.authors, ', ')}"></td>
+    <td><span th:text="${b.status}"></span><span class="soft" th:if="${b.status == 'reading' and b.read_percent != null}" th:text="${' ' + b.read_percent + '%'}"></span></td>
+  </tr>
+  </tbody>
+</table>
+</div>
+<nav th:if="${total > 0}">
+  <a th:if="${previous != null}" th:href="${previous}">← Previous</a>
+  <span class="soft" th:text="${from + '–' + to + ' of ' + total}"></span>
+  <a th:if="${next != null}" th:href="${next}">Next →</a>
+</nav>
+</main>
+</body>
+</html>

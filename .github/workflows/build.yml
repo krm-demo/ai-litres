@@ -1,0 +1,32 @@
+name: Build
+
+# Every push and pull request: compile, run the tests, keep the Lambda jar as an artifact.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build and test
+        run: mvn -B verify
+      - name: Check the CloudFormation template
+        run: |
+          pip install --quiet cfn-lint
+          cfn-lint infra/library-api.yaml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-litres-jar
+          path: target/ai-litres.jar
+          retention-days: 14

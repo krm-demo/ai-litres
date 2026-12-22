@@ -1,0 +1,312 @@
+package org.krmdemo.litres;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import com.fasterxml.jackson.databind.JsonNode;
+
+/** The API from the HTTP request down to DynamoDB Local. All books here are invented or classics, none is the owner's. */
+class LibraryApiTest {
+
+    static final String KEY = "correct horse";
+    static final String BOOKS = "/api/v1/books";
+    static final String MASTER = """
+        {"litres_id": 101, "title": "Мастер и Маргарита", "title_alt": "Master and Margarita",
+         "authors": ["Михаил Булгаков"], "translators": [], "genres": ["классика"], "series": [],
+         "purchased_at": "2020-05-01T10:00:00", "date_written_at": "1940-01-01", "read_percent": 100,
+         "is_finished": true, "isbn": null, "art_type": 0, "is_public": true,
+         "url": "https://www.litres.ru/book/x/master-101/",
+         "download_links": [{"format": "epub", "url": "https://www.litres.ru/download/101.epub"}]}""";
+    static final String VOLUME_1 = """
+        {"litres_id": 102, "title": "Ёжик <b>в тумане</b>. Том 1", "authors": ["Анна Тестова"],
+         "purchased_at": "2021-01-02T03:04:05", "read_percent": 40, "genres": ["сказки"], "series": ["Ёжик"]}""";
+    static final String VOLUME_2 = """
+        {"litres_id": 103, "title": "Ёжик в тумане. Том 2", "authors": ["Анна Тестова"],
+         "purchased_at": "2021-06-02T03:04:05", "read_percent": 0, "genres": ["сказки"], "art_type": 1}""";
+
+    LocalTable table;
+    Instant now = Instant.parse("2026-12-21T12:00:00Z");
+    LibraryApi api;
+
+    @BeforeEach
+    void setUp() {
+        table = new LocalTable();
+        api = new LibraryApi(new Library(table.store, () -> now),
+            new OwnerKey(HexFormat.of().formatHex(OwnerKey.hash(KEY))));
+        assertEquals(3, json(owner("POST", BOOKS + "/import", "[" + MASTER + "," + VOLUME_1 + "," + VOLUME_2 + "]"))
+            .get("saved").asInt());
+    }
+
+    @AfterEach
+    void tearDown() {
+        table.close();
+    }
+
+    // ---- requests
+
+    LibraryApi.Response call(String method, String url, String authorization, String body) {
+        Map<String, String> headers = new HashMap<>();
+        headers.put("content-type", "application/json");
+        if (authorization != null) {
+            headers.put("authorization", authorization);
+        }
+        String[] parts = url.split("\\?", 2);
+        Map<String, String> query = new HashMap<>();
+        if (parts.length == 2) {
+            for (String p : parts[1].split("&")) {
+                query.put(p.split("=")[0], p.split("=")[1]);
+            }
+        }
+        return api.handle(new LibraryApi.Request(method, parts[0], headers, query, body));
+    }
+
+    LibraryApi.Response owner(String method, String url, String body) {
+        return call(method, url, "Bearer " + KEY, body);
+    }
+
+    LibraryApi.Response anonymous(String url) {
+        return call("GET", url, null, null);
+    }
+
+    static JsonNode json(LibraryApi.Response r) {
+        try {
+            return LibraryApi.JSON.readTree(r.body());
+        } catch (Exception e) {
+            throw new AssertionError(r.body(), e);
+        }
+    }
+
+    static List<String> ids(LibraryApi.Response r) {
+        assertEquals(200, r.status(), r.body());
+        return json(r).get("books").findValuesAsText("id");
+    }
+
+    // ---- reading
+
+    @Test
+    void aBookHasEveryFieldAndUnknownOnesAreNull() {
+        JsonNode b = json(owner("GET", BOOKS + "/101", null));
+        assertEquals("Мастер и Маргарита", b.get("title").asText());
+        assertEquals("finished", b.get("status").asText());
+        assertEquals("ebook", b.get("format").asText());
+        assertEquals("litres", b.get("source").asText());
+        assertTrue(b.get("isbn").isNull());
+        assertTrue(b.get("finished_on").isNull());
+        assertEquals("epub", b.get("download_links").get(0).get("format").asText());
+        assertEquals("audiobook", json(owner("GET", BOOKS + "/103", null)).get("format").asText());
+    }
+
+    @Test
+    void searchFindsRussianEnglishAndMisspelledTitles() {
+        for (String title : List.of("мастер и маргарита", "Master and Margarita")) {
+            var r = owner("GET", BOOKS + "/search?title=" + title, null);
+            assertEquals(List.of("101"), ids(r));
+            assertEquals("exact", json(r).get("match").asText());
+        }
+        var typo = owner("GET", BOOKS + "/search?title=Мастер и Маргорита&author=Булгаков", null);
+        assertEquals(List.of("101"), ids(typo));
+        assertEquals("similar", json(typo).get("match").asText());
+    }
+
+    @Test
+    void severalMatchesAreAllReturnedAndNoneIsANormalAnswer() {
+        assertEquals(List.of("103", "102"), ids(owner("GET", BOOKS + "?author=Тестова", null)));
+        assertEquals(List.of("103"), ids(owner("GET", BOOKS + "/search?title=ежик том 2", null)));
+        var none = owner("GET", BOOKS + "/search?title=Ничего", null);
+        assertEquals(List.of(), ids(none));
+        assertEquals("none", json(none).get("match").asText());
+    }
+
+    @Test
+    void listFiltersAndPages() {
+        assertEquals(List.of("103", "102", "101"), ids(owner("GET", BOOKS, null)));
+        assertEquals(List.of("102"), ids(owner("GET", BOOKS + "?limit=1&offset=1", null)));
+        assertEquals(List.of("103", "102"), ids(owner("GET", BOOKS + "?year=2021", null)));
+        assertEquals(List.of("102"), ids(owner("GET", BOOKS + "?status=reading", null)));
+        assertEquals(List.of("101"), ids(owner("GET", BOOKS + "?genre=классика", null)));
+        assertEquals(List.of("102"), ids(owner("GET", BOOKS + "?series=ежик", null)));
+        for (String wrong : List.of("?limit=0", "?limit=201", "?offset=-1", "?year=x", "?status=lost", "?colour=red", "?q=!!")) {
+            assertEquals(400, owner("GET", BOOKS + wrong, null).status(), wrong);
+        }
+    }
+
+    @Test
+    void stats() {
+        JsonNode s = json(owner("GET", "/api/v1/stats?year=2021", null));
+        assertEquals(2, s.get("total").asInt());
+        assertEquals(2, s.get("top_authors").get("Анна Тестова").asInt());
+        assertEquals(1, s.get("by_status").get("reading").asInt());
+        assertEquals(3, json(owner("GET", "/api/v1/stats", null)).get("total").asInt());
+    }
+
+    // ---- changing
+
+    @Test
+    void createReadChangeDelete() {
+        var created = owner("POST", BOOKS, "{\"title\": \"Paper book\", \"format\": \"paper\", \"source\": \"shop\"}");
+        assertEquals(201, created.status(), created.body());
+        String at = created.headers().get("location");
+        assertEquals("unread", json(owner("GET", at, null)).get("status").asText());
+
+        var changed = owner("PATCH", at, "{\"status\": \"finished\", \"finished_on\": \"2026-12-20\", \"source\": null}");
+        assertEquals("2026-12-20", json(changed).get("finished_on").asText());
+        assertEquals("Paper book", json(changed).get("title").asText());
+        assertTrue(json(changed).get("source").isNull());
+        assertEquals(2, ids(owner("GET", BOOKS + "?status=finished", null)).size(), "the change is seen at once");
+
+        assertEquals(204, owner("DELETE", at, null).status());
+        assertEquals(404, owner("GET", at, null).status());
+        assertEquals(404, owner("DELETE", at, null).status());
+        assertEquals(404, owner("PATCH", at, "{\"title\": \"x\"}").status());
+        assertEquals(3, ids(owner("GET", BOOKS, null)).size(), "a change of a missing book adds nothing");
+    }
+
+    @Test
+    void aTakenIdIsAConflict() {
+        assertEquals(409, owner("POST", BOOKS, "{\"litres_id\": 101, \"title\": \"Other\"}").status());
+        assertEquals("Мастер и Маргарита", json(owner("GET", BOOKS + "/101", null)).get("title").asText());
+    }
+
+    @Test
+    void aSecondImportKeepsWhatTheOwnerRecorded() {
+        owner("PATCH", BOOKS + "/102", "{\"status\": \"abandoned\", \"title_alt\": \"Hedgehog\"}");
+        owner("POST", BOOKS + "/import", "[" + VOLUME_1.replace("40", "55") + "]");
+        JsonNode b = json(owner("GET", BOOKS + "/102", null));
+        assertEquals(55, b.get("read_percent").asInt());
+        assertEquals("abandoned", b.get("status").asText());
+        assertEquals("Hedgehog", b.get("title_alt").asText());
+    }
+
+    @Test
+    void importReportsWrongBooksAndSavesTheOthers() {
+        JsonNode r = json(owner("POST", BOOKS + "/import",
+            "[{\"litres_id\": 7, \"title\": \"Good\"}, {\"litres_id\": 8}, {\"title\": \"No id\"}, 5, {\"litres_id\": 7, \"title\": \"Twice\"}]"));
+        assertEquals(1, r.get("saved").asInt());
+        assertEquals(List.of("1", "2", "3", "4"), r.get("rejected").findValuesAsText("index"));
+        assertEquals("Good", json(owner("GET", BOOKS + "/7", null)).get("title").asText());
+    }
+
+    @Test
+    void wrongBodiesAreRefused() {
+        assertEquals(400, owner("POST", BOOKS, "{").status());
+        assertEquals(400, owner("POST", BOOKS, "[]").status());
+        assertEquals(400, owner("POST", BOOKS, null).status());
+        assertEquals(400, owner("PATCH", BOOKS + "/101", "{}").status());
+        assertEquals(400, owner("PATCH", BOOKS + "/101", "{\"id\": \"5\"}").status());
+        assertEquals(400, owner("PATCH", BOOKS + "/101", "{\"title\": null}").status());
+        assertEquals(405, owner("PUT", BOOKS + "/101", "{}").status());
+        assertEquals(415, api.handle(new LibraryApi.Request("POST", BOOKS,
+            Map.of("authorization", "Bearer " + KEY, "content-type", "text/plain"), Map.of(), "{}")).status());
+    }
+
+    // ---- privacy
+
+    @Test
+    void anonymousCallersSeeOnlyPublicBooks() {
+        var r = anonymous(BOOKS);
+        assertEquals(List.of("101"), ids(r));
+        assertEquals(1, json(r).get("total").asInt());
+        assertFalse(r.body().contains("download_links") || r.body().contains("is_public"));
+        assertEquals(1, json(anonymous("/api/v1/stats")).get("total").asInt());
+        assertFalse(anonymous("/").body().contains("Тестова"));
+        assertFalse(anonymous("/stats").body().contains("Тестова"));
+        assertFalse(anonymous("/books/101").body().contains("download/101"));
+    }
+
+    @Test
+    void aHiddenBookLooksLikeAMissingOne() {
+        var hidden = anonymous(BOOKS + "/102");
+        var missing = anonymous(BOOKS + "/999");
+        assertEquals(404, hidden.status());
+        assertEquals(missing.body().replace("999", "102"), hidden.body());
+        assertEquals(missing.headers(), hidden.headers());
+        assertEquals(404, anonymous("/books/102").status());
+    }
+
+    @Test
+    void onlyTheOwnerChangesTheLibrary() {
+        assertEquals(401, call("POST", BOOKS, null, "{\"title\": \"x\"}").status());
+        assertEquals(401, call("POST", BOOKS + "/import", null, "[]").status());
+        // the same answer whether the book exists or not
+        assertEquals(401, call("PATCH", BOOKS + "/102", null, "{\"is_public\": true}").status());
+        assertEquals(401, call("DELETE", BOOKS + "/102", null, null).status());
+        assertEquals(401, call("DELETE", BOOKS + "/999", null, null).status());
+        assertEquals(401, call("GET", BOOKS, "Bearer wrong", null).status());
+        assertEquals(200, owner("GET", BOOKS + "/102", null).status());
+    }
+
+    @Test
+    void withoutAConfiguredKeyNobodyIsTheOwner() {
+        api = new LibraryApi(new Library(table.store, () -> now), new OwnerKey(""));
+        assertEquals(401, call("GET", BOOKS, "Bearer ", null).status());
+        assertEquals(401, owner("DELETE", BOOKS + "/101", null).status());
+        assertEquals(List.of("101"), ids(anonymous(BOOKS)));
+    }
+
+    // ---- pages
+
+    @Test
+    void pagesShowTheLibraryAndEscapeTitles() {
+        String basic = "Basic " + Base64.getEncoder().encodeToString(("me:" + KEY).getBytes(StandardCharsets.UTF_8));
+        String list = call("GET", "/", basic, null).body();
+        assertTrue(list.contains("Мастер и Маргарита"), list);
+        assertTrue(list.contains("Ёжик &lt;b&gt;в тумане"), list);
+        assertFalse(list.contains("<b>в тумане"));
+        String book = call("GET", "/books/101", basic, null).body();
+        assertTrue(book.contains("2020-05-01 10:00:00"), book);
+        assertTrue(book.contains("https://www.litres.ru/download/101.epub"));
+        assertTrue(call("GET", "/stats", basic, null).body().contains("href=\"/?status=reading\""));
+        assertTrue(call("GET", "/stats?year=2021", basic, null).body().contains("href=\"/?status=reading&amp;year=2021\""));
+        assertEquals(302, call("GET", "/login", basic, null).status());
+        assertTrue(call("GET", "/?q=Маргорита", basic, null).body().contains("These are similar"));
+    }
+
+    @Test
+    void theBrowserIsAskedForTheKey() {
+        var r = anonymous("/login");
+        assertEquals(401, r.status());
+        assertTrue(r.headers().get("www-authenticate").startsWith("Basic"));
+        assertEquals(404, anonymous("/nothing").status());
+        assertEquals("ok", anonymous("/health").body());
+    }
+
+    // ---- caching and the Lambda event
+
+    @Test
+    void changesOfAnotherCopyAreSeenAfterTheCacheTime() {
+        assertEquals(3, ids(owner("GET", BOOKS, null)).size());
+        table.store.delete("103");
+        assertEquals(3, ids(owner("GET", BOOKS, null)).size());
+        now = now.plus(Library.CACHE);
+        assertEquals(2, ids(owner("GET", BOOKS, null)).size());
+    }
+
+    @Test
+    void lambdaEventBecomesARequest() {
+        var r = LibraryHandler.request(Map.of(
+            "rawPath", BOOKS, "headers", Map.of("Authorization", "Bearer x"),
+            "queryStringParameters", Map.of("q", "ёж"),
+            "requestContext", Map.of("http", Map.of("method", "POST")),
+            "isBase64Encoded", true,
+            "body", Base64.getEncoder().encodeToString("{\"title\":\"Ёж\"}".getBytes(StandardCharsets.UTF_8))));
+        assertEquals("POST", r.method());
+        assertEquals("Bearer x", r.headers().get("authorization"));
+        assertEquals("ёж", r.query().get("q"));
+        assertEquals("{\"title\":\"Ёж\"}", r.body());
+        assertNull(LibraryHandler.request(Map.of()).body());
+    }
+}

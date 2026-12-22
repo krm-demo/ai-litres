@@ -1,0 +1,140 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  ai-litres: a personal book library (https://github.com/krm-demo/ai-litres).
+  One DynamoDB table and one Java 21 Lambda (SnapStart) behind its own function URL. Use scripts/deploy.sh.
+
+Parameters:
+  TableName:
+    Type: String
+    Default: ai-litres-books
+  CodeBucket:
+    Type: String
+    Description: S3 bucket with the Lambda jar (scripts/deploy.sh creates and fills it)
+  CodeKey:
+    Type: String
+    Description: S3 key of the jar; a new key publishes a new Lambda version
+  OwnerKeySha256:
+    Type: String
+    AllowedPattern: '[0-9a-f]{64}'
+    Description: SHA-256 (hex) of the owner's key, never the key itself
+  MaxConcurrency:
+    Type: Number
+    Default: 0
+    MinValue: 0
+    Description: >-
+      At most this many requests at once, which caps the cost of a flood; 0 means the limit of the account.
+      AWS accepts it only while 100 (in new accounts 10) other executions stay unreserved.
+
+Conditions:
+  LimitConcurrency: !Not [!Equals [!Ref MaxConcurrency, 0]]
+
+Resources:
+  # One item per book: id (the litres id, or a generated one) and the fields of BookFields as attributes.
+  Table:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Ref TableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: id, AttributeType: S }
+      KeySchema:
+        - { AttributeName: id, KeyType: HASH }
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  Logs:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: /aws/lambda/ai-litres-api
+      RetentionInDays: 30
+
+  FunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: books-and-logs
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem, dynamodb:Scan]
+                Resource: !GetAtt Table.Arn
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt Logs.Arn
+
+  Function:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: ai-litres-api
+      Description: Personal book library (REST and HTML)
+      Runtime: java21
+      Architectures: [arm64]
+      Handler: org.krmdemo.litres.LibraryHandler::handleRequest
+      MemorySize: 1024
+      Timeout: 30
+      Role: !GetAtt FunctionRole.Arn
+      ReservedConcurrentExecutions: !If [LimitConcurrency, !Ref MaxConcurrency, !Ref AWS::NoValue]
+      Code:
+        S3Bucket: !Ref CodeBucket
+        S3Key: !Ref CodeKey
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Environment:
+        Variables:
+          TABLE: !Ref Table
+          OWNER_KEY_SHA256: !Ref OwnerKeySha256
+          # Faster start for a short-lived function: stop at the C1 compiler.
+          JAVA_TOOL_OPTIONS: -XX:+TieredCompilation -XX:TieredStopAtLevel=1
+
+  # SnapStart works on published versions only. A changed description publishes a new version, so it names
+  # everything a version freezes: the jar and the owner's key.
+  Version:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref Function
+      Description: !Sub '${CodeKey} ${OwnerKeySha256}'
+  LiveAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref Function
+      FunctionVersion: !GetAtt Version.Version
+      Name: live
+
+  # Open to the internet: the Lambda itself checks the owner's key and shows others only the public books.
+  FunctionUrl:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !Ref LiveAlias
+      AuthType: NONE
+  # A public function URL needs both permissions.
+  PublicInvokeUrl:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref LiveAlias
+      Action: lambda:InvokeFunctionUrl
+      FunctionUrlAuthType: NONE
+      Principal: '*'
+  PublicInvoke:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref LiveAlias
+      Action: lambda:InvokeFunction
+      InvokedViaFunctionUrl: true
+      Principal: '*'
+
+Outputs:
+  Url:
+    Value: !GetAtt FunctionUrl.FunctionUrl
+  Table:
+    Value: !Ref Table

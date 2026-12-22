@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title th:text="${b.title}">ai-litres</title>
+<style>
+/*STYLE*/
+</style>
+</head>
+<body>
+<header><div><a class="brand" href="/"><b>[(</b> ai-litres <b>)]</b></a><a href="/stats">Totals</a><a th:unless="${owner}" href="/login">Sign in</a></div></header>
+<main>
+<h1 th:text="${b.title}"></h1>
+<p class="soft" th:if="${b.title_alt != null}" th:text="${b.title_alt}"></p>
+<div class="wide">
+<table class="facts">
+  <tr th:if="${b.authors != null and !b.authors.isEmpty()}"><th>Author</th><td><th:block th:each="a, i : ${b.authors}"><a th:href="${'/?author=' + #uris.escapeQueryParam(a)}" th:text="${a}"></a><th:block th:unless="${i.last}">, </th:block></th:block></td></tr>
+  <tr th:if="${b.translators != null and !b.translators.isEmpty()}"><th>Translator</th><td th:text="${#strings.listJoin(b.translators, ', ')}"></td></tr>
+  <tr th:if="${b.series != null and !b.series.isEmpty()}"><th>Series</th><td><th:block th:each="a, i : ${b.series}"><a th:href="${'/?series=' + #uris.escapeQueryParam(a)}" th:text="${a}"></a><th:block th:unless="${i.last}">, </th:block></th:block></td></tr>
+  <tr th:if="${b.genres != null and !b.genres.isEmpty()}"><th>Genres</th><td th:text="${#strings.listJoin(b.genres, ', ')}"></td></tr>
+  <tr><th>Bought</th><td th:text="${b.purchased_at == null ? 'unknown' : b.purchased_at.replace('T', ' ')}"></td></tr>
+  <tr><th>Written</th><td th:text="${b.date_written_at == null ? 'unknown' : b.date_written_at}"></td></tr>
+  <tr th:if="${b.publication_date != null}"><th>Published</th><td th:text="${b.publication_date}"></td></tr>
+  <tr th:if="${b.on_sale_at != null}"><th>On sale since</th><td th:text="${b.on_sale_at.replace('T', ' ')}"></td></tr>
+  <tr><th>Status</th><td><span th:text="${b.status}"></span><span th:if="${b.read_percent != null}" th:text="${', ' + b.read_percent + '%'}"></span></td></tr>
+  <tr th:if="${b.status == 'finished'}"><th>Finished</th><td th:text="${b.finished_on == null ? 'date unknown' : b.finished_on}"></td></tr>
+  <tr th:if="${b.last_read_at != null}"><th>Last opened</th><td th:text="${b.last_read_at.replace('T', ' ')}"></td></tr>
+  <tr><th>Format</th><td th:text="${b.format}"></td></tr>
+  <tr th:if="${b.isbn != null}"><th>ISBN</th><td th:text="${b.isbn}"></td></tr>
+  <tr th:if="${b.rightholder != null}"><th>Publisher</th><td th:text="${b.rightholder}"></td></tr>
+  <tr th:if="${b.url != null}"><th>Store page</th><td><a th:href="${b.url}" rel="noreferrer" th:text="${b.url}"></a></td></tr>
+  <tr th:if="${b.download_links != null and !b.download_links.isEmpty()}"><th>Download</th><td><th:block th:each="d, i : ${b.download_links}"><a th:href="${d.url}" rel="noreferrer" th:text="${d.format}"></a><th:block th:unless="${i.last}">, </th:block></th:block> <span class="soft">(needs your litres sign-in)</span></td></tr>
+  <tr th:if="${owner}"><th>Visible to</th><td th:text="${b.is_public ? 'everyone' : 'only you'}"></td></tr>
+</table>
+</div>
+</main>
+</body>
+</html>

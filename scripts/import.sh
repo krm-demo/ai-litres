@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Sends a litres export (a JSON array of books) to the library, 200 books at a time. Safe to repeat: it refreshes the
+# fields in the file and keeps everything else, like the status or finish date recorded by hand.
+#
+#   scripts/import.sh <url> <file.json>
+#
+# The owner's key comes from AI_LITRES_KEY, else from ~/.config/ai-litres/key (scripts/deploy.sh). Needs: curl, jq.
+set -euo pipefail
+
+URL="${1:?usage: scripts/import.sh <url> <file.json>}"
+FILE="${2:?usage: scripts/import.sh <url> <file.json>}"
+KEY="${AI_LITRES_KEY:-$(cat "${AI_LITRES_KEY_FILE:-$HOME/.config/ai-litres/key}")}"
+SIZE=200
+
+TOTAL=$(jq 'if type == "array" then length else error("not a JSON array") end' "$FILE")
+SAVED=0
+REJECTED=0
+for ((i = 0; i < TOTAL; i += SIZE)); do
+  # The key goes through a config on file descriptor 3, so it is not visible in the list of processes.
+  ANSWER=$(jq -c ".[$i:$((i + SIZE))]" "$FILE" | curl -sS --fail-with-body -X POST "${URL%/}/api/v1/books/import" \
+    -H 'content-type: application/json' --data-binary @- -K /dev/fd/3 3<<<"header = \"authorization: Bearer $KEY\"") || {
+    echo "books $i-$((i + SIZE - 1)) failed: $ANSWER" >&2
+    exit 1
+  }
+  SAVED=$((SAVED + $(jq .saved <<<"$ANSWER")))
+  REJECTED=$((REJECTED + $(jq '.rejected | length' <<<"$ANSWER")))
+  jq -r --argjson from "$i" '.rejected[] | "rejected: book \(.index + $from) (litres \(.litres_id)): \(.error)"' <<<"$ANSWER" >&2
+  echo "$((i + SIZE < TOTAL ? i + SIZE : TOTAL)) of $TOTAL"
+done
+echo "saved $SAVED, rejected $REJECTED"
+[ "$REJECTED" -eq 0 ]
