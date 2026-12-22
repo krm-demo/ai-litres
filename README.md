@@ -12,3 +12,7 @@ The same answers will be available in two ways:
 The service stores only facts about books (title, author, dates, reading status). It never stores or shares book files, and it never needs Litres credentials.
 
 This is a personal project, not affiliated with Litres.
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE). If you redistribute this project or a work based on it, keep the attribution from the [NOTICE](NOTICE) file, as section 4 of the license requires.
