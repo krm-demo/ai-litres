@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- One icon of brand.json: pick gives its name, shape and width in px (see make-icons.sh). -->
+  <g transform="scale(1.0) translate(0 0)">
+    
+      
+      <rect width="512" height="512" rx="112" fill="#123a73" x="0" y="0"/>
+    
+    <g transform="translate(256 256) scale(0.9) translate(-256 -256)">
+      <g stroke="#ffffff" stroke-width="36" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M120 112H72V400H120"/>
+        <path d="M192 128Q132 256 192 384"/>
+        <path d="M320 128Q380 256 320 384"/>
+        <path d="M392 112H440V400H392"/>
+      </g>
+      
+      <g stroke="#C5F04A" stroke-width="36" stroke-linecap="round"
+         stroke-linejoin="round" fill="none" transform="translate(0 0)">
+        
+        
+        
+        
+        
+        
+        
+        <g opacity="1" stroke-width="18">
+          <path d="M256 228C242 215 226 211 208 213V289C226 287 242 291 256 304C270 291 286 287 304 289V213C286 211 270 215 256 228V304"/>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

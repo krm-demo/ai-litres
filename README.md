@@ -1,4 +1,4 @@
-<img src="docs/images/logo.svg" width="128" alt="A book inside [( and )]">
+<img src=".github/icon.svg" width="128" alt="A book inside [( and )]">
 
 # ai-litres
 
