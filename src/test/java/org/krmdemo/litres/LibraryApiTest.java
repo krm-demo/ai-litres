@@ -293,6 +293,17 @@ class LibraryApiTest {
     }
 
     @Test
+    void behindCloudFrontTheKeyComesInAnotherHeader() {
+        String signature = "AWS4-HMAC-SHA256 Credential=x";
+        var visitor = new HashMap<>(Map.of("authorization", signature));
+        assertEquals(List.of("101"), ids(api.handle(new LibraryApi.Request("GET", BOOKS, visitor, Map.of(), null))));
+        visitor.put("x-viewer-authorization", "Bearer " + KEY);
+        assertEquals(3, ids(api.handle(new LibraryApi.Request("GET", BOOKS, visitor, Map.of(), null))).size());
+        visitor.put("x-viewer-authorization", "Bearer wrong");
+        assertEquals(401, api.handle(new LibraryApi.Request("GET", BOOKS, visitor, Map.of(), null)).status());
+    }
+
+    @Test
     void theSignInPageMayRunOnlyItsOwnScript() {
         var r = anonymous("/login");
         String script = r.body().substring(r.body().indexOf("<script>") + 8, r.body().indexOf("</script>"));

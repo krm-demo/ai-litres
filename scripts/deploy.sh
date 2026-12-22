@@ -2,9 +2,11 @@
 # Builds the jar and deploys (or updates) the ai-litres stack in us-east-1.
 #
 #   scripts/deploy.sh
+#   DOMAIN=books.krm-demo.org HOSTED_ZONE_ID=<id of the krm-demo.org zone> scripts/deploy.sh   # through CloudFront
 #
 # The first run makes the owner's key and keeps it in ~/.config/ai-litres/key (only you can read the file); AWS gets
 # only its SHA-256. Delete the file and deploy again to change the key.
+# Settings that are not given again keep their last value in the stack: DOMAIN, HOSTED_ZONE_ID, MAX_CONCURRENCY.
 # Uses the current AWS CLI profile (AWS_PROFILE). Needs: java 21, mvn, aws, openssl.
 set -euo pipefail
 
@@ -42,7 +44,8 @@ echo "== deploy stack $STACK"
 aws cloudformation deploy --region "$REGION" --stack-name "$STACK" --no-fail-on-empty-changeset \
   --template-file infra/library-api.yaml --capabilities CAPABILITY_IAM \
   --parameter-overrides CodeBucket="$BUCKET" CodeKey="$KEY" OwnerKeySha256="$OWNER_KEY_SHA256" \
-  ${MAX_CONCURRENCY:+MaxConcurrency="$MAX_CONCURRENCY"}
+  ${MAX_CONCURRENCY:+MaxConcurrency="$MAX_CONCURRENCY"} \
+  ${DOMAIN:+DomainName="$DOMAIN"} ${HOSTED_ZONE_ID:+HostedZoneId="$HOSTED_ZONE_ID"}
 
 aws cloudformation describe-stacks --region "$REGION" --stack-name "$STACK" \
   --query 'Stacks[0].Outputs[].[OutputKey,OutputValue]' --output table

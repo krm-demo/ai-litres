@@ -37,8 +37,8 @@ public final class OwnerKey {
      * an old key only means that the browser is not signed in any more.
      */
     public Caller caller(Map<String, String> headers) {
-        String authorization = headers.get("authorization");
-        if (authorization != null && !authorization.isBlank()) {
+        String authorization = authorization(headers);
+        if (!authorization.isBlank()) {
             if (!isKey(bearer(authorization))) {
                 throw new Refusal(401, "wrong key");
             }
@@ -55,7 +55,7 @@ public final class OwnerKey {
 
     /** The cookie of a signed-in browser, made from an {@code Authorization} header with the right key. */
     String signIn(Map<String, String> headers) {
-        String key = bearer(headers.getOrDefault("authorization", ""));
+        String key = bearer(authorization(headers));
         if (!isKey(key)) {
             throw new Refusal(401, "wrong key");
         }
@@ -64,6 +64,15 @@ public final class OwnerKey {
 
     static String signOut() {
         return COOKIE + "=" + COOKIE_RULES + 0;
+    }
+
+    /**
+     * The {@code Authorization} header of the visitor. Behind CloudFront that header holds the signature of CloudFront
+     * for AWS, and the visitor's one comes as {@code x-viewer-authorization} (see infra/library-api.yaml).
+     */
+    private static String authorization(Map<String, String> headers) {
+        String own = headers.getOrDefault("authorization", "");
+        return headers.getOrDefault("x-viewer-authorization", own.startsWith("AWS4-") ? "" : own);
     }
 
     private boolean isKey(String key) {

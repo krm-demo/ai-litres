@@ -38,6 +38,7 @@ only started. When nothing matches as written, titles with a typo are returned w
 
 ```bash
 curl -s -G "$URL/api/v1/books/search" -H "Authorization: Bearer $KEY" --data-urlencode 'title=Мастер и Маргарита'
+# Through CloudFront a request with a body also needs: -H "x-amz-content-sha256: <SHA-256 of the body in hex>"
 curl -s -X PATCH "$URL/api/v1/books/101" -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
      -d '{"status": "finished", "finished_on": "2026-12-20"}'
 ```
@@ -85,6 +86,7 @@ scripts/local.sh         # the whole service on http://localhost:8080, the key i
 
 [infra/library-api.yaml](infra/library-api.yaml) (us-east-1) has everything: the table, the Lambda with SnapStart and
 its public function URL. The table survives the deletion of the stack.
+Who may do what to whom, component by component: [system-design.md](system-design.md).
 
 ```bash
 scripts/deploy.sh                              # build, upload, create or update the stack; prints the URL
@@ -93,6 +95,14 @@ scripts/import.sh <url> litres-library.json    # load the books; safe to repeat
 
 The first run makes the owner's key in `~/.config/ai-litres/key`; AWS gets only its SHA-256. `MAX_CONCURRENCY=5
 scripts/deploy.sh` also limits the requests served at once, where the account allows it.
+
+With a domain, CloudFront and its firewall stand in front, and the function URL accepts only them:
+
+```bash
+DOMAIN=books.krm-demo.org HOSTED_ZONE_ID=<id of the krm-demo.org zone> scripts/deploy.sh
+```
+
+This uses CloudFront's Free plan, which accounts on the AWS Free Tier cannot have.
 
 ## License
 
