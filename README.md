@@ -42,8 +42,8 @@ curl -s -X PATCH "$URL/api/v1/books/101" -H "Authorization: Bearer $KEY" -H 'Con
      -d '{"status": "finished", "finished_on": "2026-12-20"}'
 ```
 
-**Pages:** `/` (search and list), `/books/{id}`, `/stats`. `/login` makes the browser ask for the key: it is the
-password, the user name can be anything.
+**Pages:** `/` (search and list), `/books/{id}`, `/stats`. `/login` asks for the key and keeps the browser signed in for 90 days
+with a cookie that scripts cannot read; `/logout` ends it.
 
 ### A book
 

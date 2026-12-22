@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.TreeMap;
@@ -18,6 +19,8 @@ final class Pages {
     private final String book = template("book");
     private final String stats = template("stats");
     private final String error = template("error");
+    private final String login = template("login");
+    private final String loginScript = resource("login.js");
 
     String list(Caller caller, Map<String, String> query, Library.Page page) {
         Map<String, Object> vars = new LinkedHashMap<>();
@@ -47,6 +50,15 @@ final class Pages {
 
     String error(int status, String message) {
         return render(error, Caller.ANONYMOUS, Map.of("status", status, "message", message));
+    }
+
+    String login() {
+        return render(login, Caller.ANONYMOUS, Map.of()).replace("/*SCRIPT*/", loginScript);
+    }
+
+    /** The hash of the script for the Content-Security-Policy: the page may run this script and no other. */
+    String loginScriptHash() {
+        return "sha256-" + Base64.getEncoder().encodeToString(OwnerKey.hash(loginScript));
     }
 
     private static String render(String template, Caller caller, Map<String, Object> vars) {

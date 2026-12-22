@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -46,7 +47,12 @@ public final class LibraryHandler implements RequestHandler<Map<String, Object>,
         LibraryApi.Response r = API.handle(request);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("statusCode", r.status());
-        out.put("headers", r.headers());
+        Map<String, String> responseHeaders = new LinkedHashMap<>(r.headers());
+        String cookie = responseHeaders.remove("set-cookie");
+        out.put("headers", responseHeaders);
+        if (cookie != null) {
+            out.put("cookies", List.of(cookie));
+        }
         out.put("body", "HEAD".equals(request.method()) ? "" : r.body());
         return out;
     }
@@ -54,6 +60,10 @@ public final class LibraryHandler implements RequestHandler<Map<String, Object>,
     static LibraryApi.Request request(Map<String, Object> event) {
         Map<String, String> headers = new HashMap<>();
         strings(event.get("headers")).forEach((k, v) -> headers.put(k.toLowerCase(Locale.ROOT), v));
+        // Lambda gives cookies as a list of their own.
+        if (event.get("cookies") instanceof List<?> cookies) {
+            headers.put("cookie", String.join("; ", cookies.stream().map(String::valueOf).toList()));
+        }
         String body = event.get("body") instanceof String s ? s : null;
         if (body != null && Boolean.TRUE.equals(event.get("isBase64Encoded"))) {
             body = new String(Base64.getDecoder().decode(body), StandardCharsets.UTF_8);

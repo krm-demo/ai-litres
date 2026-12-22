@@ -47,7 +47,7 @@ public final class LibraryApi {
         String path = r.path() == null || r.path().isEmpty() ? "/" : r.path();
         boolean api = path.equals("/api") || path.startsWith("/api/");
         try {
-            Caller caller = ownerKey.caller(r.headers().get("authorization"));
+            Caller caller = ownerKey.caller(r.headers());
             return api ? rest(caller, r, path) : html(caller, r, path);
         } catch (Refusal e) {
             return failure(api, e.status(), e.getMessage());
@@ -137,28 +137,38 @@ public final class LibraryApi {
 
     // ---------------------------------------------------------------------------------------------------------- HTML
 
-    private Response html(Caller caller, Request r, String path) {
-        if (!"GET".equals(r.method()) && !"HEAD".equals(r.method())) {
-            throw notAllowed(r.method(), "GET");
+    private Response html(Caller caller, Request request, String path) {
+        if (!"GET".equals(request.method()) && !"HEAD".equals(request.method())) {
+            throw notAllowed(request.method(), "GET");
         }
         if (path.equals("/")) {
-            return html(200, pages.list(caller, r.query(), list(caller, r.query(), FILTERS)));
+            return html(200, pages.list(caller, request.query(), list(caller, request.query(), FILTERS)));
         }
         if (path.equals("/stats")) {
-            known(r.query(), Set.of("year"));
-            return html(200, pages.stats(caller, library.stats(caller, number(r.query(), "year"))));
+            known(request.query(), Set.of("year"));
+            return html(200, pages.stats(caller, library.stats(caller, number(request.query(), "year"))));
         }
         if (path.startsWith("/books/")) {
             return html(200, pages.book(caller, library.get(caller, path.substring("/books/".length()))));
         }
         if (path.equals("/login")) {
-            // The browser asks for the key and then sends it with every request to this site.
-            if (caller != Caller.OWNER) {
-                throw new Refusal(401, "the key is the password, the user name can be anything");
-            }
-            Map<String, String> h = headers("text/plain; charset=utf-8");
-            h.put("location", "/");
-            return new Response(302, h, "");
+            Response r = html(200, pages.login());
+            // The only script of the site, allowed by its hash.
+            r.headers().computeIfPresent("content-security-policy",
+                (k, v) -> v + "; connect-src 'self'; script-src '" + pages.loginScriptHash() + "'");
+            return r;
+        }
+        if (path.equals("/session")) {
+            // The sign-in page sends the key here as a program would and gets the cookie.
+            Response r = new Response(204, headers("text/plain; charset=utf-8"), "");
+            r.headers().put("set-cookie", ownerKey.signIn(request.headers()));
+            return r;
+        }
+        if (path.equals("/logout")) {
+            Response r = new Response(302, headers("text/plain; charset=utf-8"), "");
+            r.headers().put("location", "/");
+            r.headers().put("set-cookie", OwnerKey.signOut());
+            return r;
         }
         if (path.equals("/health")) {
             return new Response(200, headers("text/plain; charset=utf-8"), "ok");
@@ -227,7 +237,7 @@ public final class LibraryApi {
     private Response failure(boolean api, int status, String message) {
         Response r = api ? json(status, Map.of("error", message)) : html(status, pages.error(status, message));
         if (status == 401) {
-            r.headers().put("www-authenticate", api ? "Bearer" : "Basic realm=\"ai-litres\", charset=\"UTF-8\"");
+            r.headers().put("www-authenticate", "Bearer");
         }
         return r;
     }

@@ -82,6 +82,10 @@ class LibraryApiTest {
         return call("GET", url, null, null);
     }
 
+    LibraryApi.Response withCookie(String path, String cookie) {
+        return api.handle(new LibraryApi.Request("GET", path, Map.of("cookie", cookie), Map.of(), null));
+    }
+
     static JsonNode json(LibraryApi.Response r) {
         try {
             return LibraryApi.JSON.readTree(r.body());
@@ -261,25 +265,39 @@ class LibraryApiTest {
 
     @Test
     void pagesShowTheLibraryAndEscapeTitles() {
-        String basic = "Basic " + Base64.getEncoder().encodeToString(("me:" + KEY).getBytes(StandardCharsets.UTF_8));
-        String list = call("GET", "/", basic, null).body();
+        String list = call("GET", "/", "Bearer " + KEY, null).body();
         assertTrue(list.contains("Мастер и Маргарита"), list);
         assertTrue(list.contains("Ёжик &lt;b&gt;в тумане"), list);
         assertFalse(list.contains("<b>в тумане"));
-        String book = call("GET", "/books/101", basic, null).body();
+        String book = call("GET", "/books/101", "Bearer " + KEY, null).body();
         assertTrue(book.contains("2020-05-01 10:00:00"), book);
         assertTrue(book.contains("https://www.litres.ru/download/101.epub"));
-        assertTrue(call("GET", "/stats", basic, null).body().contains("href=\"/?status=reading\""));
-        assertTrue(call("GET", "/stats?year=2021", basic, null).body().contains("href=\"/?status=reading&amp;year=2021\""));
-        assertEquals(302, call("GET", "/login", basic, null).status());
-        assertTrue(call("GET", "/?q=Маргорита", basic, null).body().contains("These are similar"));
+        assertTrue(call("GET", "/stats", "Bearer " + KEY, null).body().contains("href=\"/?status=reading\""));
+        assertTrue(call("GET", "/stats?year=2021", "Bearer " + KEY, null).body().contains("href=\"/?status=reading&amp;year=2021\""));
+        assertTrue(call("GET", "/?q=Маргорита", "Bearer " + KEY, null).body().contains("These are similar"));
     }
 
     @Test
-    void theBrowserIsAskedForTheKey() {
+    void aBrowserSignsInWithACookie() {
+        assertEquals(401, anonymous("/session").status());
+        assertEquals(401, call("GET", "/session", "Bearer wrong", null).status());
+        String set = call("GET", "/session", "Bearer " + KEY, null).headers().get("set-cookie");
+        for (String rule : List.of("Secure", "HttpOnly", "SameSite=Lax", "Path=/")) {
+            assertTrue(set.contains(rule), rule);
+        }
+        assertTrue(withCookie("/", set.split(";")[0]).body().contains("Тестова"));
+        var old = withCookie("/", "a=b; " + set.split("=")[0] + "=old");
+        assertEquals(200, old.status(), "an old key only means signed out");
+        assertFalse(old.body().contains("Тестова"));
+        assertTrue(anonymous("/logout").headers().get("set-cookie").contains("Max-Age=0"));
+    }
+
+    @Test
+    void theSignInPageMayRunOnlyItsOwnScript() {
         var r = anonymous("/login");
-        assertEquals(401, r.status());
-        assertTrue(r.headers().get("www-authenticate").startsWith("Basic"));
+        String script = r.body().substring(r.body().indexOf("<script>") + 8, r.body().indexOf("</script>"));
+        String hash = Base64.getEncoder().encodeToString(OwnerKey.hash(script));
+        assertTrue(r.headers().get("content-security-policy").contains("script-src 'sha256-" + hash + "'"));
         assertEquals(404, anonymous("/nothing").status());
         assertEquals("ok", anonymous("/health").body());
     }
@@ -300,11 +318,13 @@ class LibraryApiTest {
         var r = LibraryHandler.request(Map.of(
             "rawPath", BOOKS, "headers", Map.of("Authorization", "Bearer x"),
             "queryStringParameters", Map.of("q", "ёж"),
+            "cookies", List.of("a=1", "b=2"),
             "requestContext", Map.of("http", Map.of("method", "POST")),
             "isBase64Encoded", true,
             "body", Base64.getEncoder().encodeToString("{\"title\":\"Ёж\"}".getBytes(StandardCharsets.UTF_8))));
         assertEquals("POST", r.method());
         assertEquals("Bearer x", r.headers().get("authorization"));
+        assertEquals("a=1; b=2", r.headers().get("cookie"));
         assertEquals("ёж", r.query().get("q"));
         assertEquals("{\"title\":\"Ёж\"}", r.body());
         assertNull(LibraryHandler.request(Map.of()).body());
