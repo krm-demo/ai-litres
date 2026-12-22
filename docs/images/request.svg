@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 610" width="1000" height="610" role="img" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
-<title>With books.krm-demo.org (prepared, not live): the same request</title>
+<title>You mark a book as finished</title>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1b2430"/></marker></defs>
 <rect width="1000" height="610" fill="#ffffff"/>
-<text x="20" y="34" font-size="18" fill="#1b2430" text-anchor="start" font-weight="600">With books.krm-demo.org (prepared, not live): the same request</text>
+<text x="20" y="34" font-size="18" fill="#1b2430" text-anchor="start" font-weight="600">You mark a book as finished</text>
 <line x1="125.0" y1="104" x2="125.0" y2="590" stroke="#8a97aa" stroke-dasharray="3 4"/>
 <rect x="40.0" y="56" width="170" height="48" rx="8" fill="#fff7e0" stroke="#c79a1b" stroke-width="1.5"/>
 <text x="125.0" y="76.0" font-size="14" fill="#1b2430" text-anchor="middle" font-weight="600">You</text>

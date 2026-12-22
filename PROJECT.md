@@ -84,7 +84,7 @@ An unknown date stays empty and is reported as "unknown". It is never guessed.
 
 ## Open questions
 
-- Which domain or subdomain?
+- How does an invited person sign in: with GitHub?
 
 ## Instructions for the AI assistant
 

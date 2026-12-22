@@ -3,22 +3,21 @@
 This is about the real parts of ai-litres, by the names they have in AWS (region `us-east-1`, stack `ai-litres`).
 Everything here comes from one file, [infra/library-api.yaml](infra/library-api.yaml).
 
-**Live today:** the Lambda with its public address, the table, the log, the bucket.
-**Prepared, not live:** `books.krm-demo.org` with CloudFront, the firewall and the closed Lambda address.
+**Live:** https://books.krm-demo.org with CloudFront, its firewall, the Lambda, the table, the log and the bucket.
 **Only an idea:** sign-in with GitHub.
 
 ## The short answer
 
-![Components live today](docs/images/components-today.svg)
+![Components: who calls whom, and what allows it](docs/images/components.svg)
 
 | Component | Name | Does it need a role? | Who may call it, and where that is written |
 |---|---|---|---|
-| Lambda | `ai-litres-api`, alias `live` | **Yes, the only one: `FunctionRole`** | Its guest list: today everybody |
+| CloudFront | `books.krm-demo.org` | No. It signs its requests as the service `cloudfront.amazonaws.com` | Everybody, after the firewall |
+| Firewall (WAF) | `ai-litres` | No | Only CloudFront uses it |
+| Lambda | `ai-litres-api`, alias `live` | **Yes, the only one: `FunctionRole`** | Its guest list: only our CloudFront |
 | Table | `ai-litres-books` | No, it never calls anybody | Nothing on the table itself. `FunctionRole` says that the Lambda may |
 | Log | `/aws/lambda/ai-litres-api` | No | The same: `FunctionRole` says that the Lambda may write |
 | Bucket with the jar | `ai-litres-artifacts-<account>` | No | Your own AWS user, when `scripts/deploy.sh` runs |
-| CloudFront *(prepared)* | `books.krm-demo.org` | No. It signs its requests as the service `cloudfront.amazonaws.com` | Everybody, after the firewall |
-| Firewall *(prepared)* | `ai-litres` | No | Only CloudFront uses it |
 | You and other visitors | | No, visitors are never known to AWS | |
 
 There are only two kinds of permission here:
@@ -62,29 +61,43 @@ Lambda cannot delete the table, read another table, or touch S3 or `krm-demo.org
 There is no password for the database anywhere. AWS gives the running Lambda short-lived credentials of the role, and
 the AWS library in our code signs every request to DynamoDB with them.
 
-**Its guest list** belongs to the alias `live`. Today:
+**Its guest list** belongs to the alias `live`:
 
 | Who | May | Under the condition |
 |---|---|---|
-| everybody (`*`) | `lambda:InvokeFunctionUrl` | the address has the type `NONE`, public |
-| everybody (`*`) | `lambda:InvokeFunction` | only through that address |
+| `cloudfront.amazonaws.com` | `lambda:InvokeFunctionUrl` | only for our one distribution |
+| `cloudfront.amazonaws.com` | `lambda:InvokeFunction` | the same, and only through the address of the Lambda |
 
-AWS wants both lines for one address. "Everybody" is allowed to *knock*: what they get is decided by our own code
-(see [4](#4-you-the-owner-and-other-visitors)).
+AWS wants both lines for one address. The address has the type `AWS_IAM`, so AWS checks this list before our code
+starts. Someone who finds the long `lambda-url` address gets `403`, and nobody can go around the firewall.
 
-### 2. The table `ai-litres-books`
+### 2. CloudFront `books.krm-demo.org` and its firewall
+
+CloudFront is the only door for visitors. It calls the Lambda, and still it needs **no role**: AWS lets a service sign
+as itself, and the guest list of the Lambda names it. The setting that makes it sign is called *origin access control*.
+
+- **The firewall** blocks an IP address that sends more than 300 requests in 5 minutes, and addresses that AWS knows as
+  bad.
+- **The key travels under another name.** The signature takes the `Authorization` header, so a small CloudFront
+  function copies yours to `x-viewer-authorization`. You keep sending `Authorization: Bearer <key>`.
+- **A request with a body** also needs its SHA-256 in the header `x-amz-content-sha256`, or AWS answers `403`;
+  `scripts/import.sh` sends it.
+- **The Free plan** covers CloudFront and the firewall together. If you ever cancel it, remove the firewall too:
+  without the plan it costs about $6 a month.
+
+### 3. The table `ai-litres-books`
 
 It has no role, because it never calls anybody. It has no guest list either: inside one AWS account it is enough that
 the caller's role allows the action, and `FunctionRole` does. The table has no address of its own for visitors, so
 nobody reaches it around the Lambda without an AWS login of this account.
 
-### 3. The bucket and the deployment
+### 4. The bucket and the deployment
 
 `scripts/deploy.sh` runs on your Mac with **your** AWS login, not with a role of this project. With it CloudFormation
 creates everything above, including `FunctionRole`. The bucket holds only the jar and is closed to the public. The
 running Lambda does not read it.
 
-### 4. You, the owner, and other visitors
+### 5. You, the owner, and other visitors
 
 This is **not IAM**. AWS does not know who you are when you open the site; our class `OwnerKey` checks it:
 
@@ -98,39 +111,12 @@ The Lambda works with the same `FunctionRole` for both. IAM would let it delete 
 
 ## One request, step by step
 
-![Sequence of a request today](docs/images/request-today.svg)
+![Sequence of a request](docs/images/request.svg)
 
 The Lambda does not put the role on for every request: AWS gives it credentials in advance and renews them. But every
 single call to DynamoDB is checked against the role.
 
-## With `books.krm-demo.org` (prepared, not live)
-
-![Components with the domain](docs/images/components-domain.svg)
-
-Four things change:
-
-1. **A new door in front.** Visitors come to CloudFront. The firewall blocks an IP address that sends more than 300
-   requests in 5 minutes, and addresses that AWS knows as bad.
-2. **The guest list of the Lambda gets strict.** The address changes its type from `NONE` to `AWS_IAM`, and "everybody"
-   is replaced:
-
-   | Who | May | Under the condition |
-   |---|---|---|
-   | `cloudfront.amazonaws.com` | `lambda:InvokeFunctionUrl`, `lambda:InvokeFunction` | only for our one distribution |
-
-   Someone who finds the old Lambda address gets `403` from AWS, and our code does not even start. So nobody can go
-   around the firewall.
-3. **CloudFront signs its requests**, and that is how the Lambda recognizes it. The setting is called *origin access
-   control*. CloudFront still needs **no role**: AWS lets a service sign as itself, and the guest list names it.
-4. **The key travels under another name.** The signature takes the `Authorization` header, so a small CloudFront
-   function copies yours to `x-viewer-authorization`. You keep sending `Authorization: Bearer <key>`. A request with a
-   body also needs its SHA-256 in the header `x-amz-content-sha256`; `scripts/import.sh` sends it.
-
-`FunctionRole` and the table do not change at all.
-
-![Sequence of a request with the domain](docs/images/request-domain.svg)
-
-What protects against what:
+## Protection
 
 | Danger | Protection |
 |---|---|
@@ -142,7 +128,7 @@ What protects against what:
 
 A flood from very many addresses can still make the site slow or unavailable for a while. It cannot make it expensive.
 
-**Sign-in with GitHub** would later replace the key in the browser. It changes only [part 4](#4-you-the-owner-and-other-visitors):
+**Sign-in with GitHub** would later replace the key in the browser. It changes only [part 5](#5-you-the-owner-and-other-visitors):
 our code would ask GitHub who the visitor is and compare the account with yours. No role and no guest list changes.
 
 ## See it yourself
@@ -161,7 +147,7 @@ aws lambda get-policy $R --function-name ai-litres-api --qualifier live         
 
 | AWS word | Here |
 |---|---|
-| Principal | Who calls: the Lambda service, CloudFront, or `*` for everybody |
+| Principal | Who calls: the Lambda service, CloudFront |
 | Role | `FunctionRole`: permissions that a service puts on, without a password |
 | Trust policy, *assume role* | Who may put the role on |
 | Identity-based policy | The list of allowed actions in the role: `books-and-logs` |

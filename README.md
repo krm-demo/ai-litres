@@ -9,6 +9,8 @@ One AWS Lambda (Java 21) over one DynamoDB table answers in two ways:
 - **REST API** with JSON, for websites, apps and scripts: read, add, change and delete books
 - **HTML pages** for people, made with [th-tool](https://github.com/krm-demo/core-utils)
 
+It runs at https://books.krm-demo.org.
+
 An **MCP server** for AI assistants such as Claude, ChatGPT and Gemini is the next step: see [PROJECT.md](PROJECT.md)
 for the architecture, privacy rules and stages.
 
@@ -38,7 +40,7 @@ only started. When nothing matches as written, titles with a typo are returned w
 
 ```bash
 curl -s -G "$URL/api/v1/books/search" -H "Authorization: Bearer $KEY" --data-urlencode 'title=Мастер и Маргарита'
-# Through CloudFront a request with a body also needs: -H "x-amz-content-sha256: <SHA-256 of the body in hex>"
+# On books.krm-demo.org a request with a body also needs: -H "x-amz-content-sha256: <SHA-256 of the body in hex>"
 curl -s -X PATCH "$URL/api/v1/books/101" -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
      -d '{"status": "finished", "finished_on": "2026-12-20"}'
 ```
@@ -85,7 +87,7 @@ scripts/local.sh         # the whole service on http://localhost:8080, the key i
 ## Deploy (AWS account owner)
 
 [infra/library-api.yaml](infra/library-api.yaml) (us-east-1) has everything: the table, the Lambda with SnapStart and
-its public function URL. The table survives the deletion of the stack.
+its function URL. The table survives the deletion of the stack.
 Who may do what to whom, component by component: [system-design.md](system-design.md).
 
 ```bash
