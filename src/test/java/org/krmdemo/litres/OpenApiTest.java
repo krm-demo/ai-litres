@@ -135,16 +135,31 @@ class OpenApiTest {
     }
 
     @Test
-    void thePageMayRunOnlySwaggerUiAndItsOwnScript() {
+    void everyAnswerHasAnExampleAsDescribed() {
+        int[] examples = {0};
+        spec.get("paths").properties().forEach(path -> path.getValue().properties().forEach(op ->
+            op.getValue().path("responses").properties().forEach(answer -> {
+                JsonNode json = resolve(answer.getValue()).at("/content/application~1json");
+                if (!json.isMissingNode()) {
+                    String where = op.getKey() + " " + path.getKey() + " " + answer.getKey();
+                    assertTrue(json.has("example"), where + " has no example");
+                    matches(json.get("schema"), json.get("example"), where);
+                    examples[0]++;
+                }
+            })));
+        assertTrue(examples[0] > 20, "examples: " + examples[0]);
+    }
+
+    @Test
+    void thePageMayRunOnlyScalarAndItsOwnScript() {
         var r = library.anonymous("/docs");
         String policy = r.headers().get("content-security-policy");
         String script = r.body().substring(r.body().lastIndexOf("<script>") + 8, r.body().lastIndexOf("</script>"));
-        assertTrue(policy.contains("'sha256-" + Base64.getEncoder().encodeToString(OwnerKey.hash(script)) + "'"), policy);
-        var files = Pattern.compile("(?:src|href)=\"(https://[^\"]+)\" integrity=\"sha384-").matcher(r.body()).results()
+        var scalar = Pattern.compile("src=\"(https://[^\"]+)\" integrity=\"sha384-").matcher(r.body()).results()
             .map(m -> m.group(1)).toList();
-        assertEquals(2, files.size());
-        files.forEach(f -> assertTrue(policy.contains(f), f));
-        assertFalse(policy.contains("script-src 'unsafe-inline'"));
+        assertEquals(1, scalar.size());
+        String hash = Base64.getEncoder().encodeToString(OwnerKey.hash(script));
+        assertTrue(policy.endsWith("connect-src 'self'; script-src " + scalar.get(0) + " 'sha256-" + hash + "'"), policy);
     }
 
     // ----------------------------------------------------------------------------------------------------------------

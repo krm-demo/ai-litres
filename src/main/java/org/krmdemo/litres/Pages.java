@@ -59,7 +59,7 @@ final class Pages {
         return render(login, Caller.ANONYMOUS, Map.of()).replace("/*SCRIPT*/", loginScript);
     }
 
-    /** The page to read and try the API: Swagger UI over {@link #openapi()}. */
+    /** The page to read and try the API: Scalar over {@link #openapi()}. */
     String docs(Caller caller) {
         return render(docs, caller, Map.of()).replace("/*SCRIPT*/", docsScript);
     }
@@ -100,7 +100,7 @@ final class Pages {
     }
 
     private static String template(String name) {
-        // The page /docs takes only the frame: the rest would restyle the buttons and fields of Swagger UI.
+        // The page /docs takes only the frame: the rest would restyle the buttons and fields of Scalar.
         return resource(name + ".html").replace("/*STYLE*/", "/*FRAME*/\n" + resource("style.css"))
             .replace("/*FRAME*/", resource("frame.css"));
     }

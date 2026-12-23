@@ -48,8 +48,8 @@ curl -s -X PATCH "$URL/api/v1/books/101" -H "Authorization: Bearer $KEY" -H 'Con
      -d '{"status": "finished", "finished_on": "2026-12-20"}'
 ```
 
-**Pages:** `/` (search and list), `/books/{id}`, `/stats`. `/docs` (the API; its Swagger UI comes from the jsDelivr
-CDN, pinned by hash). `/login` asks for the key and keeps the browser signed in for 90 days
+**Pages:** `/` (search and list), `/books/{id}`, `/stats`. `/docs` (the API reference, where requests can be
+tried; its viewer Scalar comes from the jsDelivr CDN, pinned by hash). `/login` asks for the key and keeps the browser signed in for 90 days
 with a cookie that scripts cannot read; `/logout` ends it.
 
 ### A book
