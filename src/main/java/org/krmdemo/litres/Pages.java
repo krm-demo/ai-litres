@@ -100,7 +100,9 @@ final class Pages {
     }
 
     private static String template(String name) {
-        return resource(name + ".html").replace("/*STYLE*/", resource("style.css"));
+        // The page /docs takes only the frame: the rest would restyle the buttons and fields of Swagger UI.
+        return resource(name + ".html").replace("/*STYLE*/", "/*FRAME*/\n" + resource("style.css"))
+            .replace("/*FRAME*/", resource("frame.css"));
     }
 
     private static String resource(String name) {

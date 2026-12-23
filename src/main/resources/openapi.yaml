@@ -2,9 +2,8 @@ openapi: 3.1.0
 info:
   title: ai-litres
   version: "1"
-  summary: A personal book library.
   description: |
-    Is this book in the library, when was it bought, has it been read?
+    A personal book library: is this book in it, when was it bought, has it been read?
 
     - **Everybody** sees only the books marked `is_public`. A hidden book answers 404, exactly like one that does not
       exist.
