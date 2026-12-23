@@ -5,10 +5,8 @@ info:
   description: |
     A personal book library: is this book in it, when was it bought, has it been read?
 
-    | Who | Sees | Changes |
-    |---|---|---|
-    | Everybody | books marked `is_public` | nothing |
-    | The owner, with a key | all books | all books |
+    - **Everybody** sees the books marked `is_public` and changes nothing.
+    - **The owner**, with a key, sees and changes all books.
 
     A hidden book answers 404, exactly like one that does not exist. An unknown value is `null`, never guessed.
 

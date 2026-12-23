@@ -22,6 +22,10 @@ Scalar.createApiReference('#docs', {
   featuredClients: ['shell/curl', 'java/nethttp', 'js/fetch', 'python/requests'],
   modelsSectionLabel: 'Schemas',
   onRequestBuilt: async ({request}) => {
+    // On a narrow screen the answer is below the form, out of sight.
+    if (innerWidth < 1280) {
+      document.querySelector('dialog[open] section[aria-label="Response"]')?.scrollIntoView({behavior: 'smooth'});
+    }
     // With no key typed Scalar still sends a Bearer header without one, which the API refuses as a wrong key.
     if (/^Bearer\s*$/i.test(request.headers.get('authorization') ?? '')) {
       request.headers.delete('authorization');
