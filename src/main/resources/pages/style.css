@@ -1,12 +1,4 @@
-:root{color-scheme:light dark;--bg:#fff;--ink:#1b2430;--soft:#5b6778;--line:#dde3ec;--band:#123a73;--link:#1a56b0;--mark:#eef3fb}
-@media(prefers-color-scheme:dark){:root{--bg:#0e1116;--ink:#dfe5ee;--soft:#98a4b6;--line:#303a49;--band:#161c26;--link:#8ab4f8;--mark:#1a2230}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif}
-header{background:var(--band);color:#eef4fd}
-header div{max-width:72rem;margin:0 auto;padding:.7rem 1.25rem;display:flex;align-items:baseline;gap:1.25rem}
-header a{color:inherit;text-decoration:none;white-space:nowrap}
-header .brand{font:italic 500 1.5rem ui-monospace,Menlo,Consolas,monospace;margin-right:auto}
-header .brand b{font-style:normal;color:#7d9fd6}
 main{max-width:72rem;margin:0 auto;padding:1.25rem}
 a{color:var(--link)}
 h1{font-size:1.6rem;line-height:1.25;margin:.5rem 0}
@@ -26,4 +18,4 @@ td.when{white-space:nowrap;font-variant-numeric:tabular-nums}
 nav{display:flex;gap:1rem;margin:1rem 0}
 .columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));gap:1rem 2.5rem}
 .columns td:last-child{text-align:right;font-variant-numeric:tabular-nums}
-@media(max-width:40rem){header .brand{font-size:1.15rem}.facts th{width:7.5rem}}
+@media(max-width:40rem){.facts th{width:7.5rem}}

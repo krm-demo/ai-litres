@@ -2,19 +2,19 @@ openapi: 3.1.0
 info:
   title: ai-litres
   version: "1"
-  summary: A personal book library.
   description: |
-    Is this book in the library, when was it bought, has it been read?
+    A personal book library: is this book in it, when was it bought, has it been read?
 
-    - **Everybody** sees only the books marked `is_public`. A hidden book answers 404, exactly like one that does not
-      exist.
-    - **The owner** sees and changes everything with a key, sent as `Authorization: Bearer <key>`. A browser that is
-      signed in on `/login` needs no key here.
-    - **A request with a body** to books.krm-demo.org also needs the header `x-amz-content-sha256` with the SHA-256 of
-      the body in hex; without it AWS answers 403. The "try it" page adds it by itself.
-    - An unknown value is `null`, never guessed. Unknown fields and parameters are refused with 400.
+    - **Everybody** sees the books marked `is_public` and changes nothing.
+    - **The owner**, with a key, sees and changes all books.
 
-    The changes made on this page are real.
+    A hidden book answers 404, exactly like one that does not exist. An unknown value is `null`, never guessed.
+
+    **The key** goes into the header `Authorization: Bearer <key>`. A browser that is signed in on [/login](/login)
+    needs no key on this page. Changes made on this page are real.
+
+    **A request with a body** sent from elsewhere also needs the header `x-amz-content-sha256`: the SHA-256 of the body
+    in hex. Without it AWS answers 403. This page adds it by itself, also when its code samples do not show it.
   license:
     name: Apache 2.0
     identifier: Apache-2.0
@@ -22,14 +22,13 @@ externalDocs:
   description: The code on GitHub
   url: https://github.com/krm-demo/ai-litres
 servers:
-  - url: /
-    description: The site this description comes from
   - url: https://books.krm-demo.org
 security:
   - {}
   - ownerKey: []
 tags:
   - name: Read
+    description: Open to everybody; the owner's key shows the hidden books too.
   - name: Change
     description: Only with the owner's key.
 
@@ -76,18 +75,49 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Book"}
+              example:
+                id: 5b1f0c9e-7d0b-4c55-9d55-0f3a7a2f9a10
+                litres_id: null
+                title: A paper book
+                title_alt: null
+                authors: [Somebody]
+                translators: null
+                series: null
+                genres: null
+                language: null
+                format: paper
+                source: null
+                purchased_at: null
+                date_written_at: null
+                publication_date: null
+                on_sale_at: null
+                status: reading
+                finished_on: null
+                last_read_at: null
+                read_percent: null
+                is_finished: null
+                isbn: null
+                rightholder: null
+                length_raw: null
+                art_type: null
+                url: null
+                download_links: null
+                is_public: false
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "409": {description: The id is taken, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "409": {description: The id is taken, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}, example: {error: a book with id 101 is already there}}}}
         "415": {$ref: "#/components/responses/NotJson"}
   /api/v1/books/search:
     get:
       operationId: searchBooks
       tags: [Read]
-      summary: '"Do I have this book?"'
-      description: Needs `title` or `author`, or both. No result is a normal answer with `"match":"none"`, not an error.
+      summary: Search by title and author
+      description: |
+        "Do I have this book?" Needs `title` or `author`, or both. When nothing matches as written, titles with a typo
+        are returned with `"match": "similar"`. No result is a normal answer with
+        `"match": "none"`, not an error.
       parameters:
-        - $ref: "#/components/parameters/title"
+        - {name: title, in: query, description: Words of the title in any of its languages, schema: {$ref: "#/components/schemas/Words"}, example: мастер маргарита}
         - $ref: "#/components/parameters/author"
         - $ref: "#/components/parameters/offset"
         - $ref: "#/components/parameters/limit"
@@ -119,9 +149,12 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/ImportResult"}
+              example:
+                saved: 199
+                rejected: [{index: 7, litres_id: 108, error: a book needs a title}]
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "413": {description: More than 500 books, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "413": {description: More than 500 books, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}, example: {error: "at most 500 books at once, got 501"}}}}
         "415": {$ref: "#/components/responses/NotJson"}
   /api/v1/books/{id}:
     parameters:
@@ -180,6 +213,13 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Stats"}
+              example:
+                year: null
+                total: 3
+                by_status: {finished: 1, unread: 2}
+                by_purchase_year: {"2020": 1, "2021": 2}
+                top_authors: {Анна Тестова: 2, Михаил Булгаков: 1}
+                top_genres: {сказки: 2, классическая литература: 1}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
 
@@ -202,31 +242,98 @@ components:
       content:
         application/json:
           schema: {$ref: "#/components/schemas/BookList"}
+          example:
+            total: 1
+            offset: 0
+            limit: 50
+            match: exact
+            books:
+              - id: "101"
+                litres_id: 101
+                title: Мастер и Маргарита
+                title_alt: The Master and Margarita
+                authors: [Михаил Булгаков]
+                translators: null
+                series: null
+                genres: [классическая литература]
+                language: ru
+                format: ebook
+                source: litres
+                purchased_at: "2020-05-01T10:00:00"
+                date_written_at: "1940-01-01"
+                publication_date: null
+                on_sale_at: null
+                status: finished
+                finished_on: "2020-06-14"
+                last_read_at: "2020-06-14T21:30:00"
+                read_percent: 100
+                is_finished: true
+                isbn: null
+                rightholder: null
+                length_raw: null
+                art_type: 0
+                url: https://www.litres.ru/book/example-101/
+                download_links:
+                  - {format: epub, url: "https://www.litres.ru/example/101.epub"}
+                is_public: true
     OneBook:
       description: The book
       content:
         application/json:
           schema: {$ref: "#/components/schemas/Book"}
+          example:
+            id: "101"
+            litres_id: 101
+            title: Мастер и Маргарита
+            title_alt: The Master and Margarita
+            authors: [Михаил Булгаков]
+            translators: null
+            series: null
+            genres: [классическая литература]
+            language: ru
+            format: ebook
+            source: litres
+            purchased_at: "2020-05-01T10:00:00"
+            date_written_at: "1940-01-01"
+            publication_date: null
+            on_sale_at: null
+            status: finished
+            finished_on: "2020-06-14"
+            last_read_at: "2020-06-14T21:30:00"
+            read_percent: 100
+            is_finished: true
+            isbn: null
+            rightholder: null
+            length_raw: null
+            art_type: 0
+            url: https://www.litres.ru/book/example-101/
+            download_links:
+              - {format: epub, url: "https://www.litres.ru/example/101.epub"}
+            is_public: true
     BadRequest:
       description: A wrong parameter, field or value; `error` says which
       content:
         application/json:
           schema: {$ref: "#/components/schemas/Error"}
+          example: {error: "unknown field: colour"}
     Unauthorized:
       description: The key is wrong, or it is missing where only the owner may go
       content:
         application/json:
           schema: {$ref: "#/components/schemas/Error"}
+          example: {error: "wrong key"}
     NoBook:
       description: There is no such book, or it is hidden from the caller
       content:
         application/json:
           schema: {$ref: "#/components/schemas/Error"}
+          example: {error: "no book with id 999"}
     NotJson:
       description: "The body was not sent as `content-type: application/json`"
       content:
         application/json:
           schema: {$ref: "#/components/schemas/Error"}
+          example: {error: "send the body as content-type: application/json"}
 
   schemas:
     Words: {type: string, maxLength: 200}

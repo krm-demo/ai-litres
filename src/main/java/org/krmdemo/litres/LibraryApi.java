@@ -26,8 +26,8 @@ public final class LibraryApi {
     }
 
     private static final String API = "/api/v1";
-    /** Swagger UI for the page /docs; pages/docs.html also pins the hashes of its two files. */
-    private static final String SWAGGER_UI = "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0/";
+    /** Scalar draws the page /docs; pages/docs.html also pins the hash of this file. */
+    private static final String SCALAR = "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.89.0/dist/browser/standalone.js";
     private static final Set<String> FILTERS = Set.of("q", "title", "author", "genre", "series", "year", "status",
         "offset", "limit");
 
@@ -157,11 +157,8 @@ public final class LibraryApi {
             return allow(html(200, pages.login()), "connect-src 'self'; script-src " + pages.loginScriptSource());
         }
         if (path.equals("/docs")) {
-            Response r = html(200, pages.docs(caller));
-            r.headers().computeIfPresent("content-security-policy",
-                (k, v) -> v.replace("style-src", "style-src " + SWAGGER_UI + "swagger-ui.css"));
-            return allow(r, "img-src 'self' data:; connect-src 'self'; script-src " + SWAGGER_UI + "swagger-ui-bundle.js "
-                + pages.docsScriptSource());
+            return allow(html(200, pages.docs(caller)), "img-src 'self' data:; connect-src 'self'; script-src " + SCALAR
+                + " " + pages.docsScriptSource());
         }
         if (path.equals("/openapi.yaml")) {
             return new Response(200, headers("application/yaml; charset=utf-8"), pages.openapi());
