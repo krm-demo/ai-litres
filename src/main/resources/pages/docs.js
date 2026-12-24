@@ -39,3 +39,8 @@ Scalar.createApiReference('#docs', {
     }
   }
 });
+// Scalar has no name for the skins, only for light and dark.
+document.addEventListener('krm:skin', ({detail}) => {
+  document.body.classList.toggle('dark-mode', detail === 'dark');
+  document.body.classList.toggle('light-mode', detail !== 'dark');
+});

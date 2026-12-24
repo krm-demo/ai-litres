@@ -97,6 +97,10 @@ Resources:
               - Effect: Allow
                 Action: [logs:CreateLogStream, logs:PutLogEvents]
                 Resource: !GetAtt Logs.Arn
+              # Reads metrics only (numbers); AWS has no narrower resource for it than "*".
+              - Effect: Allow
+                Action: cloudwatch:GetMetricStatistics
+                Resource: '*'
 
   Function:
     Type: AWS::Lambda::Function

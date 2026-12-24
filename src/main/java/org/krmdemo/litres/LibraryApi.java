@@ -1,11 +1,14 @@
 package org.krmdemo.litres;
 
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.SortedMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -42,11 +45,13 @@ public final class LibraryApi {
 
     private final Library library;
     private final OwnerKey ownerKey;
+    private final LambdaCalls calls;
     private final Pages pages = new Pages();
 
-    public LibraryApi(Library library, OwnerKey ownerKey) {
+    public LibraryApi(Library library, OwnerKey ownerKey, LambdaCalls calls) {
         this.library = library;
         this.ownerKey = ownerKey;
+        this.calls = calls;
     }
 
     /** Answers one request; whatever goes wrong becomes an answer too. */
@@ -99,6 +104,16 @@ public final class LibraryApi {
             only(method, "GET");
             known(q, Set.of("year"));
             return json(200, library.stats(caller, number(q, "year")));
+        }
+        if (route.equals("/usage")) {
+            only(method, "GET");
+            known(q, Set.of());
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("zone", LambdaCalls.ZONE.getId());
+            Map<String, Long> days = new LinkedHashMap<>();
+            calls.byDay().forEach((day, n) -> days.put(day.toString(), n));
+            out.put("lambda_calls", days);
+            return json(200, out);
         }
         if (route.equals("/suggestions")) {
             only(method, "GET");
@@ -165,21 +180,20 @@ public final class LibraryApi {
             // An empty field of the form means that it was not filled in.
             q.values().removeIf(LibraryApi::blank);
             return allow(html(200, pages.list(caller, q, list(caller, startPage(q), FILTERS))),
-                "connect-src 'self'; script-src " + pages.listScriptSource());
+                pages.listScriptSource());
         }
         if (path.equals("/stats")) {
             known(request.query(), Set.of("year"));
-            return html(200, pages.stats(caller, library.stats(caller, number(request.query(), "year"))));
+            return html(200, pages.stats(caller, library.stats(caller, number(request.query(), "year")), callsBySpan()));
         }
         if (path.startsWith("/books/")) {
             return html(200, pages.book(caller, library.get(caller, path.substring("/books/".length()))));
         }
         if (path.equals("/login")) {
-            return allow(html(200, pages.login()), "connect-src 'self'; script-src " + pages.loginScriptSource());
+            return allow(html(200, pages.login()), pages.loginScriptSource());
         }
         if (path.equals("/docs")) {
-            return allow(html(200, pages.docs(caller)), "connect-src 'self'; script-src " + SCALAR
-                + " " + pages.docsScriptSource());
+            return allow(html(200, pages.docs(caller)), SCALAR + " " + pages.docsScriptSource());
         }
         if (path.equals("/icon.svg")) {
             Response r = new Response(200, headers("image/svg+xml"), pages.icon());
@@ -224,16 +238,31 @@ public final class LibraryApi {
             page.body().replaceFirst("<html lang=\"en\">", "<html lang=\"en\" data-skin=\"" + m.group(1) + "\">")) : page;
     }
 
-    /** Adds rules to the Content-Security-Policy of a page; without them a page runs no script at all. */
-    private static Response allow(Response r, String rules) {
-        r.headers().computeIfPresent("content-security-policy", (k, v) -> v + "; " + rules);
+    /** Calls of the Lambda today and in the last 7, 30 and 92 days; {@code null} if AWS does not tell: the page works without. */
+    private List<Long> callsBySpan() {
+        try {
+            SortedMap<LocalDate, Long> byDay = calls.byDay();
+            LocalDate tomorrow = LocalDate.now(LambdaCalls.ZONE).plusDays(1);
+            return Stream.of(1, 7, 30, LambdaCalls.DAYS).map(days -> byDay.tailMap(tomorrow.minusDays(days)).values().stream()
+                .mapToLong(Long::longValue).sum()).toList();
+        } catch (RuntimeException e) {
+            System.err.println("WARN no number of Lambda calls: " + e);
+            return null;
+        }
+    }
+
+    /** Lets a page run one more script and talk to this service. */
+    private static Response allow(Response r, String script) {
+        r.headers().computeIfPresent("content-security-policy",
+            (k, v) -> v.replace("connect-src ", "connect-src 'self' ") + " " + script);
         return r;
     }
 
-    private static Response html(int status, String body) {
+    private Response html(int status, String body) {
         Map<String, String> h = headers("text/html; charset=utf-8");
         h.put("content-security-policy",
-            "default-src 'none'; style-src 'unsafe-inline'; font-src https://krm-demo.org; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+            "default-src 'none'; style-src 'unsafe-inline'; font-src https://krm-demo.org; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; "
+                + "connect-src " + Pages.VISITS + "; script-src " + pages.siteScriptSources());
         return new Response(status, h, body);
     }
 

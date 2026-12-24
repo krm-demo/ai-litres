@@ -24,3 +24,12 @@ th{color:var(--soft);font-weight:500}
 .tags a:hover{border-color:var(--link);color:var(--link)}
 .tags .when{font-variant-numeric:tabular-nums;font-weight:600}
 @media(max-width:40rem){main{padding:1rem}.facts th{width:7.5rem}}
+footer{max-width:72rem;margin:2rem auto 0;padding:.6rem 1.25rem 1rem;text-align:center;font-size:.8125rem;color:var(--soft)}
+footer p{margin:.4rem 0}
+.tip-line a{color:inherit;text-decoration-color:var(--line);text-underline-offset:.2em}
+.tip-line a:hover{color:var(--link);text-decoration-color:currentColor}
+.visits{border-top:1px solid var(--line);padding-top:.6rem}
+.visits a{font-weight:600}
+.visits b{color:var(--ink)}
+.traffic th,.traffic td{text-align:right;font-variant-numeric:tabular-nums}
+.traffic tr>:first-child{text-align:left}

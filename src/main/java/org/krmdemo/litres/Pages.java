@@ -17,6 +17,11 @@ import org.krmdemo.thtool.ThymeleafTool;
 /** The HTML pages: th-tool templates from {@code resources/pages}. {@code th:text} escapes every value of a book. */
 final class Pages {
 
+    /** The visit counter that krm-demo.org and its subdomains share: https://github.com/krm-demo/ai-sites-visits. */
+    static final String VISITS = "https://visits.krm-demo.org";
+
+    private static final String SITE_SCRIPT = resource("site.js");
+
     /** The fields of the search form. */
     private static final List<String> FIELDS = List.of("q", "title", "author", "genre", "series", "place", "year", "status",
         "format", "written_from", "written_to", "published_from", "published_to", "epoch_from", "epoch_to", "sort");
@@ -58,8 +63,12 @@ final class Pages {
         return render(book, caller, Map.of("b", fields));
     }
 
-    String stats(Caller caller, Map<String, Object> numbers) {
-        return render(stats, caller, Map.of("s", numbers));
+    /** {@code calls} of the Lambda today and in the last 7, 30 and 92 days, or {@code null} when nobody knows. */
+    String stats(Caller caller, Map<String, Object> numbers, List<Long> calls) {
+        Map<String, Object> vars = new LinkedHashMap<>();
+        vars.put("s", numbers);
+        vars.put("calls", calls);
+        return render(stats, caller, vars);
     }
 
     String error(int status, String message) {
@@ -83,6 +92,11 @@ final class Pages {
     /** The script of the sign-in page as a source for the Content-Security-Policy: this script and no other. */
     String loginScriptSource() {
         return source(loginScript);
+    }
+
+    /** The scripts that every page has: its own one and the visit counter of krm-demo.org. */
+    String siteScriptSources() {
+        return source(SITE_SCRIPT) + " " + VISITS + "/visits.js";
     }
 
     String listScriptSource() {
@@ -149,7 +163,7 @@ final class Pages {
             ctx.setVariable("owner", caller == Caller.OWNER);
             ctx.setVariable("fmt", FORMAT);
             vars.forEach(ctx::setVariable);
-        }).processTemplateContent(template);
+        }).processTemplateContent(template).replace("/*SITE*/", SITE_SCRIPT);
     }
 
     private static String link(Map<String, String> query, int offset) {
@@ -163,7 +177,9 @@ final class Pages {
 
     private static String template(String name) {
         // The page /docs takes only the frame: the rest would restyle the buttons and fields of Scalar.
-        return resource(name + ".html").replace("<!--HEADER-->", resource("header.html")).replace("/*STYLE*/", "/*FRAME*/\n" + resource("style.css"))
+        return resource(name + ".html").replace("<!--HEADER-->", resource("header.html"))
+            .replace("<!--FOOTER-->", resource("footer.html")).replace("<!--SITE-->", resource("site.html"))
+            .replace("/*STYLE*/", "/*FRAME*/\n" + resource("style.css"))
             .replace("/*LIST*/", name.equals("list") ? resource("list.css") : "")
             .replace("/*FRAME*/", resource("head.css") + resource("frame.css"));
     }

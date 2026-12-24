@@ -108,6 +108,7 @@ class OpenApiTest {
         answers(200, "GET", BOOKS + "/search", BOOKS + "/search?title=Маргорита", null);
         answers(200, "GET", book, BOOKS + "/101", null);
         answers(200, "GET", "/api/v1/stats", "/api/v1/stats", null);
+        answers(200, "GET", "/api/v1/usage", "/api/v1/usage", null);
         answers(200, "GET", "/api/v1/suggestions", "/api/v1/suggestions", null);
         answers(200, "GET", "/api/v1/stats", "/api/v1/stats?year=2021", null);
         String described = resolve(spec.get("paths").get(book).at("/get/responses/200"))
@@ -164,13 +165,8 @@ class OpenApiTest {
     @Test
     void thePageMayRunOnlyScalarAndItsOwnScript() {
         var r = library.anonymous("/docs");
-        String policy = r.headers().get("content-security-policy");
-        String script = r.body().substring(r.body().lastIndexOf("<script>") + 8, r.body().lastIndexOf("</script>"));
-        var scalar = Pattern.compile("src=\"(https://[^\"]+)\" integrity=\"sha384-").matcher(r.body()).results()
-            .map(m -> m.group(1)).toList();
-        assertEquals(1, scalar.size());
-        String hash = Base64.getEncoder().encodeToString(OwnerKey.hash(script));
-        assertTrue(policy.endsWith("connect-src 'self'; script-src " + scalar.get(0) + " 'sha256-" + hash + "'"), policy);
+        assertEquals(4, LibraryApiTest.runsOnlyItsScripts(r));
+        assertEquals(1, Pattern.compile("src=\"https://[^\"]+\" integrity=\"sha384-").matcher(r.body()).results().count());
     }
 
     // ----------------------------------------------------------------------------------------------------------------
