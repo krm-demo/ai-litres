@@ -81,9 +81,10 @@ class OpenApiTest {
         BookFields.TYPES.forEach((name, type) -> {
             JsonNode field = fields.get(name);
             String expected = switch (type) {
-                case NUMBER, PERCENT -> "integer";
+                case NUMBER, PERCENT, STARS -> "integer";
                 case FLAG -> "boolean";
-                case TEXTS, DOWNLOADS -> "array";
+                case RATING -> "number";
+                case TEXTS, DOWNLOADS, PLACES, PERIODS, PEOPLE, KEYWORDS -> "array";
                 default -> "string";
             };
             assertTrue(types(field).contains(expected), name + " is " + type);
@@ -92,6 +93,12 @@ class OpenApiTest {
         assertEquals(BookFields.STATUSES, enumOf(fields.get("status")));
         assertEquals(BookFields.STATUSES, enumOf(spec.at("/components/schemas/Status")));
         assertEquals(BookFields.FORMATS, enumOf(fields.get("format")));
+        assertEquals(BookFields.BASES, enumOf(fields.get("index_basis")));
+        spec.get("paths").get(BOOKS).get("get").get("parameters").forEach(p -> {
+            if (p.path("name").asText().equals("sort")) {
+                assertEquals(new TreeSet<>(Library.SORTS), enumOf(p.get("schema")));
+            }
+        });
     }
 
     @Test
@@ -101,7 +108,11 @@ class OpenApiTest {
         answers(200, "GET", BOOKS + "/search", BOOKS + "/search?title=Маргорита", null);
         answers(200, "GET", book, BOOKS + "/101", null);
         answers(200, "GET", "/api/v1/stats", "/api/v1/stats", null);
+        answers(200, "GET", "/api/v1/suggestions", "/api/v1/suggestions", null);
         answers(200, "GET", "/api/v1/stats", "/api/v1/stats?year=2021", null);
+        String described = resolve(spec.get("paths").get(book).at("/get/responses/200"))
+            .at("/content/application~1json/example/places").toString();
+        answers(200, "PATCH", book, BOOKS + "/102", "{\"places\": " + described + ", \"rating_avg\": 4.5}");
         answers(200, "PATCH", book, BOOKS + "/102", example(book, "patch"));
         answers(201, "POST", BOOKS, BOOKS, example(BOOKS, "post"));
         answers(200, "POST", BOOKS + "/import", BOOKS + "/import", "[{\"litres_id\": 8}, {\"litres_id\": 9, \"title\": \"x\"}]");

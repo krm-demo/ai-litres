@@ -48,10 +48,10 @@ Action: sts:AssumeRole
 
 | Allowed | On what | Why our code needs it |
 |---|---|---|
-| `dynamodb:GetItem` | `ai-litres-books` | `GET /api/v1/books/{id}` |
+| `dynamodb:GetItem` | `ai-litres-books` | `GET /api/v1/books/{id}`, and the number of the last change |
 | `dynamodb:Scan` | `ai-litres-books` | Lists, search, totals |
 | `dynamodb:PutItem` | `ai-litres-books` | `POST /api/v1/books` |
-| `dynamodb:UpdateItem` | `ai-litres-books` | `PATCH` and the import |
+| `dynamodb:UpdateItem` | `ai-litres-books` | `PATCH`, the import, and counting the changes |
 | `dynamodb:DeleteItem` | `ai-litres-books` | `DELETE` |
 | `logs:CreateLogStream`, `logs:PutLogEvents` | its own log | Error messages |
 
@@ -76,7 +76,7 @@ starts. Someone who finds the long `lambda-url` address gets `403`, and nobody c
 CloudFront is the only door for visitors. It calls the Lambda, and still it needs **no role**: AWS lets a service sign
 as itself, and the guest list of the Lambda names it. The setting that makes it sign is called *origin access control*.
 
-- **The firewall** blocks an IP address that sends more than 300 requests in 5 minutes, and addresses that AWS knows as
+- **The firewall** blocks an IP address that sends more than 1,000 requests in 5 minutes, and addresses that AWS knows as
   bad.
 - **The key travels under another name.** The signature takes the `Authorization` header, so a small CloudFront
   function copies yours to `x-viewer-authorization`. You keep sending `Authorization: Bearer <key>`.

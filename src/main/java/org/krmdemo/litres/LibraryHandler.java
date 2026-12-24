@@ -1,5 +1,8 @@
 package org.krmdemo.litres;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Base64;
@@ -8,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.zip.GZIPOutputStream;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
@@ -25,19 +29,30 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
  */
 public final class LibraryHandler implements RequestHandler<Map<String, Object>, Map<String, Object>> {
 
-    private static final LibraryApi API = new LibraryApi(
-        new Library(
-            new DynamoBookStore(
-                DynamoDbClient.builder()
-                    .httpClient(UrlConnectionHttpClient.create())
-                    .region(Region.of(System.getenv().getOrDefault("AWS_REGION", "us-east-1")))
-                    .build(),
-                System.getenv().getOrDefault("TABLE", "ai-litres-books")),
-            Instant::now),
-        new OwnerKey(System.getenv("OWNER_KEY_SHA256")));
+    /** A shorter answer fits into one or two network packets anyway. */
+    private static final int WORTH_PACKING = 2000;
+
+    private static final Library LIBRARY = new Library(
+        new DynamoBookStore(
+            DynamoDbClient.builder()
+                .httpClient(UrlConnectionHttpClient.create())
+                .region(Region.of(System.getenv().getOrDefault("AWS_REGION", "us-east-1")))
+                .build(),
+            System.getenv().getOrDefault("TABLE", "ai-litres-books")),
+        Instant::now);
+    private static final LibraryApi API = new LibraryApi(LIBRARY, new OwnerKey(System.getenv("OWNER_KEY_SHA256")));
 
     static {
-        // One rendered page loads the template engine into the snapshot (this path never reads the table).
+        if (System.getenv("TABLE") != null) {
+            try {
+                // The books and their index become part of the snapshot; later only a changed version is read again.
+                LIBRARY.warmUp();
+            } catch (RuntimeException e) {
+                // A first deployment may be faster than its table; then the first request reads it.
+                System.err.println("WARN the books are not in the snapshot: " + e);
+            }
+        }
+        // One rendered page loads the template engine into the snapshot (this path is a 404).
         API.handle(new LibraryApi.Request("GET", "/warm-up", Map.of(), Map.of(), null));
     }
 
@@ -53,8 +68,26 @@ public final class LibraryHandler implements RequestHandler<Map<String, Object>,
         if (cookie != null) {
             out.put("cookies", List.of(cookie));
         }
-        out.put("body", "HEAD".equals(request.method()) ? "" : r.body());
+        String body = "HEAD".equals(request.method()) ? "" : r.body();
+        if (body.length() >= WORTH_PACKING && request.headers().getOrDefault("accept-encoding", "").contains("gzip")) {
+            // CloudFront packs only what it caches, and nothing here is cached.
+            responseHeaders.put("content-encoding", "gzip");
+            responseHeaders.put("vary", "accept-encoding");
+            out.put("isBase64Encoded", true);
+            body = Base64.getEncoder().encodeToString(gzip(body));
+        }
+        out.put("body", body);
         return out;
+    }
+
+    private static byte[] gzip(String text) {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (GZIPOutputStream gzip = new GZIPOutputStream(bytes)) {
+            gzip.write(text.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return bytes.toByteArray();
     }
 
     static LibraryApi.Request request(Map<String, Object> event) {

@@ -37,7 +37,7 @@ Parameters:
     Description: Route 53 hosted zone that holds DomainName; needed with it
   RequestsPerIp:
     Type: Number
-    Default: 300
+    Default: 1000
     MinValue: 10
     Description: With DomainName, an address that sends more requests than this in 5 minutes is blocked for a while
 

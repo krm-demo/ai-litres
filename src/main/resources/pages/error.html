@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ai-litres</title>
+<title>krm-demo / books</title>
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
 <style>
 /*STYLE*/
 </style>
 </head>
 <body>
-<header><div><a class="brand" href="/"><b>[(</b> ai-litres <b>)]</b></a><a href="/stats">Totals</a><a href="/docs">API</a><a th:unless="${owner}" href="/login">Sign in</a></div></header>
+<!--HEADER-->
 <main>
 <h1 th:text="${status == 404 ? 'Not found' : status == 401 ? 'Sign-in needed' : 'This did not work'}"></h1>
 <p th:text="${message}"></p>

@@ -7,6 +7,8 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -14,6 +16,10 @@ import org.krmdemo.thtool.ThymeleafTool;
 
 /** The HTML pages: th-tool templates from {@code resources/pages}. {@code th:text} escapes every value of a book. */
 final class Pages {
+
+    /** The fields of the search form. */
+    private static final List<String> FIELDS = List.of("q", "title", "author", "genre", "series", "place", "year", "status",
+        "format", "written_from", "written_to", "published_from", "published_to", "epoch_from", "epoch_to", "sort");
 
     private final String list = template("list");
     private final String book = template("book");
@@ -23,16 +29,21 @@ final class Pages {
     private final String loginScript = resource("login.js");
     private final String docs = template("docs");
     private final String docsScript = resource("docs.js");
+    private final String listScript = resource("list.js");
+    private final String icon = resource("icon.svg");
     private final String openapi = resource("/openapi.yaml");
 
     String list(Caller caller, Map<String, String> query, Library.Page page) {
         Map<String, Object> vars = new LinkedHashMap<>();
         Map<String, String> q = new LinkedHashMap<>();
-        for (String name : new String[] {"q", "author", "genre", "series", "year", "status"}) {
+        for (String name : FIELDS) {
             q.put(name, query.getOrDefault(name, ""));
         }
         vars.put("query", q);
+        vars.put("asked", FIELDS.stream().anyMatch(f -> !f.equals("sort") && query.containsKey(f)));
+        vars.put("filtered", FIELDS.stream().anyMatch(f -> !f.equals("sort") && !f.equals("q") && query.containsKey(f)));
         vars.put("books", page.books());
+        vars.put("found", page.found());
         vars.put("total", page.total());
         vars.put("similar", !page.exact());
         vars.put("from", page.offset() + 1);
@@ -40,7 +51,7 @@ final class Pages {
         vars.put("previous", page.offset() == 0 ? null : link(query, Math.max(0, page.offset() - page.limit())));
         vars.put("next", page.offset() + page.books().size() >= page.total() ? null
             : link(query, page.offset() + page.limit()));
-        return render(list, caller, vars);
+        return render(list, caller, vars).replace("/*SCRIPT*/", listScript);
     }
 
     String book(Caller caller, Map<String, Object> fields) {
@@ -74,6 +85,38 @@ final class Pages {
         return source(loginScript);
     }
 
+    String listScriptSource() {
+        return source(listScript);
+    }
+
+    /** The icon of the site: a book inside [( and )]. */
+    String icon() {
+        return icon;
+    }
+
+    /** Years as people write them: 1941, 1941–1945, 44 BCE. */
+    private static String years(Map<String, Object> period) {
+        long from = ((Number) period.get("from")).longValue();
+        long to = ((Number) period.get("to")).longValue();
+        String sign = Boolean.TRUE.equals(period.get("approximate")) ? "≈ " : "";
+        if (from == to) {
+            return sign + year(from);
+        }
+        return sign + (from < 0 && to < 0 ? -from + "–" + year(to) : from < 0 ? year(from) + " – " + to : from + "–" + to);
+    }
+
+    private static String year(long y) {
+        return y < 0 ? -y + " BCE" : Long.toString(y);
+    }
+
+    private static String rating(Map<String, Object> book) {
+        return String.format(Locale.ROOT, "%.2f", ((Number) book.get("rating_avg")).doubleValue());
+    }
+
+    private static String count(Object number) {
+        return String.format(Locale.ROOT, "%,d", ((Number) number).longValue());
+    }
+
     String docsScriptSource() {
         return source(docsScript);
     }
@@ -82,10 +125,29 @@ final class Pages {
         return "'sha256-" + Base64.getEncoder().encodeToString(OwnerKey.hash(script)) + "'";
     }
 
+    /** Functions for the templates. */
+    static final class Format {
+
+        public String years(Map<String, Object> period) {
+            return Pages.years(period);
+        }
+
+        public String rating(Map<String, Object> book) {
+            return Pages.rating(book);
+        }
+
+        public String count(Object number) {
+            return Pages.count(number);
+        }
+    }
+
+    private static final Format FORMAT = new Format();
+
     private static String render(String template, Caller caller, Map<String, Object> vars) {
         // A tool holds the variables of one page, so every page gets its own.
         return new ThymeleafTool(ctx -> {
             ctx.setVariable("owner", caller == Caller.OWNER);
+            ctx.setVariable("fmt", FORMAT);
             vars.forEach(ctx::setVariable);
         }).processTemplateContent(template);
     }
@@ -101,8 +163,9 @@ final class Pages {
 
     private static String template(String name) {
         // The page /docs takes only the frame: the rest would restyle the buttons and fields of Scalar.
-        return resource(name + ".html").replace("/*STYLE*/", "/*FRAME*/\n" + resource("style.css"))
-            .replace("/*FRAME*/", resource("frame.css"));
+        return resource(name + ".html").replace("<!--HEADER-->", resource("header.html")).replace("/*STYLE*/", "/*FRAME*/\n" + resource("style.css"))
+            .replace("/*LIST*/", name.equals("list") ? resource("list.css") : "")
+            .replace("/*FRAME*/", resource("head.css") + resource("frame.css"));
     }
 
     private static String resource(String name) {
