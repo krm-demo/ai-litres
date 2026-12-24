@@ -93,4 +93,6 @@ An unknown date stays empty and is reported as "unknown". It is never guessed.
 - Write a test for every matching or privacy rule.
 - Check current documentation for the MCP SDK and spec before using them, because they change often.
 - Ask before adding a dependency, a paid service, or anything that writes data.
-- Never ask for Litres credentials. Never commit the real book list: this repository is public.
+- Never ask for Litres credentials. This repository is public.
+  [library/](library/README.md) is the only library data in it; never commit purchase dates, reading status, the owner's
+  ratings, book texts, or the descriptions and reviews from Litres.

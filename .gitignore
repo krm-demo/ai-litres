@@ -1,4 +1,4 @@
-# Real library data and secrets must never be committed: this repository is public
+# This repository is public. Of the library data only library/ may be committed, never the Litres export or secrets
 *.db
 *.sqlite
 *.sqlite3
