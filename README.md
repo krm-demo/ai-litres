@@ -117,7 +117,7 @@ scripts/deploy.sh                              # build, upload, create or update
 scripts/import.sh <url> litres-library.json    # load the books; safe to repeat
 
 # places, periods, people, reviews and ratings
-scripts/details.sh index.json ratings.json reviews.json > details.json
+scripts/details.sh library/index.json ratings.json library/reviews.json > details.json
 scripts/import.sh <url> details.json
 ```
 
