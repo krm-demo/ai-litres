@@ -36,6 +36,7 @@ Everybody reads the books marked `is_public`, without the purchase dates, the re
 | `PATCH /api/v1/books/{id}` | Changes only the given fields; `null` clears one |
 | `DELETE /api/v1/books/{id}` | Deletes a book |
 | `POST /api/v1/books/import` | Adds or refreshes up to 500 books from a JSON array; answers `{saved, rejected}` |
+| `GET /api/v1/usage` | Calls of the Lambda by day, as AWS counts them |
 | `GET /api/v1/suggestions` | All titles and names, for completion in the browser; with an `ETag` |
 | `GET /api/v1/stats?year=` | Totals by author and genre; for the owner also by status and purchase year |
 
@@ -59,7 +60,13 @@ compared by their stems), and may be only started. The index is built in the mem
 tried; its viewer Scalar comes from the jsDelivr CDN, pinned by hash). `/login` asks for the key and keeps the browser
 signed in for 90 days with a cookie that scripts cannot read; `/logout` ends it.
 
-The header is the [header kit](https://krm-demo.org/kit/v1/) of krm-demo.org, and the pages follow the skin chosen there.
+The header is the [header kit](https://krm-demo.org/kit/v1/) of krm-demo.org. The skin is switched as there, with the same
+cookie, so a choice on one site is the choice on the other. The tip link leads to the tips page of krm-demo.org.
+
+**Traffic** is counted twice, and `/stats` shows both. Page views come from the shared
+[visit counter](https://github.com/krm-demo/ai-sites-visits), without cookies, IP addresses and known robots. Calls of the
+Lambda come from its CloudWatch metric `Invocations`: every page, search and API request. AWS keeps that count anyway, so
+nothing is written per request.
 
 ### A book
 
@@ -93,6 +100,7 @@ Package `org.krmdemo.litres`:
 | `BookFields`, `TextMatch` | The fields and their checks; the comparison of words |
 | `BookStore`, `DynamoBookStore` | The table: one item per book. A change writes only its own fields, so two edits do not undo each other |
 | `LibraryApi`, `Pages`, `OwnerKey` | HTTP and JSON; th-tool templates in `src/main/resources/pages`; the owner's key |
+| `LambdaCalls`, `CloudWatchCalls` | How often the Lambda was called; asked from CloudWatch at most every 10 minutes |
 | `openapi.yaml` (resources) | The description of the REST API; `OpenApiTest` compares it with the code |
 | `LibraryHandler` | Lambda entry point (function URL, payload 2.0) |
 
@@ -130,6 +138,9 @@ With a domain, CloudFront and its firewall stand in front, and the function URL 
 ```bash
 DOMAIN=books.krm-demo.org HOSTED_ZONE_ID=<id of the krm-demo.org zone> scripts/deploy.sh
 ```
+
+The visit counter must know the address once: in a clone of ai-sites-visits,
+`scripts/add-site.sh books.krm-demo.org America/New_York https://books.krm-demo.org`.
 
 This uses CloudFront's Free plan, which accounts on the AWS Free Tier cannot have.
 

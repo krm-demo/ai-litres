@@ -240,6 +240,30 @@ paths:
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
 
+  /api/v1/usage:
+    get:
+      operationId: getUsage
+      tags: [Read]
+      summary: How often the Lambda was called, by day
+      description: |
+        Every page, search and API request of the last 92 days as AWS counts them, robots included; up to 10 minutes old.
+        Page views without known robots are counted apart, at `https://visits.krm-demo.org/stats?site=books.krm-demo.org`.
+      responses:
+        "200":
+          description: Calls by day; a day without calls may be missing
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [zone, lambda_calls]
+                properties:
+                  zone: {type: string, description: The time zone of the days}
+                  lambda_calls: {$ref: "#/components/schemas/Counts"}
+              example:
+                zone: America/New_York
+                lambda_calls: {"2026-12-23": 120, "2026-12-24": 45}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+
   /api/v1/suggestions:
     get:
       operationId: getSuggestions

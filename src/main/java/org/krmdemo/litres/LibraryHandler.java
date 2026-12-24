@@ -18,6 +18,7 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.cloudwatch.CloudWatchClient;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 /**
@@ -32,15 +33,20 @@ public final class LibraryHandler implements RequestHandler<Map<String, Object>,
     /** A shorter answer fits into one or two network packets anyway. */
     private static final int WORTH_PACKING = 2000;
 
+    private static final Region REGION = Region.of(System.getenv().getOrDefault("AWS_REGION", "us-east-1"));
+
     private static final Library LIBRARY = new Library(
         new DynamoBookStore(
             DynamoDbClient.builder()
                 .httpClient(UrlConnectionHttpClient.create())
-                .region(Region.of(System.getenv().getOrDefault("AWS_REGION", "us-east-1")))
+                .region(REGION)
                 .build(),
             System.getenv().getOrDefault("TABLE", "ai-litres-books")),
         Instant::now);
-    private static final LibraryApi API = new LibraryApi(LIBRARY, new OwnerKey(System.getenv("OWNER_KEY_SHA256")));
+    private static final LibraryApi API = new LibraryApi(LIBRARY, new OwnerKey(System.getenv("OWNER_KEY_SHA256")),
+        new CloudWatchCalls(
+            CloudWatchClient.builder().httpClient(UrlConnectionHttpClient.create()).region(REGION).build(),
+            System.getenv().getOrDefault("AWS_LAMBDA_FUNCTION_NAME", "ai-litres-api"), Instant::now));
 
     static {
         if (System.getenv("TABLE") != null) {

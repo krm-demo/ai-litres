@@ -32,7 +32,7 @@ A component needs a role only if it calls other AWS services. In this project on
 
 ### 1. The Lambda `ai-litres-api`
 
-It calls the table and the log, so it needs a role. It is called from outside, so it needs a guest list. It is the
+It calls the table, the log and the metrics, so it needs a role. It is called from outside, so it needs a guest list. It is the
 only component with both, which is why it looks the most confusing.
 
 **Its role, `FunctionRole`**, has two parts. In AWS the name has a random ending, like `ai-litres-FunctionRole-…`.
@@ -54,6 +54,7 @@ Action: sts:AssumeRole
 | `dynamodb:UpdateItem` | `ai-litres-books` | `PATCH`, the import, and counting the changes |
 | `dynamodb:DeleteItem` | `ai-litres-books` | `DELETE` |
 | `logs:CreateLogStream`, `logs:PutLogEvents` | its own log | Error messages |
+| `cloudwatch:GetMetricStatistics` | all metrics of the account, reading only | The number of its calls on `/stats`. AWS offers no narrower choice; the code asks only about itself |
 
 So yes, access to DynamoDB is in this role, and nowhere else. Everything that is not in the list is forbidden: the
 Lambda cannot delete the table, read another table, or touch S3 or `krm-demo.org`, even if our code had a bug.

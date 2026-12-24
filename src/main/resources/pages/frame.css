@@ -7,4 +7,19 @@
 [data-skin=pulp]{color-scheme:light;--bg:#f1e7cf;--ink:#1c1814;--soft:#5c5140;--line:#b5a67f;--link:#a51f15;--mark:#e6d9b8;--button:#c62a1d;--text:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--head:Impact,"Franklin Gothic Bold","Arial Narrow",sans-serif}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--text)}
 .krm-head .top{display:flex;gap:1.25rem;margin-left:auto;white-space:nowrap}
-@media(max-width:40rem){.krm-head .top{gap:.7rem;font-size:.85rem}.krm-head .krm-brand{font-size:min(1.2rem,4.8vw)}}
+.krm-head .top a:hover{text-decoration:underline}
+/* The switch of krm-demo.org (its site.css): one swatch per skin, the current one shows its name */
+.krm-head .skin-switch{flex:none;display:flex;align-items:center;gap:.35rem}
+.krm-head .skin-switch button{display:inline-flex;align-items:center;gap:.4rem;padding:.2rem;border:1px solid transparent;border-radius:999px;background:none;color:inherit;font:inherit;font-size:.8rem;line-height:1;cursor:pointer}
+.krm-head .skin-switch [aria-pressed=true]{border-color:currentColor;padding-right:.6rem}
+.krm-head .skin-name{display:none}
+.krm-head [aria-pressed=true] .skin-name{display:inline}
+.krm-head .swatch{width:1.15rem;height:1.15rem;border-radius:50%;border:1px solid #808080b3}
+.krm-head [data-skin-option=light] .swatch{background:linear-gradient(135deg,#fbfcfe 50%,#1456b8 50%)}
+.krm-head [data-skin-option=dark] .swatch{background:linear-gradient(135deg,#14181f 50%,#8fc1ff 50%)}
+.krm-head [data-skin-option=scientific] .swatch{background:linear-gradient(135deg,#fff 50%,#7a1f2b 50%)}
+.krm-head [data-skin-option=pulp] .swatch{background:linear-gradient(135deg,#efb81f 50%,#c62a1d 50%)}
+/* A narrow screen: the switch beside the wordmark, the links in a row of their own */
+@media(max-width:56rem){.krm-head-row{flex-wrap:wrap;row-gap:.35rem}.krm-head .skin-switch{margin-left:auto}.krm-head .top{order:1;flex:1 0 100%;margin:0;justify-content:space-between}}
+@media(max-width:40rem){.krm-head .top{gap:.7rem;font-size:.9rem}.krm-head .krm-brand{font-size:min(1.45rem,5.8vw)}.krm-head .skin-switch{gap:.1rem}.krm-head .skin-switch button,.krm-head .skin-switch [aria-pressed=true]{padding:.15rem}.krm-head [aria-pressed=true] .skin-name{display:none}}
+@media(max-width:24rem){.krm-head .krm-brand{font-size:min(1.45rem,5vw)}}

@@ -8,12 +8,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
 
 import org.junit.jupiter.api.AfterEach;
@@ -44,12 +49,15 @@ class LibraryApiTest {
     LocalTable table;
     Instant now = Instant.parse("2026-12-21T12:00:00Z");
     LibraryApi api;
+    /** The Lambda was called twice today and five times 20 days ago. */
+    LambdaCalls calls = () -> new TreeMap<>(Map.of(LocalDate.now(LambdaCalls.ZONE), 2L,
+        LocalDate.now(LambdaCalls.ZONE).minusDays(20), 5L));
 
     @BeforeEach
     void setUp() {
         table = new LocalTable();
         api = new LibraryApi(new Library(table.store, () -> now),
-            new OwnerKey(HexFormat.of().formatHex(OwnerKey.hash(KEY))));
+            new OwnerKey(HexFormat.of().formatHex(OwnerKey.hash(KEY))), calls);
         assertEquals(3, json(owner("POST", BOOKS + "/import", "[" + MASTER + "," + VOLUME_1 + "," + VOLUME_2 + "]"))
             .get("saved").asInt());
     }
@@ -372,7 +380,7 @@ class LibraryApiTest {
 
     @Test
     void withoutAConfiguredKeyNobodyIsTheOwner() {
-        api = new LibraryApi(new Library(table.store, () -> now), new OwnerKey(""));
+        api = new LibraryApi(new Library(table.store, () -> now), new OwnerKey(""), calls);
         assertEquals(401, call("GET", BOOKS, "Bearer ", null).status());
         assertEquals(401, owner("DELETE", BOOKS + "/101", null).status());
         assertEquals(List.of("101"), ids(anonymous(BOOKS)));
@@ -400,13 +408,46 @@ class LibraryApiTest {
         var r = owner("GET", "/", null);
         assertTrue(r.body().indexOf("Мастер и Маргарита") < r.body().indexOf("Том 1"), "the best rated first");
         assertTrue(r.body().contains("≈ 1929–1937") && r.body().contains("★ 4.80"), r.body());
-        String script = r.body().substring(r.body().lastIndexOf("<script>") + 8, r.body().lastIndexOf("</script>"));
-        String hash = Base64.getEncoder().encodeToString(OwnerKey.hash(script));
-        assertTrue(r.headers().get("content-security-policy").endsWith("script-src 'sha256-" + hash + "'"));
+        assertEquals(3, runsOnlyItsScripts(r));
         // A form sends its empty fields too.
         assertTrue(owner("GET", "/?q=воланд&year= &sort= ", null).body().contains("Found in: character"));
         assertTrue(anonymous("/?q=Крым").body().contains("No book matches"));
         assertTrue(anonymous("/icon.svg").body().startsWith("<svg"));
+    }
+
+    /** The Content-Security-Policy names exactly the scripts of the page; answers how many they are. */
+    static int runsOnlyItsScripts(LibraryApi.Response r) {
+        Set<String> sources = new TreeSet<>();
+        Pattern.compile("<script(?: src=\"([^\"]+)\"[^>]*)?>(.*?)</script>", Pattern.DOTALL).matcher(r.body()).results()
+            .forEach(m -> sources.add(m.group(1) != null ? m.group(1)
+                : "'sha256-" + Base64.getEncoder().encodeToString(OwnerKey.hash(m.group(2))) + "'"));
+        String policy = r.headers().get("content-security-policy");
+        assertEquals(sources, new TreeSet<>(List.of(policy.replaceFirst(".*script-src ", "").split(" "))), policy);
+        return sources.size();
+    }
+
+    @Test
+    void everyPageLinksHomeAndTheTipsAndCountsItsVisits() {
+        for (String page : List.of("/", "/books/101", "/stats", "/login", "/nothing")) {
+            var r = anonymous(page);
+            assertEquals(page.equals("/") || page.equals("/login") ? 3 : 2, runsOnlyItsScripts(r), page);
+            assertTrue(r.body().contains("<a href=\"https://krm-demo.org/\">Home</a><a href=\"/\">Books</a>"), page);
+            assertTrue(r.body().contains("https://krm-demo.org/tips.en.html?from=books"), page);
+            assertFalse(r.body().contains("<!--") || r.body().contains("/*S"), page);
+        }
+    }
+
+    @Test
+    void theCallsOfTheLambdaAreCountedApart() {
+        assertTrue(anonymous("/stats").body().replaceAll("\\s*\n\\s*", "")
+            .contains("Lambda calls</th><td>2</td><td>2</td><td>7</td><td>7</td>"), anonymous("/stats").body());
+        assertEquals(7, json(anonymous("/api/v1/usage")).get("lambda_calls").valueStream().mapToInt(JsonNode::asInt).sum());
+        calls = () -> {
+            throw new IllegalStateException("AWS does not answer");
+        };
+        api = new LibraryApi(new Library(table.store, () -> now), new OwnerKey(""), calls);
+        assertEquals(200, anonymous("/stats").status());
+        assertFalse(anonymous("/stats").body().contains("Lambda calls</th>"));
     }
 
     @Test
@@ -445,9 +486,7 @@ class LibraryApiTest {
     @Test
     void theSignInPageMayRunOnlyItsOwnScript() {
         var r = anonymous("/login");
-        String script = r.body().substring(r.body().indexOf("<script>") + 8, r.body().indexOf("</script>"));
-        String hash = Base64.getEncoder().encodeToString(OwnerKey.hash(script));
-        assertTrue(r.headers().get("content-security-policy").contains("script-src 'sha256-" + hash + "'"));
+        assertEquals(3, runsOnlyItsScripts(r));
         assertEquals(404, anonymous("/nothing").status());
         assertEquals("ok", anonymous("/health").body());
     }
@@ -458,7 +497,7 @@ class LibraryApiTest {
     void changesOfAnotherCopyAreSeenAfterTheCacheTime() {
         assertEquals(3, ids(owner("GET", BOOKS, null)).size());
         LibraryApi other = new LibraryApi(new Library(table.store, () -> now),
-            new OwnerKey(HexFormat.of().formatHex(OwnerKey.hash(KEY))));
+            new OwnerKey(HexFormat.of().formatHex(OwnerKey.hash(KEY))), calls);
         assertEquals(204, other.handle(new LibraryApi.Request("DELETE", BOOKS + "/103",
             Map.of("authorization", "Bearer " + KEY), Map.of(), null)).status());
         assertEquals(3, ids(owner("GET", BOOKS, null)).size());

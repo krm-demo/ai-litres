@@ -20,6 +20,20 @@
   <section><h2>Top authors</h2><table><tr th:each="e : ${s.top_authors}"><td><a th:href="${'/?author=' + #uris.escapeQueryParam(e.key)}" th:text="${e.key}"></a></td><td th:text="${e.value}"></td></tr></table></section>
   <section><h2>Top genres</h2><table><tr th:each="e : ${s.top_genres}"><td><a th:href="${'/?genre=' + #uris.escapeQueryParam(e.key)}" th:text="${e.key}"></a></td><td th:text="${e.value}"></td></tr></table></section>
 </div>
+<section id="traffic">
+<h2>Traffic</h2>
+<div class="wide"><table class="traffic">
+  <tr><td></td><th scope="col">Today</th><th scope="col">7 days</th><th scope="col">30 days</th><th scope="col">92 days</th></tr>
+  <tr id="visits-row"><th scope="row">Page views</th><td>–</td><td>–</td><td>–</td><td>–</td></tr>
+  <tr th:if="${calls != null}"><th scope="row">Lambda calls</th><td th:each="n : ${calls}" th:text="${fmt.count(n)}"></td></tr>
+</table></div>
+<p class="soft">Views are counted by the <a href="https://github.com/krm-demo/ai-sites-visits">visit counter</a> of krm-demo.org, without cookies, IP addresses and known robots. Lambda calls are counted by AWS: every page, search and API request, robots included.</p>
+<div class="columns">
+  <section hidden><h2>Views by country</h2><table id="visits-countries"></table></section>
+  <section hidden><h2>Views by page</h2><table id="visits-pages"></table></section>
+</div>
+</section>
 </main>
+<!--FOOTER-->
 </body>
 </html>

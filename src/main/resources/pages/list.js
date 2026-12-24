@@ -21,7 +21,12 @@
     results.setAttribute('aria-busy', 'true');
     try {
       if (!seen.has(url)) {
-        const r = await fetch(url, {signal: asking.signal});
+        let r = await fetch(url, {signal: asking.signal});
+        // Few requests are served at the same moment; one that came in a crowd is only a little early.
+        for (let wait = 300; r.status === 429 && wait < 2000; wait *= 2) {
+          await new Promise(done => setTimeout(done, wait));
+          r = await fetch(url, {signal: asking.signal});
+        }
         const page = new DOMParser().parseFromString(await r.text(), 'text/html');
         const fresh = page.getElementById('results');
         if (!fresh) throw new Error(r.status === 403 ? 'Too many searches in a short time. Please wait a few minutes.'

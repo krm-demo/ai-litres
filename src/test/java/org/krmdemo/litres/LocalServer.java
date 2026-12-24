@@ -4,10 +4,13 @@ import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 import com.sun.net.httpserver.HttpServer;
 
@@ -15,10 +18,13 @@ import com.sun.net.httpserver.HttpServer;
 final class LocalServer {
 
     public static void main(String... args) throws Exception {
+        AtomicLong calls = new AtomicLong();
         LibraryApi api = new LibraryApi(new Library(new LocalTable().store, Instant::now),
-            new OwnerKey(HexFormat.of().formatHex(OwnerKey.hash("local"))));
+            new OwnerKey(HexFormat.of().formatHex(OwnerKey.hash("local"))),
+            () -> new TreeMap<>(Map.of(LocalDate.now(LambdaCalls.ZONE), calls.get())));
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 8080), 0);
         server.createContext("/", x -> {
+            calls.incrementAndGet();
             Map<String, String> headers = new HashMap<>();
             x.getRequestHeaders().forEach((k, v) -> headers.put(k.toLowerCase(Locale.ROOT), v.get(0)));
             Map<String, String> query = new HashMap<>();
