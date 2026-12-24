@@ -23,19 +23,21 @@ This is a personal project, not affiliated with Litres.
 Read and try it on https://books.krm-demo.org/docs. The same as a file for programs:
 [openapi.yaml](src/main/resources/openapi.yaml), served at `/openapi.yaml`. The tests fail when it and the code differ.
 
-Everybody reads the books marked `is_public`. The owner sees and changes everything with a key, sent as
+Everybody reads the books marked `is_public`, without the purchase dates, the reading progress and the owner's ratings
+(`Library.OWNER_ONLY`). The owner sees and changes everything with a key, sent as
 `Authorization: Bearer <key>`. A hidden book answers 404, exactly like one that does not exist.
 
 | Request | Answer |
 |---|---|
-| `GET /api/v1/books` | Books, newest purchase first. Filters: `q` (title, author or series), `title`, `author`, `genre`, `series`, `year` (bought in), `status`. Pages: `limit` (1-200, default 50), `offset` |
+| `GET /api/v1/books` | Books, newest purchase first. `q` searches the context (below). Filters: `title`, `author`, `genre`, `series`, `place`, `year` (bought in) and `status` (both only for the owner), `format`, `language`, and years from and to: `epoch_from`/`epoch_to` (described in the book), `written_from`/`_to`, `published_from`/`_to`. Order: `sort` = `rating`, `bought`, `written`, `published`, `title`. Pages: `limit` (1-200, default 50), `offset` |
 | `GET /api/v1/books/search?title=&author=` | "Do I have this book?" One of the two is enough |
 | `GET /api/v1/books/{id}` | One book; the id is the litres id |
 | `POST /api/v1/books` | Adds a book (`title` is required); 409 if the id is taken |
 | `PATCH /api/v1/books/{id}` | Changes only the given fields; `null` clears one |
 | `DELETE /api/v1/books/{id}` | Deletes a book |
 | `POST /api/v1/books/import` | Adds or refreshes up to 500 books from a JSON array; answers `{saved, rejected}` |
-| `GET /api/v1/stats?year=` | Totals by status, purchase year, author and genre |
+| `GET /api/v1/suggestions` | All titles and names, for completion in the browser; with an `ETag` |
+| `GET /api/v1/stats?year=` | Totals by author and genre; for the owner also by status and purchase year |
 
 Lists answer `{total, offset, limit, match, books}`. Letter case, punctuation and е/ё do not matter, and a word may be
 only started. When nothing matches as written, titles with a typo are returned with `"match": "similar"`; no result is
@@ -48,9 +50,16 @@ curl -s -X PATCH "$URL/api/v1/books/101" -H "Authorization: Bearer $KEY" -H 'Con
      -d '{"status": "finished", "finished_on": "2026-12-20"}'
 ```
 
-**Pages:** `/` (search and list), `/books/{id}`, `/stats`. `/docs` (the API reference, where requests can be
-tried; its viewer Scalar comes from the jsDelivr CDN, pinned by hash). `/login` asks for the key and keeps the browser signed in for 90 days
-with a cookie that scripts cannot read; `/logout` ends it.
+**The context search** (`q`) finds books by their titles, people, places, times, events and reviews: `Крым 1941-1945`,
+`шпион 1970-е`, `Japan 17th century`. Every word must be found somewhere, in any grammatical form (Russian words are
+compared by their stems), and may be only started. The index is built in the memory of the Lambda from the table
+([ContextIndex](src/main/java/org/krmdemo/litres/ContextIndex.java)); a search takes a few milliseconds.
+
+**Pages:** `/` (the best rated books, search while typing, filters), `/books/{id}`, `/stats`. `/docs` (the API reference, where requests can be
+tried; its viewer Scalar comes from the jsDelivr CDN, pinned by hash). `/login` asks for the key and keeps the browser
+signed in for 90 days with a cookie that scripts cannot read; `/logout` ends it.
+
+The header is the [header kit](https://krm-demo.org/kit/v1/) of krm-demo.org, and the pages follow the skin chosen there.
 
 ### A book
 
@@ -64,6 +73,11 @@ with a cookie that scripts cannot read; `/logout` ends it.
 | `read_percent`, `is_finished` | Reading progress at litres |
 | `format`, `source`, `language`, `isbn`, `rightholder`, `length_raw`, `art_type` | `format` is `ebook`, `audiobook` or `paper` |
 | `url`, `download_links` | The litres page, and a list of `{format, url}` that work only with the owner's own litres sign-in. Links with a session token are refused; `download_links` are shown only to the owner |
+| `rating_avg`, `rating_count`, `my_rating` | The readers' rating at litres, and the owner's one |
+| `gist`, `review_ru`, `review_en` | One sentence and a review, written by an AI model |
+| `places`, `periods`, `people`, `keywords`, `setting` | What the book describes: where, when, who, and which events. Years BCE are negative |
+| `index_basis`, `indexed_on`, `indexed_by` | What the model worked from (`full_text`, `text_names` or `description`), when, and which model |
+| `description` | The publisher's text; searched, but shown only to the owner |
 | `is_public` | Visible to everybody; false unless set |
 
 An unknown value is `null`, never guessed.
@@ -75,14 +89,17 @@ Package `org.krmdemo.litres`:
 | Class | What it does |
 |---|---|
 | `Library` | Every rule: who sees what, search, totals, changes. REST and pages only call it |
+| `ContextIndex`, `Stem` | The search by context: an inverted index of all words and years; the stems of Russian words |
 | `BookFields`, `TextMatch` | The fields and their checks; the comparison of words |
 | `BookStore`, `DynamoBookStore` | The table: one item per book. A change writes only its own fields, so two edits do not undo each other |
 | `LibraryApi`, `Pages`, `OwnerKey` | HTTP and JSON; th-tool templates in `src/main/resources/pages`; the owner's key |
 | `openapi.yaml` (resources) | The description of the REST API; `OpenApiTest` compares it with the code |
 | `LibraryHandler` | Lambda entry point (function URL, payload 2.0) |
 
-Lists and searches read the whole table and keep it in memory for 30 seconds, which is cheap for a few thousand books.
-A change made through one running copy of the Lambda can take that long to reach the lists of another.
+Lists and searches work in memory. The books and their index are read once, when a version of the Lambda is published,
+and travel in its SnapStart snapshot. Every change counts up the item `_version` of the table; a running copy looks at
+it at most every 30 seconds and reads the books again only when it is different. So a change made through one copy
+reaches the lists of another within 30 seconds, and one made past the service (in the AWS console) within 10 minutes.
 
 ```bash
 mvn -B verify            # Java 21, Maven 3.9; the tests run on DynamoDB Local in memory
@@ -98,10 +115,15 @@ Who may do what to whom, component by component: [system-design.md](system-desig
 ```bash
 scripts/deploy.sh                              # build, upload, create or update the stack; prints the URL
 scripts/import.sh <url> litres-library.json    # load the books; safe to repeat
+
+# places, periods, people, reviews and ratings
+scripts/details.sh index.json ratings.json reviews.json > details.json
+scripts/import.sh <url> details.json
 ```
 
 The first run makes the owner's key in `~/.config/ai-litres/key`; AWS gets only its SHA-256. `MAX_CONCURRENCY=5
-scripts/deploy.sh` also limits the requests served at once, where the account allows it.
+scripts/deploy.sh` also limits the requests served at once, where the account allows it. `REQUESTS_PER_IP=1000` changes how many requests
+one address may send in 5 minutes; the search while typing needs several a word.
 
 With a domain, CloudFront and its firewall stand in front, and the function URL accepts only them:
 

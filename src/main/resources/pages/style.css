@@ -1,21 +1,26 @@
 *{box-sizing:border-box}
 main{max-width:72rem;margin:0 auto;padding:1.25rem}
 a{color:var(--link)}
-h1{font-size:1.6rem;line-height:1.25;margin:.5rem 0}
-form{display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0 1rem}
+h1,h2,h3{font-family:var(--head);line-height:1.25}
+h1{font-size:1.6rem;margin:.5rem 0}
 input,select,button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:.4rem .6rem;min-width:0}
-input[name=q]{flex:1 1 16rem}
-input[name=year]{width:6rem}
-button{background:var(--band);color:#fff;border-color:transparent}
+button{background:var(--button);color:var(--button-ink);border-color:transparent;cursor:pointer}
+:focus-visible{outline:2px solid var(--link);outline-offset:1px}
+.open{display:inline-block;padding:.45rem 1rem;border-radius:8px;background:var(--button);color:var(--button-ink);text-decoration:none}
 .soft{color:var(--soft)}
 .note{background:var(--mark);padding:.5rem .75rem;border-radius:6px}
 .wide{overflow-x:auto}
 table{border-collapse:collapse;width:100%}
 th,td{text-align:left;vertical-align:top;padding:.45rem .75rem .45rem 0;border-bottom:1px solid var(--line)}
 th{color:var(--soft);font-weight:500}
-td.when{white-space:nowrap;font-variant-numeric:tabular-nums}
 .facts th{width:11rem}
-nav{display:flex;gap:1rem;margin:1rem 0}
+.pages{display:flex;gap:1rem;margin:1rem 0}
 .columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));gap:1rem 2.5rem}
 .columns td:last-child{text-align:right;font-variant-numeric:tabular-nums}
-@media(max-width:40rem){.facts th{width:7.5rem}}
+.login{display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0 1rem}
+/* places and years of a book */
+.tags{display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0 0;padding:0;list-style:none;font-size:.85rem}
+.tags a{display:block;padding:.05rem .55rem;border:1px solid var(--line);border-radius:99px;color:var(--ink);text-decoration:none;background:var(--mark)}
+.tags a:hover{border-color:var(--link);color:var(--link)}
+.tags .when{font-variant-numeric:tabular-nums;font-weight:600}
+@media(max-width:40rem){main{padding:1rem}.facts th{width:7.5rem}}

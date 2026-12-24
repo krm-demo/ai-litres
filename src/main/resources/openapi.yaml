@@ -3,7 +3,7 @@ info:
   title: ai-litres
   version: "1"
   description: |
-    A personal book library: is this book in it, when was it bought, has it been read?
+    A personal book library: is this book in it, and where is it on litres? The owner also sees when it was bought and read.
 
     - **Everybody** sees the books marked `is_public` and changes nothing.
     - **The owner**, with a key, sees and changes all books.
@@ -39,16 +39,33 @@ paths:
       tags: [Read]
       summary: List and filter books
       description: |
-        The best matches first when words are searched, otherwise the newest purchases first. Letter case, punctuation
-        and е/ё do not matter, and a word may be only started.
+        `q` searches the context: titles, authors, characters, the places and years a book describes, events and reviews.
+        Every word must be found somewhere, in any grammatical form, and may be only started. Years, decades and
+        centuries work too: `Крым 1941-1945`, `шпион 1970-е`, `Japan 17th century`.
+
+        The best matches come first when words are searched, otherwise the newest purchases; `sort` changes that.
+        A list leaves out the long fields (`description`, `people`, `keywords`, `review_ru`, `review_en`): read one book for them.
       parameters:
-        - {name: q, in: query, description: "Words of the title, author or series", schema: {$ref: "#/components/schemas/Words"}}
+        - {name: q, in: query, description: "Anything about the book, its place and its time", schema: {$ref: "#/components/schemas/Words"}, example: Крым 1941-1945}
         - $ref: "#/components/parameters/title"
         - $ref: "#/components/parameters/author"
         - {name: genre, in: query, schema: {$ref: "#/components/schemas/Words"}}
         - {name: series, in: query, schema: {$ref: "#/components/schemas/Words"}}
-        - {name: year, in: query, description: The year of the purchase, schema: {type: integer}}
-        - {name: status, in: query, schema: {$ref: "#/components/schemas/Status"}}
+        - {name: place, in: query, description: A place that the book describes; a country or a region finds the places in it, schema: {$ref: "#/components/schemas/Words"}}
+        - {name: epoch_from, in: query, description: "The book describes this year or a later one; negative is BCE", schema: {type: integer}}
+        - {name: epoch_to, in: query, description: The book describes this year or an earlier one, schema: {type: integer}}
+        - {name: written_from, in: query, description: Written in this year or later, schema: {type: integer}}
+        - {name: written_to, in: query, schema: {type: integer}}
+        - {name: published_from, in: query, description: Published in this year or later, schema: {type: integer}}
+        - {name: published_to, in: query, schema: {type: integer}}
+        - {name: year, in: query, description: The year of the purchase (only for the owner), schema: {type: integer}}
+        - {name: status, in: query, description: Only for the owner, schema: {$ref: "#/components/schemas/Status"}}
+        - {name: format, in: query, schema: {type: string, enum: [ebook, audiobook, paper]}}
+        - {name: language, in: query, description: "The code of the language, like `ru`", schema: {type: string, maxLength: 200}}
+        - name: sort
+          in: query
+          description: "`rating` weighs the readers' rating by the number of readers; dates go from the newest"
+          schema: {type: string, enum: [rating, bought, written, published, title]}
         - $ref: "#/components/parameters/offset"
         - $ref: "#/components/parameters/limit"
       responses:
@@ -206,7 +223,7 @@ paths:
       tags: [Read]
       summary: Totals by status, purchase year, author and genre
       parameters:
-        - {name: year, in: query, description: Only the books bought in this year, schema: {type: integer}}
+        - {name: year, in: query, description: Only the books bought in this year (only for the owner), schema: {type: integer}}
       responses:
         "200":
           description: Totals of the books that the caller may see
@@ -221,6 +238,40 @@ paths:
                 top_authors: {Анна Тестова: 2, Михаил Булгаков: 1}
                 top_genres: {сказки: 2, классическая литература: 1}
         "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+
+  /api/v1/suggestions:
+    get:
+      operationId: getSuggestions
+      tags: [Read]
+      summary: All names for completion while typing
+      description: |
+        Titles, and the names of authors, series, places and characters with the number of their books. A page loads it
+        once and completes in the browser. The answer has an `ETag`: with `If-None-Match` it is 304 until a book changes.
+      responses:
+        "200":
+          description: The names
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [books, authors, series, places, people]
+                properties:
+                  books:
+                    type: array
+                    description: "Every book as `[id, title, first author]`"
+                    items: {type: array, items: {type: string}}
+                  authors: {$ref: "#/components/schemas/Counts"}
+                  series: {$ref: "#/components/schemas/Counts"}
+                  places: {$ref: "#/components/schemas/Counts"}
+                  people: {$ref: "#/components/schemas/Counts"}
+              example:
+                books: [["101", "Мастер и Маргарита", "Михаил Булгаков"]]
+                authors: {Михаил Булгаков: 1}
+                series: {}
+                places: {Москва: 1, Иерусалим: 1}
+                people: {Воланд: 1}
+        "304": {description: Nothing has changed since the ETag that was sent}
         "401": {$ref: "#/components/responses/Unauthorized"}
 
 components:
@@ -275,6 +326,18 @@ components:
                 url: https://www.litres.ru/book/example-101/
                 download_links:
                   - {format: epub, url: "https://www.litres.ru/example/101.epub"}
+                rating_avg: 4.8
+                rating_count: 5210
+                my_rating: 5
+                gist: Дьявол навещает Москву 1930-х
+                setting: invented
+                places:
+                  - {id: moscow, names: [Москва, Moscow], within: [Россия, Russia, Европа, Europe], role: main}
+                periods:
+                  - {from: 1929, to: 1937, approximate: true}
+                index_basis: text_names
+                indexed_on: "2026-12-24"
+                indexed_by: claude-opus-5-6
                 is_public: true
     OneBook:
       description: The book
@@ -309,6 +372,25 @@ components:
             url: https://www.litres.ru/book/example-101/
             download_links:
               - {format: epub, url: "https://www.litres.ru/example/101.epub"}
+            rating_avg: 4.8
+            rating_count: 5210
+            my_rating: 5
+            gist: Дьявол навещает Москву 1930-х
+            setting: invented
+            places:
+              - {id: moscow, names: [Москва, Moscow], within: [Россия, Russia, Европа, Europe], role: main}
+            periods:
+              - {from: 1929, to: 1937, approximate: true}
+            people:
+              - {name: Воланд, kind: fictional, role: main}
+            keywords:
+              - {text: Великий бал у Сатаны, en: Satan's ball, kind: event, places: [moscow]}
+            review_ru: Сатирический и философский роман о визите дьявола в Москву.
+            review_en: A satirical and philosophical novel about the devil's visit to Moscow.
+            index_basis: text_names
+            indexed_on: "2026-12-24"
+            indexed_by: claude-opus-5-6
+            description: The text of the publisher
             is_public: true
     BadRequest:
       description: A wrong parameter, field or value; `error` says which
@@ -342,7 +424,7 @@ components:
       enum: [unread, reading, finished, abandoned]
     Book:
       type: object
-      description: "`download_links` and `is_public` are shown only to the owner."
+      description: "Shown only to the owner: `purchased_at`, `status`, `is_finished`, `read_percent`, `finished_on`, `last_read_at`, `my_rating`, `download_links`, `description` and `is_public`."
       properties:
         id: {type: string, description: "The litres id, or another id for a book from elsewhere"}
         litres_id: {type: [integer, "null"], minimum: 0}
@@ -374,6 +456,67 @@ components:
           maxItems: 100
           description: Links that work only with the owner's own litres sign-in; one with a session token is refused
           items: {$ref: "#/components/schemas/DownloadLink"}
+        rating_avg: {type: [number, integer, "null"], minimum: 0, maximum: 5, description: The average rating of the readers at litres}
+        rating_count: {type: [integer, "null"], minimum: 0}
+        my_rating: {type: [integer, "null"], minimum: 1, maximum: 5, description: The rating of the owner}
+        gist: {type: [string, "null"], maxLength: 2000, description: The book in one sentence}
+        setting: {type: [string, "null"], maxLength: 2000, description: "`real`, `alternate_history` or `invented`"}
+        places:
+          type: [array, "null"]
+          maxItems: 100
+          description: Where the book takes place
+          items:
+            type: object
+            required: [id, names]
+            properties:
+              id: {type: string}
+              names: {type: array, items: {type: string}, description: "In Russian and English, also older names"}
+              within: {type: array, items: {type: string}, description: The larger areas around it}
+              role: {type: string, description: "`main`, `episode` or `mentioned`"}
+        periods:
+          type: [array, "null"]
+          maxItems: 100
+          description: The years that the book describes; negative is BCE
+          items:
+            type: object
+            required: [from, to]
+            properties:
+              from: {type: integer}
+              to: {type: integer}
+              approximate: {type: boolean}
+        people:
+          type: [array, "null"]
+          maxItems: 100
+          items:
+            type: object
+            required: [name]
+            properties:
+              name: {type: string}
+              kind: {type: string, description: "`real` or `fictional`"}
+              role: {type: string, description: "`main`, `secondary` or `mentioned`"}
+        keywords:
+          type: [array, "null"]
+          maxItems: 100
+          description: Events, topics and things that people may search for
+          items:
+            type: object
+            required: [text]
+            properties:
+              text: {type: string}
+              en: {type: string, description: The same in English}
+              kind: {type: string}
+              from: {type: integer}
+              to: {type: integer}
+              places: {type: array, items: {type: string}, description: Ids of places}
+        review_ru: {type: [string, "null"], maxLength: 6000, description: A review written by an AI model}
+        review_en: {type: [string, "null"], maxLength: 6000}
+        index_basis:
+          type: [string, "null"]
+          enum: [full_text, text_names, description, null]
+          description: "What the model worked from: the whole book, the names and years found in its text, or only its description"
+        indexed_on: {type: [string, "null"], format: date}
+        indexed_by: {type: [string, "null"], maxLength: 2000, description: The AI model}
+        description: {type: [string, "null"], maxLength: 6000, description: The text of the publisher}
         is_public: {type: [boolean, "null"], description: "Visible to everybody; never null in an answer, false unless set"}
     NewBook:
       allOf:
@@ -413,7 +556,8 @@ components:
               error: {type: string}
     Stats:
       type: object
-      required: [year, total, by_status, by_purchase_year, top_authors, top_genres]
+      description: "`by_status` and `by_purchase_year` are shown only to the owner."
+      required: [year, total, top_authors, top_genres]
       properties:
         year: {type: [integer, "null"], description: "The year that was asked for; null means all"}
         total: {type: integer}

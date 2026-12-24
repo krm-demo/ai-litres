@@ -3,7 +3,9 @@ package org.krmdemo.litres;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,13 +30,40 @@ import java.util.stream.Collectors;
  */
 public final class Library {
 
-    /** What to list; a {@code null} filter is not applied. */
-    public record Filter(String q, String title, String author, String genre, String series, Integer year,
-                         String status) {
+    /** Years from and to, both included; {@code null} means no limit on that side. */
+    public record Range(Integer from, Integer to) {
+
+        static final Range ANY = new Range(null, null);
+
+        boolean overlaps(Integer first, Integer last) {
+            return from == null && to == null
+                || first != null && last != null && (from == null || last >= from) && (to == null || first <= to);
+        }
     }
 
-    /** One page of a list. {@code total} counts all matches, {@code exact} is false when they needed typos forgiven. */
-    public record Page(int total, int offset, int limit, boolean exact, List<Map<String, Object>> books) {
+    /**
+     * What to list; a {@code null} filter is not applied. {@code q} searches the context (see {@link ContextIndex}),
+     * {@code epoch} is the time a book describes.
+     */
+    public record Filter(String q, String title, String author, String genre, String series, String place, Integer year,
+                         String status, String format, String language, Range written, Range published, Range epoch,
+                         String sort) {
+
+        /** No filter at all. */
+        static final Filter NONE = new Filter(null, null, null, null, null, null, null, null, null, null, Range.ANY,
+            Range.ANY, Range.ANY, null);
+    }
+
+    /**
+     * One page of a list. {@code total} counts all matches, {@code exact} is false when they needed typos forgiven,
+     * {@code found} says by the id of a book which of its parts matched {@code q}.
+     */
+    public record Page(int total, int offset, int limit, boolean exact, List<Map<String, Object>> books,
+                       Map<String, List<String>> found) {
+    }
+
+    /** Everything a browser needs to complete what is being typed without asking again. */
+    public record Suggestions(String version, Map<String, Object> content) {
     }
 
     static final int MAX_LIMIT = 200;
@@ -42,15 +71,37 @@ public final class Library {
     static final int MAX_IMPORT = 500;
     /** Another running copy of the Lambda sees a change at the latest after this time. */
     static final Duration CACHE = Duration.ofSeconds(30);
+    /** Everything is read again after this time, in case somebody changed the table past this service. */
+    static final Duration FULL_CACHE = Duration.ofMinutes(10);
+    /** Orders of a list; without one the best matches come first when words are searched, else the newest purchases (for visitors the best rated). */
+    static final Set<String> SORTS = Set.of("rating", "bought", "written", "published", "title");
 
     private static final int IMPORT_THREADS = 16;
     /** Fields only the owner sees, even on a public book. */
-    private static final Set<String> OWNER_ONLY = Set.of("download_links", "is_public");
+    static final Set<String> OWNER_ONLY = Set.of("download_links", "is_public", "description", "purchased_at", "status",
+        "is_finished", "read_percent", "finished_on", "last_read_at", "my_rating");
+    /** Long fields that a list leaves out; one book has them. */
+    static final Set<String> DETAILS = Set.of("description", "people", "keywords", "review_ru", "review_en");
+    /** A rating counts as if this many readers more had given the average one: 5.0 by two readers is not the best. */
+    private static final int DOUBTING_READERS = 200;
 
-    private record Snapshot(Instant until, List<Map<String, Object>> books) {
+    /** All books in memory; row {@code i} is book {@code i} of the index. */
+    private record Snapshot(String version, Instant readAt, Instant until, List<Row> rows, ContextIndex index) {
+
+        Snapshot until(Instant later) {
+            return new Snapshot(version, readAt, later, rows, index);
+        }
     }
 
-    private record Hit(int score, Map<String, Object> book) {
+    /** A book prepared for searching. */
+    private record Row(Map<String, Object> stored, Map<String, Object> view, boolean isPublic, double rating,
+                       Integer bought, Integer written, Integer published, List<List<String>> titles,
+                       List<List<String>> authors, List<List<String>> series, List<List<String>> genres,
+                       List<List<String>> places) {
+    }
+
+    /** {@code relevance} grows for the context search, {@code distance} shrinks for the filters by words. */
+    private record Hit(Row row, float relevance, int distance, List<String> found) {
     }
 
     private final BookStore store;
@@ -70,54 +121,139 @@ public final class Library {
             .orElseThrow(() -> new Refusal(404, "no book with id " + id));
     }
 
-    /** Books by filters: the best matches first when words are searched, otherwise the newest purchases first. */
+    /** Books by filters, in the order that {@link #SORTS} describes. */
     public Page list(Caller caller, Filter f, int offset, int limit) {
         if (limit < 1 || limit > MAX_LIMIT || offset < 0) {
             throw new Refusal(400, "limit must be from 1 to " + MAX_LIMIT + " and offset 0 or more");
         }
-        if (f.status() != null && !BookFields.STATUSES.contains(f.status())) {
-            throw new Refusal(400, "status must be one of " + BookFields.STATUSES.stream().sorted().toList());
+        oneOf("status", f.status(), BookFields.STATUSES);
+        oneOf("format", f.format(), BookFields.FORMATS);
+        oneOf("sort", f.sort(), SORTS);
+        if (caller != Caller.OWNER && (f.year() != null || f.status() != null || "bought".equals(f.sort()))) {
+            throw new Refusal(401, "purchases and reading progress are shown only to the owner");
         }
-        List<Hit> hits = new ArrayList<>();
-        for (Map<String, Object> stored : all()) {
-            if (!visible(caller, stored)) {
-                continue;
-            }
-            Map<String, Object> b = view(caller, stored);
-            if (f.status() != null && !f.status().equals(b.get("status"))
-                || f.year() != null && !f.year().equals(purchaseYear(b))) {
-                continue;
-            }
-            int score = score(f, b);
-            if (score != TextMatch.NONE) {
-                hits.add(new Hit(score, b));
+        Snapshot s = snapshot();
+        List<Hit> hits = f.q() == null ? hits(caller, f, s, null) : List.of();
+        boolean exact = true;
+        if (f.q() != null) {
+            // Typos are forgiven only when nothing that this caller may see matches as written.
+            ContextIndex.Query q = s.index().query(f.q());
+            hits = hits(caller, f, s, q.search(false));
+            if (hits.isEmpty()) {
+                hits = hits(caller, f, s, q.search(true));
+                exact = hits.isEmpty();
             }
         }
-        // When some books match as written, those with typos are only noise.
-        boolean exact = hits.isEmpty() || hits.stream().anyMatch(h -> h.score() < TextMatch.SIMILAR);
-        if (exact) {
-            hits.removeIf(h -> h.score() >= TextMatch.SIMILAR);
+        // The same for the filters by words.
+        if (hits.stream().anyMatch(h -> h.distance() < TextMatch.SIMILAR)) {
+            hits = hits.stream().filter(h -> h.distance() < TextMatch.SIMILAR).toList();
+        } else if (!hits.isEmpty()) {
+            exact = false;
         }
-        hits.sort(Comparator.comparingInt(Hit::score)
-            .thenComparing(h -> text(h.book(), "purchased_at"), Comparator.reverseOrder())
-            .thenComparing(h -> text(h.book(), "id")));
-        List<Map<String, Object>> page = hits.stream().skip(offset).limit(limit).map(Hit::book).toList();
-        return new Page(hits.size(), offset, limit, exact, page);
+        List<Hit> sorted = hits.stream().sorted(order(caller, f)).toList();
+        List<Hit> page = sorted.stream().skip(offset).limit(limit).toList();
+        Map<String, List<String>> found = new LinkedHashMap<>();
+        page.stream().filter(h -> !h.found().isEmpty()).forEach(h -> found.put(text(h.row().stored(), "id"), h.found()));
+        return new Page(sorted.size(), offset, limit, exact, page.stream().map(h -> listed(caller, h.row())).toList(), found);
     }
 
-    /** Totals of all books, or of those bought in one year. */
+    private static List<Hit> hits(Caller caller, Filter f, Snapshot s, ContextIndex.Result context) {
+        List<Hit> hits = new ArrayList<>();
+        for (int i = 0; i < s.rows().size(); i++) {
+            Row r = s.rows().get(i);
+            if (caller != Caller.OWNER && !r.isPublic()
+                || context != null && context.scores()[i] == 0
+                || f.status() != null && !f.status().equals(r.view().get("status"))
+                || f.format() != null && !f.format().equals(r.view().get("format"))
+                || f.language() != null && !f.language().equalsIgnoreCase(text(r.stored(), "language"))
+                || f.year() != null && !f.year().equals(r.bought())
+                || !f.written().overlaps(r.written(), r.written())
+                || !f.published().overlaps(r.published(), r.published())
+                || !describes(r.stored(), f.epoch())) {
+                continue;
+            }
+            int distance = distance(f, r);
+            if (distance != TextMatch.NONE) {
+                hits.add(new Hit(r, context == null ? 0 : context.scores()[i], distance,
+                    context == null ? List.of() : context.found(i)));
+            }
+        }
+        return hits;
+    }
+
+    private static Comparator<Hit> order(Caller caller, Filter f) {
+        Comparator<Hit> rating = Comparator.comparingDouble(h -> -h.row().rating());
+        // The order must not tell a visitor what the fields hide.
+        Comparator<Hit> bought = caller != Caller.OWNER ? rating
+            : Comparator.comparing(h -> text(h.row().stored(), "purchased_at"), Comparator.reverseOrder());
+        Comparator<Hit> order = switch (f.sort() == null ? "" : f.sort()) {
+            case "rating" -> rating;
+            case "bought" -> bought;
+            case "written" -> Comparator.comparing(h -> h.row().written(), Comparator.nullsLast(Comparator.reverseOrder()));
+            case "published" -> Comparator.comparing(h -> h.row().published(), Comparator.nullsLast(Comparator.reverseOrder()));
+            case "title" -> Comparator.comparing(h -> String.join(" ", h.row().titles().getFirst()));
+            default -> f.q() == null ? Comparator.comparingInt(Hit::distance)
+                : Comparator.comparingDouble((Hit h) -> -h.relevance()).thenComparingInt(Hit::distance).thenComparing(rating);
+        };
+        return order.thenComparing(bought).thenComparing(h -> text(h.row().stored(), "id"));
+    }
+
+    private static boolean describes(Map<String, Object> book, Range epoch) {
+        return epoch.from() == null && epoch.to() == null || objects(book, "periods").stream()
+            .anyMatch(p -> epoch.overlaps(((Long) p.get("from")).intValue(), ((Long) p.get("to")).intValue()));
+    }
+
+    /** What a browser needs to complete titles, names and places by itself: small, and the same until a book changes. */
+    public Suggestions suggestions(Caller caller) {
+        Snapshot s = snapshot();
+        List<List<Object>> books = new ArrayList<>();
+        Map<String, Integer> authors = new HashMap<>();
+        Map<String, Integer> series = new HashMap<>();
+        Map<String, Integer> places = new HashMap<>();
+        Map<String, Integer> people = new HashMap<>();
+        for (Row r : s.rows()) {
+            if (caller != Caller.OWNER && !r.isPublic()) {
+                continue;
+            }
+            List<String> by = texts(r.stored(), "authors");
+            books.add(Arrays.asList(r.stored().get("id"), r.stored().get("title"), by.isEmpty() ? "" : by.getFirst()));
+            by.forEach(a -> authors.merge(a, 1, Integer::sum));
+            texts(r.stored(), "series").forEach(a -> series.merge(a, 1, Integer::sum));
+            objects(r.stored(), "places").forEach(p -> places.merge(texts(p, "names").getFirst(), 1, Integer::sum));
+            objects(r.stored(), "people").forEach(p -> people.merge(text(p, "name"), 1, Integer::sum));
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("books", books);
+        out.put("authors", authors);
+        out.put("series", series);
+        out.put("places", places);
+        out.put("people", people);
+        return new Suggestions(s.version() + (caller == Caller.OWNER ? "-owner" : "-public"), out);
+    }
+
+    /** Reads the books before the first request needs them. */
+    public void warmUp() {
+        snapshot();
+    }
+
+    /** Totals of all books, or of those bought in one year; purchases and reading are counted only for the owner. */
     public Map<String, Object> stats(Caller caller, Integer year) {
-        List<Map<String, Object>> books = all().stream()
-            .filter(b -> visible(caller, b))
-            .map(b -> view(caller, b))
+        if (caller != Caller.OWNER && year != null) {
+            throw new Refusal(401, "purchases are shown only to the owner");
+        }
+        List<Map<String, Object>> books = snapshot().rows().stream()
+            .filter(r -> caller == Caller.OWNER || r.isPublic())
+            .map(Row::view)
             .filter(b -> year == null || year.equals(purchaseYear(b)))
             .toList();
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("year", year);
         out.put("total", books.size());
-        out.put("by_status", count(books, b -> List.of(b.get("status"))));
-        out.put("by_purchase_year", count(books, b ->
-            List.of(purchaseYear(b) == null ? "unknown" : purchaseYear(b).toString())));
+        if (caller == Caller.OWNER) {
+            out.put("by_status", count(books, b -> List.of(b.get("status"))));
+            out.put("by_purchase_year", count(books, b ->
+                List.of(purchaseYear(b) == null ? "unknown" : purchaseYear(b).toString())));
+        }
         out.put("top_authors", top(count(books, b -> texts(b, "authors"))));
         out.put("top_genres", top(count(books, b -> texts(b, "genres"))));
         return out;
@@ -130,7 +266,7 @@ public final class Library {
         if (!store.create(book)) {
             throw new Refusal(409, "a book with id " + book.get("id") + " is already there");
         }
-        snapshot = null;
+        changed();
         return view(caller, book);
     }
 
@@ -153,7 +289,7 @@ public final class Library {
         remove.removeAll(set.keySet());
         Map<String, Object> book = store.update(id, set, remove)
             .orElseThrow(() -> new Refusal(404, "no book with id " + id));
-        snapshot = null;
+        changed();
         return view(caller, book);
     }
 
@@ -162,7 +298,7 @@ public final class Library {
         if (!store.delete(BookFields.id(id))) {
             throw new Refusal(404, "no book with id " + id);
         }
-        snapshot = null;
+        changed();
     }
 
     /**
@@ -207,7 +343,7 @@ public final class Library {
         } catch (ExecutionException e) {
             throw new IllegalStateException("saving a book failed", e.getCause());
         } finally {
-            snapshot = null;
+            changed();
         }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("saved", books.size());
@@ -223,14 +359,78 @@ public final class Library {
         }
     }
 
-    private List<Map<String, Object>> all() {
+    private void changed() {
+        store.changed();
+        snapshot = null;
+    }
+
+    private Snapshot snapshot() {
         Snapshot s = snapshot;
         Instant now = clock.get();
         if (s == null || !now.isBefore(s.until())) {
-            s = new Snapshot(now.plus(CACHE), store.all());
+            // The version is read before the books: a change in between only makes the next check read them again.
+            String version = store.version();
+            s = s != null && s.version().equals(version) && now.isBefore(s.readAt().plus(FULL_CACHE))
+                ? s.until(now.plus(CACHE)) : read(version, now);
             snapshot = s;
         }
-        return s.books();
+        return s;
+    }
+
+    private Snapshot read(String version, Instant now) {
+        List<Map<String, Object>> books = store.all();
+        double average = books.stream().filter(b -> b.get("rating_avg") != null).mapToDouble(b -> decimal(b, "rating_avg"))
+            .average().orElse(0);
+        List<Row> rows = new ArrayList<>(books.size());
+        ContextIndex.Builder index = new ContextIndex.Builder();
+        for (Map<String, Object> b : books) {
+            double readers = decimal(b, "rating_count");
+            rows.add(new Row(b, view(Caller.OWNER, b), Boolean.TRUE.equals(b.get("is_public")),
+                b.get("rating_avg") == null ? 0
+                    : (decimal(b, "rating_avg") * readers + average * DOUBTING_READERS) / (readers + DOUBTING_READERS),
+                year(b, "purchased_at"), year(b, "date_written_at"), year(b, "publication_date"),
+                words(List.of(text(b, "title"), text(b, "title_alt"))), words(texts(b, "authors")),
+                words(texts(b, "series")), words(texts(b, "genres")), words(placeNames(b))));
+            describe(b, index.book());
+        }
+        return new Snapshot(version, now, now.plus(CACHE), rows, index.build());
+    }
+
+    /** Everything that can be searched for in one book. */
+    private static void describe(Map<String, Object> b, ContextIndex.Builder index) {
+        index.text(ContextIndex.Field.TITLE, text(b, "title")).text(ContextIndex.Field.TITLE, text(b, "title_alt"));
+        texts(b, "authors").forEach(t -> index.text(ContextIndex.Field.AUTHOR, t));
+        texts(b, "series").forEach(t -> index.text(ContextIndex.Field.SERIES, t));
+        texts(b, "genres").forEach(t -> index.text(ContextIndex.Field.GENRE, t));
+        for (Map<String, Object> p : objects(b, "places")) {
+            boolean main = "main".equals(p.get("role"));
+            texts(p, "names").forEach(t -> index.text(main ? ContextIndex.Field.PLACE : ContextIndex.Field.MINOR_PLACE, t));
+            texts(p, "within").forEach(t -> index.text(ContextIndex.Field.AREA, t));
+        }
+        for (Map<String, Object> p : objects(b, "people")) {
+            index.text("main".equals(p.get("role")) ? ContextIndex.Field.PERSON : ContextIndex.Field.MINOR_PERSON, text(p, "name"));
+        }
+        for (Map<String, Object> k : objects(b, "keywords")) {
+            index.text(ContextIndex.Field.KEYWORD, text(k, "text")).text(ContextIndex.Field.KEYWORD, text(k, "en"));
+            if (k.get("from") instanceof Long from && k.get("to") instanceof Long to) {
+                index.years(ContextIndex.Field.EVENT_PERIOD, from.intValue(), to.intValue());
+            }
+        }
+        for (Map<String, Object> p : objects(b, "periods")) {
+            index.years(ContextIndex.Field.PERIOD, ((Long) p.get("from")).intValue(), ((Long) p.get("to")).intValue());
+        }
+        index.text(ContextIndex.Field.GIST, text(b, "gist"))
+            .text(ContextIndex.Field.REVIEW, text(b, "review_ru")).text(ContextIndex.Field.REVIEW, text(b, "review_en"))
+            .text(ContextIndex.Field.DESCRIPTION, text(b, "description"));
+    }
+
+    private static List<String> placeNames(Map<String, Object> book) {
+        List<String> names = new ArrayList<>();
+        objects(book, "places").forEach(p -> {
+            names.addAll(texts(p, "names"));
+            names.addAll(texts(p, "within"));
+        });
+        return names;
     }
 
     private static boolean visible(Caller caller, Map<String, Object> book) {
@@ -245,13 +445,20 @@ public final class Library {
                 out.put(field, book.get(field));
             }
         }
-        out.computeIfAbsent("status", k -> status(book));
         // art_type 1 is an audiobook at litres; the other types are texts.
         out.computeIfAbsent("format", k -> Objects.equals(book.get("art_type"), 1L) ? "audiobook" : "ebook");
         out.computeIfAbsent("source", k -> book.get("litres_id") == null ? null : "litres");
         if (caller == Caller.OWNER) {
+            out.computeIfAbsent("status", k -> status(book));
             out.put("is_public", Boolean.TRUE.equals(book.get("is_public")));
         }
+        return out;
+    }
+
+    /** A book in a list: without the long fields. */
+    private static Map<String, Object> listed(Caller caller, Row r) {
+        Map<String, Object> out = new LinkedHashMap<>(r.view());
+        out.keySet().removeIf(k -> DETAILS.contains(k) || caller != Caller.OWNER && OWNER_ONLY.contains(k));
         return out;
     }
 
@@ -263,41 +470,37 @@ public final class Library {
         return book.get("read_percent") instanceof Long p && p > 0 ? "reading" : "unread";
     }
 
-    private static int score(Filter f, Map<String, Object> b) {
-        List<String> titles = new ArrayList<>(List.of(text(b, "title"), text(b, "title_alt")));
-        int score = 0;
-        if (f.q() != null) {
-            List<String> everything = new ArrayList<>(titles);
-            everything.addAll(texts(b, "authors"));
-            everything.addAll(texts(b, "series"));
-            score = add(score, best(f.q(), List.of(String.join(" ", everything))));
-        }
-        if (f.title() != null) {
-            score = add(score, best(f.title(), titles));
-        }
-        if (f.author() != null) {
-            score = add(score, best(f.author(), texts(b, "authors")));
-        }
-        if (f.genre() != null) {
-            score = add(score, best(f.genre(), texts(b, "genres")));
-        }
-        if (f.series() != null) {
-            score = add(score, best(f.series(), texts(b, "series")));
-        }
-        return score;
+    /** How far the book is from the filters by words, or {@link TextMatch#NONE}. */
+    private static int distance(Filter f, Row r) {
+        int distance = 0;
+        distance = add(distance, f.title(), r.titles());
+        distance = add(distance, f.author(), r.authors());
+        distance = add(distance, f.genre(), r.genres());
+        distance = add(distance, f.series(), r.series());
+        return add(distance, f.place(), r.places());
     }
 
-    private static int add(int a, int b) {
-        return a == TextMatch.NONE || b == TextMatch.NONE ? TextMatch.NONE : a + b;
-    }
-
-    private static int best(String query, List<String> texts) {
+    private static int add(int distance, String query, List<List<String>> texts) {
+        if (query == null || distance == TextMatch.NONE) {
+            return distance;
+        }
         List<String> words = TextMatch.words(query);
         if (words.isEmpty()) {
             throw new Refusal(400, "nothing to search for in: " + query);
         }
-        return texts.stream().mapToInt(t -> TextMatch.score(words, TextMatch.words(t)))
+        int best = texts.stream().mapToInt(t -> TextMatch.score(words, t))
             .filter(s -> s != TextMatch.NONE).min().orElse(TextMatch.NONE);
+        return best == TextMatch.NONE ? best : distance + best;
+    }
+
+    private static void oneOf(String name, String value, Set<String> allowed) {
+        if (value != null && !allowed.contains(value)) {
+            throw new Refusal(400, name + " must be one of " + allowed.stream().sorted().toList());
+        }
+    }
+
+    private static List<List<String>> words(List<String> texts) {
+        return texts.stream().map(TextMatch::words).toList();
     }
 
     private static Map<String, Object> known(Map<String, Object> fields) {
@@ -320,7 +523,20 @@ public final class Library {
     }
 
     private static Integer purchaseYear(Map<String, Object> book) {
-        return book.get("purchased_at") instanceof String s ? Integer.valueOf(s.substring(0, 4)) : null;
+        return year(book, "purchased_at");
+    }
+
+    private static Integer year(Map<String, Object> book, String field) {
+        return book.get(field) instanceof String s ? Integer.valueOf(s.substring(0, 4)) : null;
+    }
+
+    private static double decimal(Map<String, Object> book, String field) {
+        return book.get(field) instanceof Number n ? n.doubleValue() : 0;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> objects(Map<String, Object> book, String field) {
+        return book.get(field) instanceof List<?> l ? (List<Map<String, Object>>) l : List.of();
     }
 
     private static String text(Map<String, Object> book, String field) {

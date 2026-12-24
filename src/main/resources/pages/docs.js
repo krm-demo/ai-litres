@@ -6,7 +6,7 @@ Scalar.createApiReference('#docs', {
   customCss: `
     .light-mode{--scalar-color-accent:#1a56b0;--scalar-background-accent:#1a56b01a;--scalar-sidebar-color-active:#1a56b0;--scalar-sidebar-item-active-background:#eef3fb}
     .dark-mode{--scalar-color-accent:#8ab4f8;--scalar-background-accent:#8ab4f81f;--scalar-sidebar-color-active:#8ab4f8;--scalar-sidebar-item-active-background:#1a2230}`,
-  darkMode: matchMedia('(prefers-color-scheme: dark)').matches,
+  darkMode: (document.documentElement.dataset.skin ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : '')) === 'dark',
   persistAuth: false,
   telemetry: false,
   // Nothing on this page may lead a visitor's request or question to another service.

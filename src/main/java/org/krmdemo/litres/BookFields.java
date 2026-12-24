@@ -14,12 +14,17 @@ import java.util.regex.Pattern;
 /** The fields of a book, their types, and the check of every value that comes from outside. */
 public final class BookFields {
 
-    enum Type { ID, TEXT, DATE, DATE_TIME, NUMBER, PERCENT, FLAG, TEXTS, LINK, DOWNLOADS, STATUS, FORMAT }
+    enum Type { ID, TEXT, DATE, DATE_TIME, NUMBER, PERCENT, FLAG, TEXTS, LINK, DOWNLOADS, STATUS, FORMAT, LONG_TEXT, RATING, STARS,
+        BASIS, PLACES, PERIODS, PEOPLE, KEYWORDS }
 
     static final Set<String> STATUSES = Set.of("unread", "reading", "finished", "abandoned");
     static final Set<String> FORMATS = Set.of("ebook", "audiobook", "paper");
 
+    /** How a review and the places, periods and people of a book were found out. */
+    static final Set<String> BASES = Set.of("full_text", "text_names", "description");
+
     private static final int MAX_TEXT = 2000;
+    private static final int MAX_LONG_TEXT = 6000;
     private static final int MAX_LIST = 100;
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,63}");
     /** Words that are paths of the API, so they cannot be ids. */
@@ -62,6 +67,21 @@ public final class BookFields {
         t.put("art_type", Type.NUMBER);
         t.put("url", Type.LINK);
         t.put("download_links", Type.DOWNLOADS);
+        t.put("rating_avg", Type.RATING);
+        t.put("rating_count", Type.NUMBER);
+        t.put("my_rating", Type.STARS);
+        t.put("gist", Type.TEXT);
+        t.put("setting", Type.TEXT);
+        t.put("places", Type.PLACES);
+        t.put("periods", Type.PERIODS);
+        t.put("people", Type.PEOPLE);
+        t.put("keywords", Type.KEYWORDS);
+        t.put("review_ru", Type.LONG_TEXT);
+        t.put("review_en", Type.LONG_TEXT);
+        t.put("index_basis", Type.BASIS);
+        t.put("indexed_on", Type.DATE);
+        t.put("indexed_by", Type.TEXT);
+        t.put("description", Type.LONG_TEXT);
         t.put("is_public", Type.FLAG);
         return t;
     }
@@ -151,14 +171,75 @@ public final class BookFields {
             }
             case STATUS -> oneOf(name, STATUSES, v);
             case FORMAT -> oneOf(name, FORMATS, v);
+            case LONG_TEXT -> text(name, v, MAX_LONG_TEXT);
+            case RATING -> {
+                if (v instanceof Number n && n.doubleValue() >= 0 && n.doubleValue() <= 5) {
+                    yield n.doubleValue();
+                }
+                throw new Refusal(400, name + " must be a number from 0 to 5");
+            }
+            case STARS -> {
+                long n = number(name, v);
+                if (n < 1 || n > 5) {
+                    throw new Refusal(400, name + " must be from 1 to 5, got: " + n);
+                }
+                yield n;
+            }
+            case BASIS -> oneOf(name, BASES, v);
+            case PLACES -> objects(name, v, Set.of("id", "names"),
+                Map.of("id", Part.TEXT, "names", Part.TEXTS, "within", Part.TEXTS, "role", Part.TEXT));
+            case PERIODS -> objects(name, v, Set.of("from", "to"),
+                Map.of("from", Part.YEAR, "to", Part.YEAR, "approximate", Part.FLAG));
+            case PEOPLE -> objects(name, v, Set.of("name"),
+                Map.of("name", Part.TEXT, "kind", Part.TEXT, "role", Part.TEXT));
+            case KEYWORDS -> objects(name, v, Set.of("text"),
+                Map.of("text", Part.TEXT, "en", Part.TEXT, "kind", Part.TEXT, "from", Part.YEAR, "to", Part.YEAR,
+                    "places", Part.TEXTS));
         };
     }
 
+    /** The parts of the objects in a list like {@code places}. */
+    private enum Part { TEXT, TEXTS, YEAR, FLAG }
+
+    private static List<Object> objects(String name, Object v, Set<String> required, Map<String, Part> parts) {
+        List<Object> out = new ArrayList<>();
+        for (Object o : list(name, v)) {
+            if (!(o instanceof Map<?, ?> m) || !parts.keySet().containsAll(m.keySet()) || !m.keySet().containsAll(required)) {
+                throw new Refusal(400, name + " must be a list of objects with "
+                    + required.stream().sorted().toList() + " out of " + parts.keySet().stream().sorted().toList());
+            }
+            Map<String, Object> checked = new LinkedHashMap<>();
+            m.forEach((k, x) -> {
+                String part = name + "." + k;
+                checked.put(k.toString(), switch (parts.get(k)) {
+                    case TEXT -> text(part, x);
+                    case TEXTS -> list(part, x).stream().map(t -> (Object) text(part, t)).toList();
+                    case YEAR -> year(part, x);
+                    case FLAG -> value(part, Type.FLAG, x);
+                });
+            });
+            out.add(checked);
+        }
+        return out;
+    }
+
+    /** A year; negative is BCE. */
+    private static long year(String name, Object v) {
+        if (v instanceof Integer n && Math.abs(n) <= 1_000_000) {
+            return n;
+        }
+        throw new Refusal(400, name + " must be a year, negative for BCE");
+    }
+
     private static String text(String name, Object v) {
-        if (v instanceof String s && !s.isBlank() && s.length() <= MAX_TEXT) {
+        return text(name, v, MAX_TEXT);
+    }
+
+    private static String text(String name, Object v, int max) {
+        if (v instanceof String s && !s.isBlank() && s.length() <= max) {
             return s.strip();
         }
-        throw new Refusal(400, name + " must be text of 1 to " + MAX_TEXT + " characters");
+        throw new Refusal(400, name + " must be text of 1 to " + max + " characters");
     }
 
     private static long number(String name, Object v) {
