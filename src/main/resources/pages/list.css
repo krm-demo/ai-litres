@@ -24,6 +24,3 @@
 .books h2 a{text-decoration:none}
 .books h2 a:hover{text-decoration:underline}
 .books p{margin:.15rem 0 0}
-.star{color:#b7791f;white-space:nowrap}
-[data-skin=dark] .star{color:#f0c05a}
-@media(prefers-color-scheme:dark){html:not([data-skin]) .star{color:#f0c05a}}
