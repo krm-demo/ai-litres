@@ -1,4 +1,4 @@
-// What every page has from krm-demo.org: the switch of the skins, the reader's language for the tip, the visits.
+// What every page has from krm-demo.org: the switch of the skins, of the languages, the visits.
 (() => {
   const root = document.documentElement;
   const cookie = name => document.cookie.match('(?:^|;\\s*)' + name + '=([^;]*)')?.[1];
@@ -39,15 +39,40 @@
   mark();
   document.querySelector('.krm-head-row').append(box);
 
-  // ---- the tip in Russian for those who read krm-demo.org in Russian
+  // ---- the language of the review and of the tip: the same cookie as on krm-demo.org
 
-  const lang = cookie('lang') ?? (navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en');
+  const reviews = document.querySelectorAll('.review > [lang]');
   const tip = document.querySelector('.tip-line a');
-  if (tip && lang === 'ru') {
-    tip.href = tip.dataset.ru;
-    tip.textContent = tip.dataset.ruText;
-    tip.lang = 'ru';
+  const english = {href: tip?.href, text: tip?.textContent};
+  const speak = lang => {
+    if (reviews.length > 1) for (const r of reviews) r.hidden = r.lang !== lang;
+    for (const b of document.querySelectorAll('.lang-switch button')) b.setAttribute('aria-pressed', String(b.lang === lang));
+    if (!tip) return;
+    tip.href = lang === 'ru' ? tip.dataset.ru : english.href;
+    tip.textContent = lang === 'ru' ? tip.dataset.ruText : english.text;
+    tip.lang = lang;
+  };
+  if (reviews.length > 1) {
+    const languages = document.createElement('div');
+    languages.className = 'lang-switch';
+    languages.setAttribute('role', 'group');
+    languages.setAttribute('aria-label', 'Language of the review');
+    for (const [lang, name] of [['en', 'English'], ['ru', 'Русский']]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.lang = lang;
+      b.title = name;
+      b.textContent = lang.toUpperCase();
+      b.addEventListener('click', () => {
+        document.cookie = `lang=${lang}; Max-Age=31536000; Path=/; SameSite=Lax${shared}`;
+        speak(lang);
+      });
+      languages.append(b);
+    }
+    reviews[0].before(languages);
   }
+  const saved = cookie('lang');
+  speak(['en', 'ru'].includes(saved) ? saved : navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en');
 
   // ---- the visits of this site, from the counter that krm-demo.org uses (https://github.com/krm-demo/ai-sites-visits)
 

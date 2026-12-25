@@ -59,8 +59,14 @@ final class Pages {
         return render(list, caller, vars).replace("/*SCRIPT*/", listScript);
     }
 
-    String book(Caller caller, Map<String, Object> fields) {
-        return render(book, caller, Map.of("b", fields));
+    /** {@code lang} is the language of the reader, {@code en} or {@code ru}: the review in it is shown first. */
+    String book(Caller caller, Map<String, Object> fields, String lang) {
+        boolean ru = fields.get("review_ru") != null;
+        boolean en = fields.get("review_en") != null;
+        Map<String, Object> vars = new LinkedHashMap<>();
+        vars.put("b", fields);
+        vars.put("review", ru && en ? lang : ru ? "ru" : en ? "en" : null);
+        return render(book, caller, vars);
     }
 
     /** {@code calls} of the Lambda today and in the last 7, 30 and 92 days, or {@code null} when nobody knows. */
@@ -127,6 +133,11 @@ final class Pages {
         return String.format(Locale.ROOT, "%.2f", ((Number) book.get("rating_avg")).doubleValue());
     }
 
+    /** How much of the five stars a rating fills. */
+    private static String percent(Object rating) {
+        return String.format(Locale.ROOT, "%.1f", ((Number) rating).doubleValue() * 20);
+    }
+
     private static String count(Object number) {
         return String.format(Locale.ROOT, "%,d", ((Number) number).longValue());
     }
@@ -148,6 +159,10 @@ final class Pages {
 
         public String rating(Map<String, Object> book) {
             return Pages.rating(book);
+        }
+
+        public String percent(Object rating) {
+            return Pages.percent(rating);
         }
 
         public String count(Object number) {

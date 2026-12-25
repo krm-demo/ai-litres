@@ -12,19 +12,31 @@
 <body>
 <!--HEADER-->
 <main>
+<div class="book-head">
+<div>
 <h1 th:text="${b.title}"></h1>
 <p class="soft" th:if="${b.title_alt != null}" th:text="${b.title_alt}"></p>
+<p class="rating" th:if="${b.rating_avg != null}"><span class="stars" aria-hidden="true">★★★★★<span th:style="${'width:' + fmt.percent(b.rating_avg) + '%'}">★★★★★</span></span> <b th:text="${fmt.rating(b)}"></b> <span class="soft" th:text="${'of 5' + (b.rating_count == null ? '' : ', from ' + fmt.count(b.rating_count) + (b.rating_count == 1 ? ' reader' : ' readers') + ' on litres')}"></span></p>
+<p class="rating" th:if="${b.my_rating != null}"><span class="stars" aria-hidden="true">★★★★★<span th:style="${'width:' + fmt.percent(b.my_rating) + '%'}">★★★★★</span></span> <b th:text="${b.my_rating}"></b> <span class="soft">of 5, your own rating</span></p>
 <p th:if="${b.gist != null}" th:text="${b.gist}"></p>
 <ul class="tags" th:if="${b.periods != null or b.places != null}">
   <li th:each="p : ${b.periods}"><a class="when" title="Years described" th:href="${'/?epoch_from=' + p.from + '&amp;epoch_to=' + p.to}" th:text="${fmt.years(p)}"></a></li>
   <li th:each="p : ${b.places}" th:if="${p.role != 'mentioned'}"><a th:href="${'/?place=' + #uris.escapeQueryParam(p.names[0])}" th:text="${p.names[0]}"></a></li>
 </ul>
-<p th:if="${b.url != null}"><a class="open" th:href="${b.url}" target="_blank" rel="noopener noreferrer">Open on litres ↗</a></p>
-<section class="review" th:if="${b.review_ru != null or b.review_en != null}">
-  <h2>Review</h2>
-  <p th:if="${b.review_ru != null}" lang="ru" th:text="${b.review_ru}"></p>
-  <p th:if="${b.review_en != null}" th:text="${b.review_en}"></p>
-  <p class="soft"><span th:text="${'Written by an AI model' + (b.indexed_by == null ? '' : ' (' + b.indexed_by + ')') + (b.indexed_on == null ? '' : ' on ' + b.indexed_on)}"></span><span th:text="${b.index_basis == 'full_text' ? ', which read the whole book.' : b.index_basis == 'text_names' ? '. It did not read the book through: it worked from the names, places and years found in the text, the publisher\'s description and general knowledge.' : '. It did not read the book: it worked from the publisher\'s description and general knowledge.'}"></span></p>
+</div>
+<a class="open" th:if="${b.url != null}" th:href="${b.url}" target="_blank" rel="noopener noreferrer">Open on litres ↗</a>
+</div>
+<section class="review" th:if="${review != null}">
+  <div lang="ru" th:if="${b.review_ru != null}" th:hidden="${review != 'ru'}">
+    <h2>Рецензия</h2>
+    <p th:text="${b.review_ru}"></p>
+    <p class="soft"><span th:text="${'Написана моделью ИИ' + (b.indexed_by == null ? '' : ' (' + b.indexed_by + ')') + (b.indexed_on == null ? '' : ' ' + b.indexed_on)}"></span><span th:text="${b.index_basis == 'full_text' ? ', которая прочитала книгу целиком.' : b.index_basis == 'text_names' ? '. Модель не читала книгу целиком: она опиралась на имена, места и годы из текста, описание издателя и общие знания.' : '. Модель не читала книгу: она опиралась на описание издателя и общие знания.'}"></span></p>
+  </div>
+  <div lang="en" th:if="${b.review_en != null}" th:hidden="${review != 'en'}">
+    <h2>Review</h2>
+    <p th:text="${b.review_en}"></p>
+    <p class="soft"><span th:text="${'Written by an AI model' + (b.indexed_by == null ? '' : ' (' + b.indexed_by + ')') + (b.indexed_on == null ? '' : ' on ' + b.indexed_on)}"></span><span th:text="${b.index_basis == 'full_text' ? ', which read the whole book.' : b.index_basis == 'text_names' ? '. It did not read the book through: it worked from the names, places and years found in the text, the publisher\'s description and general knowledge.' : '. It did not read the book: it worked from the publisher\'s description and general knowledge.'}"></span></p>
+  </div>
 </section>
 <div class="wide">
 <table class="facts">
@@ -33,8 +45,6 @@
   <tr th:if="${b.series != null and !b.series.isEmpty()}"><th>Series</th><td><th:block th:each="a, i : ${b.series}"><a th:href="${'/?series=' + #uris.escapeQueryParam(a)}" th:text="${a}"></a><th:block th:unless="${i.last}">, </th:block></th:block></td></tr>
   <tr th:if="${b.genres != null and !b.genres.isEmpty()}"><th>Genres</th><td th:text="${#strings.listJoin(b.genres, ', ')}"></td></tr>
   <tr th:if="${b.people != null and !b.people.isEmpty()}"><th>Characters</th><td><th:block th:each="a, i : ${b.people}"><a th:href="${'/?q=' + #uris.escapeQueryParam(a.name)}" th:text="${a.name}"></a><th:block th:unless="${i.last}">, </th:block></th:block></td></tr>
-  <tr th:if="${b.rating_avg != null}"><th>Readers' rating</th><td><span th:text="${fmt.rating(b)}"></span> <span class="soft" th:text="${'from ' + fmt.count(b.rating_count) + ' readers on litres'}"></span></td></tr>
-  <tr th:if="${b.my_rating != null}"><th>Owner's rating</th><td th:text="${b.my_rating + ' of 5'}"></td></tr>
   <tr th:if="${owner}"><th>Bought</th><td th:text="${b.purchased_at == null ? 'unknown' : b.purchased_at.replace('T', ' ')}"></td></tr>
   <tr><th>Written</th><td th:text="${b.date_written_at == null ? 'unknown' : b.date_written_at}"></td></tr>
   <tr th:if="${b.publication_date != null}"><th>Published</th><td th:text="${b.publication_date}"></td></tr>

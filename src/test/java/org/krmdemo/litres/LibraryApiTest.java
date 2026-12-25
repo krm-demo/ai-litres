@@ -229,7 +229,7 @@ class LibraryApiTest {
         assertEquals("Роман о визите дьявола.", json(anonymous(BOOKS + "/101")).get("review_ru").asText());
         assertTrue(owner("GET", BOOKS + "/101", null).body().contains("примус"));
         assertFalse(anonymous(BOOKS + "/101").body().contains("примус"));
-        assertTrue(anonymous("/books/101").body().contains("did not read the book through"));
+        assertTrue(anonymous("/books/101").body().contains("не читала книгу целиком"));
     }
 
     @Test
@@ -455,6 +455,24 @@ class LibraryApiTest {
         assertTrue(withCookie("/", "a=b; skin=pulp").body().contains("<html lang=\"en\" data-skin=\"pulp\">"));
         assertTrue(withCookie("/nothing", "skin=dark").body().contains("data-skin=\"dark\">"));
         assertTrue(withCookie("/", "skin=\"><script>").body().contains("<html lang=\"en\">"));
+    }
+
+    @Test
+    void aBookPageShowsOneReviewInTheLanguageOfTheReader() {
+        describeBooks();
+        owner("PATCH", BOOKS + "/101", "{\"review_en\": \"The devil visits.\", \"my_rating\": 4}");
+        String english = withCookie("/books/101", "lang=en").body();
+        assertTrue(english.contains("<div lang=\"ru\" hidden=\"hidden\">") && english.contains("<div lang=\"en\">"), english);
+        assertTrue(english.contains("The devil visits.") && english.contains("did not read the book through"), english);
+        assertTrue(anonymous("/books/101").body().contains("<div lang=\"en\">"));
+        String russian = withCookie("/books/101", "a=b; lang=ru").body();
+        assertTrue(russian.contains("<div lang=\"ru\">") && russian.contains("<div lang=\"en\" hidden=\"hidden\">"), russian);
+        var browser = new LibraryApi.Request("GET", "/books/101", Map.of("accept-language", "ru-RU,ru;q=0.9"), Map.of(), null);
+        assertTrue(api.handle(browser).body().contains("<div lang=\"ru\">"));
+        // The stars of the readers are for everyone, the owner's own ones are not.
+        assertTrue(english.contains("width:96.0%") && english.contains("from 5,000 readers on litres"), english);
+        assertFalse(english.contains("your own rating"));
+        assertTrue(owner("GET", "/books/101", null).body().contains("width:80.0%"));
     }
 
     @Test

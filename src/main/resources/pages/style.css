@@ -8,6 +8,9 @@ button{background:var(--button);color:var(--button-ink);border-color:transparent
 :focus-visible{outline:2px solid var(--link);outline-offset:1px}
 .open{display:inline-block;padding:.45rem 1rem;border-radius:8px;background:var(--button);color:var(--button-ink);text-decoration:none}
 .soft{color:var(--soft)}
+.star,.stars>span{color:#b7791f;white-space:nowrap}
+[data-skin=dark] :is(.star,.stars>span){color:#f0c05a}
+@media(prefers-color-scheme:dark){html:not([data-skin]) :is(.star,.stars>span){color:#f0c05a}}
 .note{background:var(--mark);padding:.5rem .75rem;border-radius:6px}
 .wide{overflow-x:auto}
 table{border-collapse:collapse;width:100%}
@@ -18,6 +21,20 @@ th{color:var(--soft);font-weight:500}
 .columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));gap:1rem 2.5rem}
 .columns td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .login{display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0 1rem}
+/* a book: what it is on the left, the way to litres on the right */
+.book-head{display:flex;flex-wrap:wrap;gap:.75rem 2rem;align-items:flex-start}
+.book-head>div{flex:1 1 20rem;min-width:0}
+.book-head .open{flex:none;margin-top:.5rem}
+.rating{margin:.4rem 0}
+.rating b{font-size:1.15rem}
+.stars{position:relative;display:inline-block;color:var(--line);font-size:1.35rem;line-height:1;white-space:nowrap;vertical-align:-.05em}
+.stars>span{position:absolute;top:0;left:0;overflow:hidden}
+.review{position:relative;margin-top:1.5rem}
+.review h2{margin:0 6rem .75rem 0}
+/* The language switch of krm-demo.org: two-letter codes, the current one outlined */
+.lang-switch{position:absolute;top:0;right:0;display:flex;gap:.15rem}
+.lang-switch button{padding:.3rem .6rem;border:1px solid transparent;border-radius:.3rem;background:none;color:inherit;font-size:.85rem;font-weight:700;letter-spacing:.06em;line-height:1.2}
+.lang-switch [aria-pressed=true]{border-color:currentColor}
 /* places and years of a book */
 .tags{display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0 0;padding:0;list-style:none;font-size:.85rem}
 .tags a{display:block;padding:.05rem .55rem;border:1px solid var(--line);border-radius:99px;color:var(--ink);text-decoration:none;background:var(--mark)}

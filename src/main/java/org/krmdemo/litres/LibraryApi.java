@@ -3,6 +3,7 @@ package org.krmdemo.litres;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.SortedMap;
@@ -37,6 +38,7 @@ public final class LibraryApi {
         "format", "language", "written_from", "written_to", "published_from", "published_to", "epoch_from", "epoch_to", "sort",
         "offset", "limit");
 
+    private static final Pattern LANG = Pattern.compile("(?:^|;\\s*)lang=(en|ru)(?:;|$)");
     private static final Pattern SKIN = Pattern.compile("(?:^|;\\s*)skin=(light|dark|scientific|pulp)(?:;|$)");
 
     static final ObjectMapper JSON = new ObjectMapper()
@@ -187,7 +189,8 @@ public final class LibraryApi {
             return html(200, pages.stats(caller, library.stats(caller, number(request.query(), "year")), callsBySpan()));
         }
         if (path.startsWith("/books/")) {
-            return html(200, pages.book(caller, library.get(caller, path.substring("/books/".length()))));
+            return html(200, pages.book(caller, library.get(caller, path.substring("/books/".length())),
+                language(request)));
         }
         if (path.equals("/login")) {
             return allow(html(200, pages.login()), pages.loginScriptSource());
@@ -236,6 +239,13 @@ public final class LibraryApi {
         Matcher m = SKIN.matcher(r.headers().getOrDefault("cookie", ""));
         return m.find() ? new Response(page.status(), page.headers(),
             page.body().replaceFirst("<html lang=\"en\">", "<html lang=\"en\" data-skin=\"" + m.group(1) + "\">")) : page;
+    }
+
+    /** The language chosen here or on krm-demo.org, otherwise the first one of the browser: Russian or English. */
+    private static String language(Request r) {
+        Matcher m = LANG.matcher(r.headers().getOrDefault("cookie", ""));
+        return m.find() ? m.group(1)
+            : r.headers().getOrDefault("accept-language", "").toLowerCase(Locale.ROOT).startsWith("ru") ? "ru" : "en";
     }
 
     /** Calls of the Lambda today and in the last 7, 30 and 92 days; {@code null} if AWS does not tell: the page works without. */
