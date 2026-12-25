@@ -462,7 +462,7 @@ components:
         format: {type: [string, "null"], enum: [ebook, audiobook, paper, null], description: "Never null in an answer"}
         source: {type: [string, "null"], maxLength: 2000, description: "`litres` for a book with a litres id, unless set"}
         purchased_at: {type: [string, "null"], description: "Date and time as litres gives them, without a time zone", examples: ["2026-06-02T11:09:22"]}
-        date_written_at: {type: [string, "null"], format: date}
+        date_written_at: {type: [string, "null"], format: date, description: "When the work was first written or published: a date, `1998-01-01` when only the year is known, `-0050-01-01` for 50 BCE", examples: ["1998-01-01"]}
         publication_date: {type: [string, "null"], format: date}
         on_sale_at: {type: [string, "null"], description: "Date and time as litres gives them, without a time zone", examples: ["2026-06-02T11:09:22"]}
         status: {type: [string, "null"], enum: [unread, reading, finished, abandoned, null], description: "What the owner recorded, else told by the reading progress; never null in an answer"}

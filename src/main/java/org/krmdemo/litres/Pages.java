@@ -157,6 +157,16 @@ final class Pages {
             return Pages.years(period);
         }
 
+        /** The year of a date. */
+        public String year(String date) {
+            return Pages.year(Library.yearOf(date));
+        }
+
+        /** A date as it is stored, or only the year before our era. */
+        public String date(String date) {
+            return date.startsWith("-") ? year(date) : date;
+        }
+
         public String rating(Map<String, Object> book) {
             return Pages.rating(book);
         }

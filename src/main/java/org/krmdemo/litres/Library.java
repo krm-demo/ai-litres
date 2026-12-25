@@ -527,7 +527,12 @@ public final class Library {
     }
 
     private static Integer year(Map<String, Object> book, String field) {
-        return book.get(field) instanceof String s ? Integer.valueOf(s.substring(0, 4)) : null;
+        return book.get(field) instanceof String s ? Integer.valueOf(yearOf(s)) : null;
+    }
+
+    /** The year of a date: 1998 of 1998-01-01, and -50 (50 BCE) of -0050-01-01. */
+    static int yearOf(String date) {
+        return Integer.parseInt(date.substring(0, date.indexOf('-', 1)));
     }
 
     private static double decimal(Map<String, Object> book, String field) {

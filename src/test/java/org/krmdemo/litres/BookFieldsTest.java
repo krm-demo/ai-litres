@@ -4,12 +4,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.File;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+
+import com.fasterxml.jackson.databind.JsonNode;
 
 class BookFieldsTest {
 
@@ -35,6 +41,18 @@ class BookFieldsTest {
         refused("download_links", List.of("https://example.org/a.epub"));
         refused("id", "a/b");
         refused("id", "import");
+    }
+
+    @Test
+    void theApprovedYearsAreValidAndEachHasASource() throws Exception {
+        Set<Object> ids = new HashSet<>();
+        for (JsonNode b : LibraryApi.JSON.readTree(new File("library/original-years.json"))) {
+            String title = b.get("title").asText();
+            assertTrue(ids.add(b.get("litres_id").asLong()), title);
+            assertTrue(b.get("source").asText().startsWith("https://"), title);
+            BookFields.check(Map.of("date_written_at", b.get("date_written_at").asText()));
+        }
+        assertFalse(ids.isEmpty());
     }
 
     @Test
