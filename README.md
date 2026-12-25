@@ -76,7 +76,7 @@ nothing is written per request.
 | `id`, `litres_id`, `title`, `title_alt` | `title_alt` is the title in another language, recorded by the owner |
 | `authors`, `translators`, `series`, `genres` | Lists of names |
 | `purchased_at`, `on_sale_at`, `last_read_at` | Date and time as litres gives them, `2026-06-02T11:09:22` |
-| `date_written_at`, `publication_date`, `finished_on` | Dates, `2026-06-02` |
+| `date_written_at`, `publication_date`, `finished_on` | Dates, `2026-06-02`. `date_written_at` is when the work first appeared (`1998-01-01` when only the year is known, `-0050-01-01` for 50 BCE); `publication_date` is the edition at litres |
 | `status` | `unread`, `reading`, `finished` or `abandoned`: what the owner recorded, else told by the reading progress |
 | `read_percent`, `is_finished` | Reading progress at litres |
 | `format`, `source`, `language`, `isbn`, `rightholder`, `length_raw`, `art_type` | `format` is `ebook`, `audiobook` or `paper` |
@@ -123,7 +123,7 @@ Who may do what to whom, component by component: [system-design.md](system-desig
 
 ```bash
 scripts/deploy.sh                              # build, upload, create or update the stack; prints the URL
-scripts/import.sh <url> litres-library.json    # load the books; safe to repeat
+scripts/import.sh <url> litres-library.json    # load the books with the years of library/original-years.json; safe to repeat
 
 # places, periods, people, reviews and ratings
 scripts/details.sh library/index.json ratings.json library/reviews.json > details.json

@@ -223,6 +223,18 @@ class LibraryApiTest {
     }
 
     @Test
+    void aYearBeforeOurEraIsKeptFoundAndShown() {
+        owner("POST", BOOKS + "/import", """
+            [{"litres_id": 104, "title": "Записки", "date_written_at": "-0050-01-01", "is_public": true}]""");
+        assertEquals("-0050-01-01", json(anonymous(BOOKS + "/104")).get("date_written_at").asText());
+        assertEquals(1, json(anonymous(BOOKS + "?written_from=-60&written_to=-40")).get("total").asInt());
+        assertEquals(1, json(anonymous(BOOKS + "?written_from=1900")).get("total").asInt());
+        assertTrue(anonymous("/books/104").body().contains("<td>50 BCE</td>"));
+        assertTrue(anonymous("/?title=Записки").body().contains(" · 50 BCE"));
+        assertTrue(anonymous("/books/101").body().contains("<td>1940-01-01</td>"));
+    }
+
+    @Test
     void aListLeavesOutTheLongFieldsAndOnlyTheOwnerSeesThePublishersText() {
         describeBooks();
         assertFalse(json(owner("GET", BOOKS, null)).get("books").get(2).has("review_ru"));

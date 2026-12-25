@@ -46,7 +46,7 @@
   <tr th:if="${b.genres != null and !b.genres.isEmpty()}"><th>Genres</th><td th:text="${#strings.listJoin(b.genres, ', ')}"></td></tr>
   <tr th:if="${b.people != null and !b.people.isEmpty()}"><th>Characters</th><td><th:block th:each="a, i : ${b.people}"><a th:href="${'/?q=' + #uris.escapeQueryParam(a.name)}" th:text="${a.name}"></a><th:block th:unless="${i.last}">, </th:block></th:block></td></tr>
   <tr th:if="${owner}"><th>Bought</th><td th:text="${b.purchased_at == null ? 'unknown' : b.purchased_at.replace('T', ' ')}"></td></tr>
-  <tr><th>Written</th><td th:text="${b.date_written_at == null ? 'unknown' : b.date_written_at}"></td></tr>
+  <tr><th>Written</th><td th:text="${b.date_written_at == null ? 'unknown' : fmt.date(b.date_written_at)}"></td></tr>
   <tr th:if="${b.publication_date != null}"><th>Published</th><td th:text="${b.publication_date}"></td></tr>
   <tr th:if="${b.on_sale_at != null}"><th>On sale since</th><td th:text="${b.on_sale_at.replace('T', ' ')}"></td></tr>
   <tr th:if="${owner}"><th>Status</th><td><span th:text="${b.status}"></span><span th:if="${b.read_percent != null}" th:text="${', ' + b.read_percent + '%'}"></span></td></tr>

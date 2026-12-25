@@ -50,7 +50,7 @@
 <ol class="books" th:if="${total > 0}">
   <li th:each="b : ${books}">
     <h2><a th:href="${'/books/' + b.id}" th:text="${b.title}"></a></h2>
-    <p class="soft"><span th:text="${b.authors == null ? 'author unknown' : #strings.listJoin(b.authors, ', ')}"></span><span th:if="${b.date_written_at != null}" th:text="${' · ' + b.date_written_at.substring(0, 4)}"></span><span th:if="${b.rating_avg != null}"> · <span class="star" th:title="${fmt.count(b.rating_count) + ' readers on litres'}" th:text="${'★ ' + fmt.rating(b)}"></span></span><span th:if="${b.status == 'finished' or b.status == 'reading'}" th:text="${' · ' + b.status + (b.status == 'reading' and b.read_percent != null ? ' ' + b.read_percent + '%' : '')}"></span></p>
+    <p class="soft"><span th:text="${b.authors == null ? 'author unknown' : #strings.listJoin(b.authors, ', ')}"></span><span th:if="${b.date_written_at != null}" th:text="${' · ' + fmt.year(b.date_written_at)}"></span><span th:if="${b.rating_avg != null}"> · <span class="star" th:title="${fmt.count(b.rating_count) + ' readers on litres'}" th:text="${'★ ' + fmt.rating(b)}"></span></span><span th:if="${b.status == 'finished' or b.status == 'reading'}" th:text="${' · ' + b.status + (b.status == 'reading' and b.read_percent != null ? ' ' + b.read_percent + '%' : '')}"></span></p>
     <p th:if="${b.gist != null}" th:text="${b.gist}"></p>
     <ul class="tags" th:if="${b.periods != null or b.places != null}">
       <li th:each="p : ${b.periods}"><a class="when" title="Years described" th:href="${'/?epoch_from=' + p.from + '&amp;epoch_to=' + p.to}" th:text="${fmt.years(p)}"></a></li>
