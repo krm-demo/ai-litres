@@ -1,6 +1,7 @@
 # My Library: REST API and MCP server
 
-Status: the core library, the REST API and the HTML pages are written; the MCP server is not. The API is in [README.md](README.md).
+Status: the core library, the REST API and the HTML pages are written; the MCP server is on hold. The API is in [README.md](README.md).
+What the service must do, including search by place and period and what is left for later: [requirements.md](requirements.md).
 
 ## Goal
 
