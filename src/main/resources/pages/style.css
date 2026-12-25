@@ -1,21 +1,52 @@
 *{box-sizing:border-box}
 main{max-width:72rem;margin:0 auto;padding:1.25rem}
 a{color:var(--link)}
-h1{font-size:1.6rem;line-height:1.25;margin:.5rem 0}
-form{display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0 1rem}
+h1,h2,h3{font-family:var(--head);line-height:1.25}
+h1{font-size:1.6rem;margin:.5rem 0}
 input,select,button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:.4rem .6rem;min-width:0}
-input[name=q]{flex:1 1 16rem}
-input[name=year]{width:6rem}
-button{background:var(--band);color:#fff;border-color:transparent}
+button{background:var(--button);color:var(--button-ink);border-color:transparent;cursor:pointer}
+:focus-visible{outline:2px solid var(--link);outline-offset:1px}
+.open{display:inline-block;padding:.45rem 1rem;border-radius:8px;background:var(--button);color:var(--button-ink);text-decoration:none}
 .soft{color:var(--soft)}
+.star,.stars>span{color:#b7791f;white-space:nowrap}
+[data-skin=dark] :is(.star,.stars>span){color:#f0c05a}
+@media(prefers-color-scheme:dark){html:not([data-skin]) :is(.star,.stars>span){color:#f0c05a}}
 .note{background:var(--mark);padding:.5rem .75rem;border-radius:6px}
 .wide{overflow-x:auto}
 table{border-collapse:collapse;width:100%}
 th,td{text-align:left;vertical-align:top;padding:.45rem .75rem .45rem 0;border-bottom:1px solid var(--line)}
 th{color:var(--soft);font-weight:500}
-td.when{white-space:nowrap;font-variant-numeric:tabular-nums}
 .facts th{width:11rem}
-nav{display:flex;gap:1rem;margin:1rem 0}
+.pages{display:flex;gap:1rem;margin:1rem 0}
 .columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));gap:1rem 2.5rem}
 .columns td:last-child{text-align:right;font-variant-numeric:tabular-nums}
-@media(max-width:40rem){.facts th{width:7.5rem}}
+.login{display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0 1rem}
+/* a book: what it is on the left, the way to litres on the right */
+.book-head{display:flex;flex-wrap:wrap;gap:.75rem 2rem;align-items:flex-start}
+.book-head>div{flex:1 1 20rem;min-width:0}
+.book-head .open{flex:none;margin-top:.5rem}
+.rating{margin:.4rem 0}
+.rating b{font-size:1.15rem}
+.stars{position:relative;display:inline-block;color:var(--line);font-size:1.35rem;line-height:1;white-space:nowrap;vertical-align:-.05em}
+.stars>span{position:absolute;top:0;left:0;overflow:hidden}
+.review{position:relative;margin-top:1.5rem}
+.review h2{margin:0 6rem .75rem 0}
+/* The language switch of krm-demo.org: two-letter codes, the current one outlined */
+.lang-switch{position:absolute;top:0;right:0;display:flex;gap:.15rem}
+.lang-switch button{padding:.3rem .6rem;border:1px solid transparent;border-radius:.3rem;background:none;color:inherit;font-size:.85rem;font-weight:700;letter-spacing:.06em;line-height:1.2}
+.lang-switch [aria-pressed=true]{border-color:currentColor}
+/* places and years of a book */
+.tags{display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0 0;padding:0;list-style:none;font-size:.85rem}
+.tags a{display:block;padding:.05rem .55rem;border:1px solid var(--line);border-radius:99px;color:var(--ink);text-decoration:none;background:var(--mark)}
+.tags a:hover{border-color:var(--link);color:var(--link)}
+.tags .when{font-variant-numeric:tabular-nums;font-weight:600}
+@media(max-width:40rem){main{padding:1rem}.facts th{width:7.5rem}}
+footer{max-width:72rem;margin:2rem auto 0;padding:.6rem 1.25rem 1rem;text-align:center;font-size:.8125rem;color:var(--soft)}
+footer p{margin:.4rem 0}
+.tip-line a{color:inherit;text-decoration-color:var(--line);text-underline-offset:.2em}
+.tip-line a:hover{color:var(--link);text-decoration-color:currentColor}
+.visits{border-top:1px solid var(--line);padding-top:.6rem}
+.visits a{font-weight:600}
+.visits b{color:var(--ink)}
+.traffic th,.traffic td{text-align:right;font-variant-numeric:tabular-nums}
+.traffic tr>:first-child{text-align:left}

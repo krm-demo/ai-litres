@@ -6,7 +6,7 @@ Scalar.createApiReference('#docs', {
   customCss: `
     .light-mode{--scalar-color-accent:#1a56b0;--scalar-background-accent:#1a56b01a;--scalar-sidebar-color-active:#1a56b0;--scalar-sidebar-item-active-background:#eef3fb}
     .dark-mode{--scalar-color-accent:#8ab4f8;--scalar-background-accent:#8ab4f81f;--scalar-sidebar-color-active:#8ab4f8;--scalar-sidebar-item-active-background:#1a2230}`,
-  darkMode: matchMedia('(prefers-color-scheme: dark)').matches,
+  darkMode: (document.documentElement.dataset.skin ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : '')) === 'dark',
   persistAuth: false,
   telemetry: false,
   // Nothing on this page may lead a visitor's request or question to another service.
@@ -38,4 +38,9 @@ Scalar.createApiReference('#docs', {
         Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join(''));
     }
   }
+});
+// Scalar has no name for the skins, only for light and dark.
+document.addEventListener('krm:skin', ({detail}) => {
+  document.body.classList.toggle('dark-mode', detail === 'dark');
+  document.body.classList.toggle('light-mode', detail !== 'dark');
 });

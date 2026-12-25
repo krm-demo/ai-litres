@@ -1,10 +1,25 @@
-:root{color-scheme:light dark;--bg:#fff;--ink:#1b2430;--soft:#5b6778;--line:#dde3ec;--band:#123a73;--link:#1a56b0;--mark:#eef3fb}
-@media(prefers-color-scheme:dark){:root{--bg:#0e1116;--ink:#dfe5ee;--soft:#98a4b6;--line:#303a49;--band:#161c26;--link:#8ab4f8;--mark:#1a2230}}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif}
-body>header,body>header *{box-sizing:border-box}
-body>header{background:var(--band);color:#eef4fd}
-body>header div{max-width:72rem;margin:0 auto;padding:.7rem 1.25rem;display:flex;align-items:baseline;gap:1.25rem}
-body>header a{color:inherit;text-decoration:none;white-space:nowrap}
-body>header .brand{font:italic 500 1.5rem ui-monospace,Menlo,Consolas,monospace;margin-right:auto}
-body>header .brand b{font-style:normal;color:#7d9fd6}
-@media(max-width:40rem){body>header .brand{font-size:1.15rem}}
+:root{color-scheme:light;--bg:#fbfcfe;--ink:#18212c;--soft:#5a6777;--line:#d6dde7;--link:#1456b8;--mark:#eff3f8;--button:#123a73;--button-ink:#fff;--text:"Avenir Next","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--head:var(--text)}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#14181f;--ink:#dfe5ee;--soft:#97a3b6;--line:#303a49;--link:#8fc1ff;--mark:#1e242e;--button:#2b5fb0}}
+/* The skins of krm-demo.org: the server writes the chosen one into data-skin */
+[data-skin=light]{color-scheme:light;--bg:#fbfcfe;--ink:#18212c;--soft:#5a6777;--line:#d6dde7;--link:#1456b8;--mark:#eff3f8;--button:#123a73}
+[data-skin=dark]{color-scheme:dark;--bg:#14181f;--ink:#dfe5ee;--soft:#97a3b6;--line:#303a49;--link:#8fc1ff;--mark:#1e242e;--button:#2b5fb0}
+[data-skin=scientific]{color-scheme:light;--bg:#fff;--ink:#111;--soft:#555;--line:#b9b9b9;--link:#7a1f2b;--mark:#f5f5f2;--button:#7a1f2b;--text:"Latin Modern Roman","CMU Serif","STIX Two Text",Cambria,"PT Serif","Times New Roman",serif}
+[data-skin=pulp]{color-scheme:light;--bg:#f1e7cf;--ink:#1c1814;--soft:#5c5140;--line:#b5a67f;--link:#a51f15;--mark:#e6d9b8;--button:#c62a1d;--text:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--head:Impact,"Franklin Gothic Bold","Arial Narrow",sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--text)}
+.krm-head .top{display:flex;gap:1.25rem;margin-left:auto;white-space:nowrap}
+.krm-head .top a:hover{text-decoration:underline}
+/* The switch of krm-demo.org (its site.css): one swatch per skin, the current one shows its name */
+.krm-head .skin-switch{flex:none;display:flex;align-items:center;gap:.35rem}
+.krm-head .skin-switch button{display:inline-flex;align-items:center;gap:.4rem;padding:.2rem;border:1px solid transparent;border-radius:999px;background:none;color:inherit;font:inherit;font-size:.8rem;line-height:1;cursor:pointer}
+.krm-head .skin-switch [aria-pressed=true]{border-color:currentColor;padding-right:.6rem}
+.krm-head .skin-name{display:none}
+.krm-head [aria-pressed=true] .skin-name{display:inline}
+.krm-head .swatch{width:1.15rem;height:1.15rem;border-radius:50%;border:1px solid #808080b3}
+.krm-head [data-skin-option=light] .swatch{background:linear-gradient(135deg,#fbfcfe 50%,#1456b8 50%)}
+.krm-head [data-skin-option=dark] .swatch{background:linear-gradient(135deg,#14181f 50%,#8fc1ff 50%)}
+.krm-head [data-skin-option=scientific] .swatch{background:linear-gradient(135deg,#fff 50%,#7a1f2b 50%)}
+.krm-head [data-skin-option=pulp] .swatch{background:linear-gradient(135deg,#efb81f 50%,#c62a1d 50%)}
+/* A narrow screen: the switch beside the wordmark, the links in a row of their own */
+@media(max-width:56rem){.krm-head-row{flex-wrap:wrap;row-gap:.35rem}.krm-head .skin-switch{margin-left:auto}.krm-head .top{order:1;flex:1 0 100%;margin:0;justify-content:space-between}}
+@media(max-width:40rem){.krm-head .top{gap:.7rem;font-size:.9rem}.krm-head .krm-brand{font-size:min(1.45rem,5.8vw)}.krm-head .skin-switch{gap:.1rem}.krm-head .skin-switch button,.krm-head .skin-switch [aria-pressed=true]{padding:.15rem}.krm-head [aria-pressed=true] .skin-name{display:none}}
+@media(max-width:24rem){.krm-head .krm-brand{font-size:min(1.45rem,5vw)}}

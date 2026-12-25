@@ -3,49 +3,71 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ai-litres</title>
+<title>krm-demo / books</title>
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
 <style>
 /*STYLE*/
+/*LIST*/
 </style>
 </head>
 <body>
-<header><div><a class="brand" href="/"><b>[(</b> ai-litres <b>)]</b></a><a href="/stats">Totals</a><a href="/docs">API</a><a th:unless="${owner}" href="/login">Sign in</a><a th:if="${owner}" href="/logout">Sign out</a></div></header>
+<!--HEADER-->
 <main>
-<h1>Books</h1>
-<form action="/" method="get">
-  <input name="q" type="search" aria-label="Title, author or series" placeholder="Title, author or series" th:value="${query.q}">
-  <input name="genre" aria-label="Genre" placeholder="Genre" th:value="${query.genre}">
-  <input name="year" inputmode="numeric" aria-label="Year bought" placeholder="Bought in" th:value="${query.year}">
-  <select name="status" aria-label="Status">
-    <option value="">Any status</option>
-    <option th:each="s : ${ {'unread', 'reading', 'finished', 'abandoned'} }" th:value="${s}" th:text="${s}" th:selected="${s == query.status}"></option>
-  </select>
-  <input th:if="${query.author != ''}" type="hidden" name="author" th:value="${query.author}">
-  <input th:if="${query.series != ''}" type="hidden" name="series" th:value="${query.series}">
-  <button>Find</button>
+<form class="find" action="/" method="get" role="search">
+  <div class="box">
+    <input id="q" name="q" type="search" autocomplete="off" aria-label="Search the books" placeholder="Title, author, place, year…" th:value="${query.q}">
+    <button>Find</button>
+    <ul id="suggest" role="listbox" aria-label="Suggestions" hidden></ul>
+  </div>
+  <p class="soft">For example: <a href="/?q=Осло">Осло</a>, <a href="/?q=Крым 1941-1945">Крым 1941-1945</a>, <a href="/?q=Япония XVII век">Япония XVII век</a></p>
+  <details class="more" th:open="${filtered}">
+    <summary>Filters and order</summary>
+    <div class="fields">
+      <label>Title <input name="title" th:value="${query.title}"></label>
+      <label>Author <input name="author" list="authors" th:value="${query.author}"></label>
+      <label>Place described <input name="place" list="places" th:value="${query.place}"></label>
+      <fieldset><legend>Years described</legend><div><input name="epoch_from" inputmode="numeric" aria-label="Described from" placeholder="from" th:value="${query.epoch_from}">–<input name="epoch_to" inputmode="numeric" aria-label="Described to" placeholder="to" th:value="${query.epoch_to}"></div></fieldset>
+      <fieldset><legend>Year written</legend><div><input name="written_from" inputmode="numeric" aria-label="Written from" placeholder="from" th:value="${query.written_from}">–<input name="written_to" inputmode="numeric" aria-label="Written to" placeholder="to" th:value="${query.written_to}"></div></fieldset>
+      <fieldset><legend>Year published</legend><div><input name="published_from" inputmode="numeric" aria-label="Published from" placeholder="from" th:value="${query.published_from}">–<input name="published_to" inputmode="numeric" aria-label="Published to" placeholder="to" th:value="${query.published_to}"></div></fieldset>
+      <label>Genre <input name="genre" th:value="${query.genre}"></label>
+      <label>Series <input name="series" list="series" th:value="${query.series}"></label>
+      <label th:if="${owner}">Year bought <input name="year" inputmode="numeric" th:value="${query.year}"></label>
+      <label th:if="${owner}">Reading status <select name="status"><option value="">any</option><option th:each="s : ${ {'unread', 'reading', 'finished', 'abandoned'} }" th:value="${s}" th:text="${s}" th:selected="${s == query.status}"></option></select></label>
+      <label>Format <select name="format"><option value="">any</option><option th:each="s : ${ {'ebook', 'audiobook', 'paper'} }" th:value="${s}" th:text="${s}" th:selected="${s == query.format}"></option></select></label>
+      <label>Order <select name="sort"><option value="">automatic</option><option value="rating" th:selected="${query.sort == 'rating'}">readers' rating</option><option th:if="${owner}" value="bought" th:selected="${query.sort == 'bought'}">newest purchase</option><option value="written" th:selected="${query.sort == 'written'}">newest written</option><option value="published" th:selected="${query.sort == 'published'}">newest published</option><option value="title" th:selected="${query.sort == 'title'}">title</option></select></label>
+    </div>
+    <datalist id="authors"></datalist><datalist id="places"></datalist><datalist id="series"></datalist>
+  </details>
 </form>
-<p th:if="${query.author != ''}">Author: <strong th:text="${query.author}"></strong> · <a href="/">all books</a></p>
-<p th:if="${query.series != ''}">Series: <strong th:text="${query.series}"></strong> · <a href="/">all books</a></p>
-<p class="note" th:if="${total == 0}">No book matches.<span th:unless="${owner}"> Only public books are shown without <a href="/login">signing in</a>.</span></p>
-<p class="note" th:if="${similar}">Nothing matches exactly. These are similar.</p>
-<div class="wide" th:if="${total > 0}">
-<table>
-  <thead><tr><th>Bought</th><th>Title</th><th>Author</th><th>Status</th></tr></thead>
-  <tbody>
-  <tr th:each="b : ${books}">
-    <td class="when" th:text="${b.purchased_at == null ? 'unknown' : b.purchased_at.substring(0, 10)}"></td>
-    <td><a th:href="${'/books/' + b.id}" th:text="${b.title}"></a></td>
-    <td th:text="${b.authors == null ? '' : #strings.listJoin(b.authors, ', ')}"></td>
-    <td><span th:text="${b.status}"></span><span class="soft" th:if="${b.status == 'reading' and b.read_percent != null}" th:text="${' ' + b.read_percent + '%'}"></span></td>
-  </tr>
-  </tbody>
-</table>
+<section id="results" aria-live="polite">
+<div class="head" th:if="${total > 0}">
+  <h1 th:if="${!asked}">Top books</h1>
+  <h1 th:if="${asked}" th:text="${total == 1 ? '1 book' : #numbers.formatInteger(total, 1, 'COMMA') + ' books'}"></h1>
+  <span class="soft"><th:block th:if="${!asked}" th:text="${'out of ' + #numbers.formatInteger(total, 1, 'COMMA')}"></th:block><a th:if="${asked}" href="/">Clear</a></span>
 </div>
-<nav th:if="${total > 0}">
+<p class="note" th:if="${total == 0}"><span th:text="${asked ? 'No book matches.' : 'No books to show yet.'}"></span> <a th:if="${asked}" href="/">Clear the search</a></p>
+<p class="note" th:if="${similar}">Nothing matches exactly. These are similar.</p>
+<ol class="books" th:if="${total > 0}">
+  <li th:each="b : ${books}">
+    <h2><a th:href="${'/books/' + b.id}" th:text="${b.title}"></a></h2>
+    <p class="soft"><span th:text="${b.authors == null ? 'author unknown' : #strings.listJoin(b.authors, ', ')}"></span><span th:if="${b.date_written_at != null}" th:text="${' · ' + fmt.year(b.date_written_at)}"></span><span th:if="${b.rating_avg != null}"> · <span class="star" th:title="${fmt.count(b.rating_count) + ' readers on litres'}" th:text="${'★ ' + fmt.rating(b)}"></span></span><span th:if="${b.status == 'finished' or b.status == 'reading'}" th:text="${' · ' + b.status + (b.status == 'reading' and b.read_percent != null ? ' ' + b.read_percent + '%' : '')}"></span></p>
+    <p th:if="${b.gist != null}" th:text="${b.gist}"></p>
+    <ul class="tags" th:if="${b.periods != null or b.places != null}">
+      <li th:each="p : ${b.periods}"><a class="when" title="Years described" th:href="${'/?epoch_from=' + p.from + '&amp;epoch_to=' + p.to}" th:text="${fmt.years(p)}"></a></li>
+      <li th:each="p, i : ${b.places}" th:if="${p.role != 'mentioned' and i.index lt 5}"><a th:href="${'/?place=' + #uris.escapeQueryParam(p.names[0])}" th:text="${p.names[0]}"></a></li>
+    </ul>
+    <p th:if="${b.url != null}"><a th:href="${b.url}" target="_blank" rel="noopener noreferrer">Open on litres ↗</a></p>
+    <p class="soft" th:if="${found.containsKey(b.id)}" th:text="${'Found in: ' + #strings.listJoin(found.get(b.id), ', ')}"></p>
+  </li>
+</ol>
+<nav class="pages" aria-label="Pages" th:if="${total > 0}">
   <a th:if="${previous != null}" th:href="${previous}">← Previous</a>
   <span class="soft" th:text="${from + '–' + to + ' of ' + total}"></span>
   <a th:if="${next != null}" th:href="${next}">Next →</a>
 </nav>
+</section>
 </main>
+<!--FOOTER-->
+<script>/*SCRIPT*/</script>
 </body>
 </html>

@@ -5,13 +5,21 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.regex.Pattern;
+import java.util.zip.GZIPInputStream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,12 +49,15 @@ class LibraryApiTest {
     LocalTable table;
     Instant now = Instant.parse("2026-12-21T12:00:00Z");
     LibraryApi api;
+    /** The Lambda was called twice today and five times 20 days ago. */
+    LambdaCalls calls = () -> new TreeMap<>(Map.of(LocalDate.now(LambdaCalls.ZONE), 2L,
+        LocalDate.now(LambdaCalls.ZONE).minusDays(20), 5L));
 
     @BeforeEach
     void setUp() {
         table = new LocalTable();
         api = new LibraryApi(new Library(table.store, () -> now),
-            new OwnerKey(HexFormat.of().formatHex(OwnerKey.hash(KEY))));
+            new OwnerKey(HexFormat.of().formatHex(OwnerKey.hash(KEY))), calls);
         assertEquals(3, json(owner("POST", BOOKS + "/import", "[" + MASTER + "," + VOLUME_1 + "," + VOLUME_2 + "]"))
             .get("saved").asInt());
     }
@@ -96,7 +107,9 @@ class LibraryApiTest {
 
     static List<String> ids(LibraryApi.Response r) {
         assertEquals(200, r.status(), r.body());
-        return json(r).get("books").findValuesAsText("id");
+        List<String> ids = new ArrayList<>();
+        json(r).get("books").forEach(b -> ids.add(b.get("id").asText()));
+        return ids;
     }
 
     // ---- reading
@@ -155,6 +168,110 @@ class LibraryApiTest {
         assertEquals(2, s.get("top_authors").get("Анна Тестова").asInt());
         assertEquals(1, s.get("by_status").get("reading").asInt());
         assertEquals(3, json(owner("GET", "/api/v1/stats", null)).get("total").asInt());
+    }
+
+    // ---- the context of a book
+
+    /** What the book describes, in the form of scripts/details.sh. */
+    static final String DETAILS = """
+        [{"litres_id": 101, "title": "Мастер и Маргарита", "rating_avg": 4.8, "rating_count": 5000,
+          "gist": "Дьявол навещает Москву", "review_ru": "Роман о визите дьявола.", "index_basis": "text_names",
+          "places": [{"id": "moscow", "names": ["Москва", "Moscow"], "within": ["Россия", "Russia"], "role": "main"},
+                     {"id": "yershalaim", "names": ["Ершалаим", "Jerusalem"], "role": "episode"}],
+          "periods": [{"from": 1929, "to": 1937, "approximate": true}, {"from": 30, "to": 33}],
+          "people": [{"name": "Воланд", "kind": "fictional", "role": "main"}],
+          "keywords": [{"text": "бал у Сатаны", "en": "Satan's ball", "kind": "event"}],
+          "description": "Текст издателя про примус"},
+         {"litres_id": 102, "title": "Ёжик <b>в тумане</b>. Том 1", "rating_avg": 5, "rating_count": 1,
+          "places": [{"id": "crimea", "names": ["Крым", "Crimea"], "within": ["Россия", "Russia"], "role": "main"}],
+          "periods": [{"from": 1941, "to": 1944}]},
+         {"litres_id": 103, "title": "Ёжик в тумане. Том 2", "rating_avg": 3, "rating_count": 10}]""";
+
+    void describeBooks() {
+        assertEquals(3, json(owner("POST", BOOKS + "/import", DETAILS)).get("saved").asInt());
+    }
+
+    @Test
+    void theContextSearchKnowsPlacesTimesPeopleAndEvents() {
+        describeBooks();
+        for (String q : List.of("воланд", "в Москве", "moscow", "ершалаим 1 век", "булгаков 1930-е", "балу сатаны", "Satan ball",
+            "Россия 1935", "дьявол", "москв", "книга про Москву", "XX век Москва")) {
+            assertEquals(List.of("101"), ids(owner("GET", BOOKS + "?q=" + q, null)), q);
+        }
+        for (String q : List.of("Крым 1941-1945", "крыму 1942", "20th century crimea", "Крым 1940s")) {
+            assertEquals(List.of("102"), ids(owner("GET", BOOKS + "?q=" + q, null)), q);
+        }
+        assertEquals(List.of(), ids(owner("GET", BOOKS + "?q=Крым 1812", null)));
+        assertEquals(2, ids(owner("GET", BOOKS + "?q=Россия", null)).size());
+        assertEquals("similar", json(owner("GET", BOOKS + "?q=Валанд", null)).get("match").asText());
+        assertEquals(List.of("103"), ids(owner("GET", BOOKS + "?q=ежик 2", null)), "a volume is not a year");
+    }
+
+    @Test
+    void placesAndYearsAreFiltersToo() {
+        describeBooks();
+        assertEquals(List.of("102"), ids(owner("GET", BOOKS + "?place=Крым", null)));
+        assertEquals(List.of("102", "101"), ids(owner("GET", BOOKS + "?place=Russia", null)));
+        assertEquals(List.of("101"), ids(owner("GET", BOOKS + "?epoch_to=1940", null)));
+        assertEquals(List.of("102"), ids(owner("GET", BOOKS + "?epoch_from=1940&epoch_to=1941", null)));
+        assertEquals(List.of("101"), ids(owner("GET", BOOKS + "?written_from=1940&written_to=1940", null)));
+        assertEquals(List.of(), ids(owner("GET", BOOKS + "?written_from=1941", null)), "an unknown year is no match");
+        assertEquals(List.of("103"), ids(owner("GET", BOOKS + "?format=audiobook", null)));
+        // Five stars from one reader are less than 4.8 from five thousand.
+        assertEquals(List.of("101", "102", "103"), ids(owner("GET", BOOKS + "?sort=rating", null)));
+        assertEquals(400, owner("GET", BOOKS + "?sort=price", null).status());
+    }
+
+    @Test
+    void aYearBeforeOurEraIsKeptFoundAndShown() {
+        owner("POST", BOOKS + "/import", """
+            [{"litres_id": 104, "title": "Записки", "date_written_at": "-0050-01-01", "is_public": true}]""");
+        assertEquals("-0050-01-01", json(anonymous(BOOKS + "/104")).get("date_written_at").asText());
+        assertEquals(1, json(anonymous(BOOKS + "?written_from=-60&written_to=-40")).get("total").asInt());
+        assertEquals(1, json(anonymous(BOOKS + "?written_from=1900")).get("total").asInt());
+        assertTrue(anonymous("/books/104").body().contains("<td>50 BCE</td>"));
+        assertTrue(anonymous("/?title=Записки").body().contains(" · 50 BCE"));
+        assertTrue(anonymous("/books/101").body().contains("<td>1940-01-01</td>"));
+    }
+
+    @Test
+    void aListLeavesOutTheLongFieldsAndOnlyTheOwnerSeesThePublishersText() {
+        describeBooks();
+        assertFalse(json(owner("GET", BOOKS, null)).get("books").get(2).has("review_ru"));
+        assertEquals("Роман о визите дьявола.", json(anonymous(BOOKS + "/101")).get("review_ru").asText());
+        assertTrue(owner("GET", BOOKS + "/101", null).body().contains("примус"));
+        assertFalse(anonymous(BOOKS + "/101").body().contains("примус"));
+        assertTrue(anonymous("/books/101").body().contains("не читала книгу целиком"));
+    }
+
+    @Test
+    void wrongDetailsAreRefused() {
+        for (String wrong : List.of("\"rating_avg\": 6", "\"my_rating\": 0", "\"index_basis\": \"guess\"",
+            "\"places\": [{\"id\": \"x\"}]", "\"periods\": [{\"from\": \"1941\", \"to\": 1942}]",
+            "\"people\": [{\"name\": \"x\", \"age\": 5}]", "\"keywords\": [\"x\"]")) {
+            assertEquals(400, owner("PATCH", BOOKS + "/101", "{" + wrong + "}").status(), wrong);
+        }
+    }
+
+    @Test
+    void suggestionsAreKeptByTheBrowserAndHideWhatIsHidden() {
+        describeBooks();
+        var all = owner("GET", "/api/v1/suggestions", null);
+        assertEquals(1, json(all).get("places").get("Крым").asInt());
+        assertEquals(3, json(all).get("books").size());
+        var some = anonymous("/api/v1/suggestions");
+        assertEquals(1, json(some).get("books").size());
+        assertFalse(some.body().contains("Крым") || some.body().contains("Тестова"));
+
+        String tag = some.headers().get("etag");
+        assertEquals(304, suggestions(tag).status());
+        assertEquals(200, suggestions(all.headers().get("etag")).status(), "signed out, the list is another one");
+        owner("PATCH", BOOKS + "/101", "{\"status\": \"reading\"}");
+        assertEquals(200, suggestions(tag).status());
+    }
+
+    LibraryApi.Response suggestions(String tag) {
+        return api.handle(new LibraryApi.Request("GET", "/api/v1/suggestions", Map.of("if-none-match", tag), Map.of(), null));
     }
 
     // ---- changing
@@ -232,6 +349,26 @@ class LibraryApiTest {
     }
 
     @Test
+    void visitorsDoNotSeePurchasesReadingAndOwnRatings() {
+        for (String url : List.of(BOOKS, BOOKS + "/101", BOOKS + "?q=Мастер")) {
+            String body = anonymous(url).body();
+            assertTrue(body.contains("litres.ru"), url);
+            Library.OWNER_ONLY.forEach(f -> assertFalse(body.contains('"' + f + '"'), url + " " + f));
+        }
+        for (String url : List.of(BOOKS + "?year=2021", BOOKS + "?status=unread", BOOKS + "?sort=bought",
+            "/api/v1/stats?year=2021", "/?sort=bought")) {
+            assertEquals(401, anonymous(url).status(), url);
+        }
+        assertFalse(json(anonymous("/api/v1/stats")).has("by_status"));
+        assertFalse(json(anonymous("/api/v1/stats")).has("by_purchase_year"));
+        String page = anonymous("/books/101").body();
+        assertTrue(page.contains("Open on litres"));
+        assertFalse(page.contains("Bought") || page.contains("Status"));
+        assertFalse(anonymous("/stats").body().contains("Bought by year"));
+        assertFalse(anonymous("/").body().contains("name=\"status\""));
+    }
+
+    @Test
     void aHiddenBookLooksLikeAMissingOne() {
         var hidden = anonymous(BOOKS + "/102");
         var missing = anonymous(BOOKS + "/999");
@@ -255,7 +392,7 @@ class LibraryApiTest {
 
     @Test
     void withoutAConfiguredKeyNobodyIsTheOwner() {
-        api = new LibraryApi(new Library(table.store, () -> now), new OwnerKey(""));
+        api = new LibraryApi(new Library(table.store, () -> now), new OwnerKey(""), calls);
         assertEquals(401, call("GET", BOOKS, "Bearer ", null).status());
         assertEquals(401, owner("DELETE", BOOKS + "/101", null).status());
         assertEquals(List.of("101"), ids(anonymous(BOOKS)));
@@ -275,6 +412,79 @@ class LibraryApiTest {
         assertTrue(call("GET", "/stats", "Bearer " + KEY, null).body().contains("href=\"/?status=reading\""));
         assertTrue(call("GET", "/stats?year=2021", "Bearer " + KEY, null).body().contains("href=\"/?status=reading&amp;year=2021\""));
         assertTrue(call("GET", "/?q=Маргорита", "Bearer " + KEY, null).body().contains("These are similar"));
+    }
+
+    @Test
+    void theStartPageShowsTheBestBooksAndRunsOnlyItsOwnScript() {
+        describeBooks();
+        var r = owner("GET", "/", null);
+        assertTrue(r.body().indexOf("Мастер и Маргарита") < r.body().indexOf("Том 1"), "the best rated first");
+        assertTrue(r.body().contains("≈ 1929–1937") && r.body().contains("★ 4.80"), r.body());
+        assertEquals(3, runsOnlyItsScripts(r));
+        // A form sends its empty fields too.
+        assertTrue(owner("GET", "/?q=воланд&year= &sort= ", null).body().contains("Found in: character"));
+        assertTrue(anonymous("/?q=Крым").body().contains("No book matches"));
+        assertTrue(anonymous("/icon.svg").body().startsWith("<svg"));
+    }
+
+    /** The Content-Security-Policy names exactly the scripts of the page; answers how many they are. */
+    static int runsOnlyItsScripts(LibraryApi.Response r) {
+        Set<String> sources = new TreeSet<>();
+        Pattern.compile("<script(?: src=\"([^\"]+)\"[^>]*)?>(.*?)</script>", Pattern.DOTALL).matcher(r.body()).results()
+            .forEach(m -> sources.add(m.group(1) != null ? m.group(1)
+                : "'sha256-" + Base64.getEncoder().encodeToString(OwnerKey.hash(m.group(2))) + "'"));
+        String policy = r.headers().get("content-security-policy");
+        assertEquals(sources, new TreeSet<>(List.of(policy.replaceFirst(".*script-src ", "").split(" "))), policy);
+        return sources.size();
+    }
+
+    @Test
+    void everyPageLinksHomeAndTheTipsAndCountsItsVisits() {
+        for (String page : List.of("/", "/books/101", "/stats", "/login", "/nothing")) {
+            var r = anonymous(page);
+            assertEquals(page.equals("/") || page.equals("/login") ? 3 : 2, runsOnlyItsScripts(r), page);
+            assertTrue(r.body().contains("<a href=\"https://krm-demo.org/\">Home</a><a href=\"/\">Books</a>"), page);
+            assertTrue(r.body().contains("https://krm-demo.org/tips.en.html?from=books"), page);
+            assertFalse(r.body().contains("<!--") || r.body().contains("/*S"), page);
+        }
+    }
+
+    @Test
+    void theCallsOfTheLambdaAreCountedApart() {
+        assertTrue(anonymous("/stats").body().replaceAll("\\s*\n\\s*", "")
+            .contains("Lambda calls</th><td>2</td><td>2</td><td>7</td><td>7</td>"), anonymous("/stats").body());
+        assertEquals(7, json(anonymous("/api/v1/usage")).get("lambda_calls").valueStream().mapToInt(JsonNode::asInt).sum());
+        calls = () -> {
+            throw new IllegalStateException("AWS does not answer");
+        };
+        api = new LibraryApi(new Library(table.store, () -> now), new OwnerKey(""), calls);
+        assertEquals(200, anonymous("/stats").status());
+        assertFalse(anonymous("/stats").body().contains("Lambda calls</th>"));
+    }
+
+    @Test
+    void thePagesFollowTheSkinOfTheSite() {
+        assertTrue(withCookie("/", "a=b; skin=pulp").body().contains("<html lang=\"en\" data-skin=\"pulp\">"));
+        assertTrue(withCookie("/nothing", "skin=dark").body().contains("data-skin=\"dark\">"));
+        assertTrue(withCookie("/", "skin=\"><script>").body().contains("<html lang=\"en\">"));
+    }
+
+    @Test
+    void aBookPageShowsOneReviewInTheLanguageOfTheReader() {
+        describeBooks();
+        owner("PATCH", BOOKS + "/101", "{\"review_en\": \"The devil visits.\", \"my_rating\": 4}");
+        String english = withCookie("/books/101", "lang=en").body();
+        assertTrue(english.contains("<div lang=\"ru\" hidden=\"hidden\">") && english.contains("<div lang=\"en\">"), english);
+        assertTrue(english.contains("The devil visits.") && english.contains("did not read the book through"), english);
+        assertTrue(anonymous("/books/101").body().contains("<div lang=\"en\">"));
+        String russian = withCookie("/books/101", "a=b; lang=ru").body();
+        assertTrue(russian.contains("<div lang=\"ru\">") && russian.contains("<div lang=\"en\" hidden=\"hidden\">"), russian);
+        var browser = new LibraryApi.Request("GET", "/books/101", Map.of("accept-language", "ru-RU,ru;q=0.9"), Map.of(), null);
+        assertTrue(api.handle(browser).body().contains("<div lang=\"ru\">"));
+        // The stars of the readers are for everyone, the owner's own ones are not.
+        assertTrue(english.contains("width:96.0%") && english.contains("from 5,000 readers on litres"), english);
+        assertFalse(english.contains("your own rating"));
+        assertTrue(owner("GET", "/books/101", null).body().contains("width:80.0%"));
     }
 
     @Test
@@ -306,9 +516,7 @@ class LibraryApiTest {
     @Test
     void theSignInPageMayRunOnlyItsOwnScript() {
         var r = anonymous("/login");
-        String script = r.body().substring(r.body().indexOf("<script>") + 8, r.body().indexOf("</script>"));
-        String hash = Base64.getEncoder().encodeToString(OwnerKey.hash(script));
-        assertTrue(r.headers().get("content-security-policy").contains("script-src 'sha256-" + hash + "'"));
+        assertEquals(3, runsOnlyItsScripts(r));
         assertEquals(404, anonymous("/nothing").status());
         assertEquals("ok", anonymous("/health").body());
     }
@@ -318,10 +526,33 @@ class LibraryApiTest {
     @Test
     void changesOfAnotherCopyAreSeenAfterTheCacheTime() {
         assertEquals(3, ids(owner("GET", BOOKS, null)).size());
-        table.store.delete("103");
+        LibraryApi other = new LibraryApi(new Library(table.store, () -> now),
+            new OwnerKey(HexFormat.of().formatHex(OwnerKey.hash(KEY))), calls);
+        assertEquals(204, other.handle(new LibraryApi.Request("DELETE", BOOKS + "/103",
+            Map.of("authorization", "Bearer " + KEY), Map.of(), null)).status());
         assertEquals(3, ids(owner("GET", BOOKS, null)).size());
         now = now.plus(Library.CACHE);
         assertEquals(2, ids(owner("GET", BOOKS, null)).size());
+
+        // A change past the service is seen too, only later.
+        table.store.delete("102");
+        now = now.plus(Library.CACHE);
+        assertEquals(2, ids(owner("GET", BOOKS, null)).size());
+        now = now.plus(Library.FULL_CACHE);
+        assertEquals(1, ids(owner("GET", BOOKS, null)).size());
+    }
+
+    @Test
+    void theLambdaPacksLongAnswersForThoseWhoCanUnpack() throws Exception {
+        Map<String, Object> plain = new LibraryHandler().handleRequest(Map.of("rawPath", "/login"), null);
+        Map<String, Object> packed = new LibraryHandler().handleRequest(
+            Map.of("rawPath", "/login", "headers", Map.of("Accept-Encoding", "br, gzip")), null);
+        assertEquals(true, packed.get("isBase64Encoded"));
+        assertEquals("gzip", ((Map<?, ?>) packed.get("headers")).get("content-encoding"));
+        byte[] bytes = Base64.getDecoder().decode((String) packed.get("body"));
+        assertEquals(plain.get("body"), new String(new GZIPInputStream(new ByteArrayInputStream(bytes)).readAllBytes(),
+            StandardCharsets.UTF_8));
+        assertNull(plain.get("isBase64Encoded"));
     }
 
     @Test

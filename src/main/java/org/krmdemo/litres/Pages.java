@@ -7,6 +7,8 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -14,6 +16,15 @@ import org.krmdemo.thtool.ThymeleafTool;
 
 /** The HTML pages: th-tool templates from {@code resources/pages}. {@code th:text} escapes every value of a book. */
 final class Pages {
+
+    /** The visit counter that krm-demo.org and its subdomains share: https://github.com/krm-demo/ai-sites-visits. */
+    static final String VISITS = "https://visits.krm-demo.org";
+
+    private static final String SITE_SCRIPT = resource("site.js");
+
+    /** The fields of the search form. */
+    private static final List<String> FIELDS = List.of("q", "title", "author", "genre", "series", "place", "year", "status",
+        "format", "written_from", "written_to", "published_from", "published_to", "epoch_from", "epoch_to", "sort");
 
     private final String list = template("list");
     private final String book = template("book");
@@ -23,16 +34,21 @@ final class Pages {
     private final String loginScript = resource("login.js");
     private final String docs = template("docs");
     private final String docsScript = resource("docs.js");
+    private final String listScript = resource("list.js");
+    private final String icon = resource("icon.svg");
     private final String openapi = resource("/openapi.yaml");
 
     String list(Caller caller, Map<String, String> query, Library.Page page) {
         Map<String, Object> vars = new LinkedHashMap<>();
         Map<String, String> q = new LinkedHashMap<>();
-        for (String name : new String[] {"q", "author", "genre", "series", "year", "status"}) {
+        for (String name : FIELDS) {
             q.put(name, query.getOrDefault(name, ""));
         }
         vars.put("query", q);
+        vars.put("asked", FIELDS.stream().anyMatch(f -> !f.equals("sort") && query.containsKey(f)));
+        vars.put("filtered", FIELDS.stream().anyMatch(f -> !f.equals("sort") && !f.equals("q") && query.containsKey(f)));
         vars.put("books", page.books());
+        vars.put("found", page.found());
         vars.put("total", page.total());
         vars.put("similar", !page.exact());
         vars.put("from", page.offset() + 1);
@@ -40,15 +56,25 @@ final class Pages {
         vars.put("previous", page.offset() == 0 ? null : link(query, Math.max(0, page.offset() - page.limit())));
         vars.put("next", page.offset() + page.books().size() >= page.total() ? null
             : link(query, page.offset() + page.limit()));
-        return render(list, caller, vars);
+        return render(list, caller, vars).replace("/*SCRIPT*/", listScript);
     }
 
-    String book(Caller caller, Map<String, Object> fields) {
-        return render(book, caller, Map.of("b", fields));
+    /** {@code lang} is the language of the reader, {@code en} or {@code ru}: the review in it is shown first. */
+    String book(Caller caller, Map<String, Object> fields, String lang) {
+        boolean ru = fields.get("review_ru") != null;
+        boolean en = fields.get("review_en") != null;
+        Map<String, Object> vars = new LinkedHashMap<>();
+        vars.put("b", fields);
+        vars.put("review", ru && en ? lang : ru ? "ru" : en ? "en" : null);
+        return render(book, caller, vars);
     }
 
-    String stats(Caller caller, Map<String, Object> numbers) {
-        return render(stats, caller, Map.of("s", numbers));
+    /** {@code calls} of the Lambda today and in the last 7, 30 and 92 days, or {@code null} when nobody knows. */
+    String stats(Caller caller, Map<String, Object> numbers, List<Long> calls) {
+        Map<String, Object> vars = new LinkedHashMap<>();
+        vars.put("s", numbers);
+        vars.put("calls", calls);
+        return render(stats, caller, vars);
     }
 
     String error(int status, String message) {
@@ -74,6 +100,48 @@ final class Pages {
         return source(loginScript);
     }
 
+    /** The scripts that every page has: its own one and the visit counter of krm-demo.org. */
+    String siteScriptSources() {
+        return source(SITE_SCRIPT) + " " + VISITS + "/visits.js";
+    }
+
+    String listScriptSource() {
+        return source(listScript);
+    }
+
+    /** The icon of the site: a book inside [( and )]. */
+    String icon() {
+        return icon;
+    }
+
+    /** Years as people write them: 1941, 1941–1945, 44 BCE. */
+    private static String years(Map<String, Object> period) {
+        long from = ((Number) period.get("from")).longValue();
+        long to = ((Number) period.get("to")).longValue();
+        String sign = Boolean.TRUE.equals(period.get("approximate")) ? "≈ " : "";
+        if (from == to) {
+            return sign + year(from);
+        }
+        return sign + (from < 0 && to < 0 ? -from + "–" + year(to) : from < 0 ? year(from) + " – " + to : from + "–" + to);
+    }
+
+    private static String year(long y) {
+        return y < 0 ? -y + " BCE" : Long.toString(y);
+    }
+
+    private static String rating(Map<String, Object> book) {
+        return String.format(Locale.ROOT, "%.2f", ((Number) book.get("rating_avg")).doubleValue());
+    }
+
+    /** How much of the five stars a rating fills. */
+    private static String percent(Object rating) {
+        return String.format(Locale.ROOT, "%.1f", ((Number) rating).doubleValue() * 20);
+    }
+
+    private static String count(Object number) {
+        return String.format(Locale.ROOT, "%,d", ((Number) number).longValue());
+    }
+
     String docsScriptSource() {
         return source(docsScript);
     }
@@ -82,12 +150,45 @@ final class Pages {
         return "'sha256-" + Base64.getEncoder().encodeToString(OwnerKey.hash(script)) + "'";
     }
 
+    /** Functions for the templates. */
+    static final class Format {
+
+        public String years(Map<String, Object> period) {
+            return Pages.years(period);
+        }
+
+        /** The year of a date. */
+        public String year(String date) {
+            return Pages.year(Library.yearOf(date));
+        }
+
+        /** A date as it is stored, or only the year before our era. */
+        public String date(String date) {
+            return date.startsWith("-") ? year(date) : date;
+        }
+
+        public String rating(Map<String, Object> book) {
+            return Pages.rating(book);
+        }
+
+        public String percent(Object rating) {
+            return Pages.percent(rating);
+        }
+
+        public String count(Object number) {
+            return Pages.count(number);
+        }
+    }
+
+    private static final Format FORMAT = new Format();
+
     private static String render(String template, Caller caller, Map<String, Object> vars) {
         // A tool holds the variables of one page, so every page gets its own.
         return new ThymeleafTool(ctx -> {
             ctx.setVariable("owner", caller == Caller.OWNER);
+            ctx.setVariable("fmt", FORMAT);
             vars.forEach(ctx::setVariable);
-        }).processTemplateContent(template);
+        }).processTemplateContent(template).replace("/*SITE*/", SITE_SCRIPT);
     }
 
     private static String link(Map<String, String> query, int offset) {
@@ -101,8 +202,11 @@ final class Pages {
 
     private static String template(String name) {
         // The page /docs takes only the frame: the rest would restyle the buttons and fields of Scalar.
-        return resource(name + ".html").replace("/*STYLE*/", "/*FRAME*/\n" + resource("style.css"))
-            .replace("/*FRAME*/", resource("frame.css"));
+        return resource(name + ".html").replace("<!--HEADER-->", resource("header.html"))
+            .replace("<!--FOOTER-->", resource("footer.html")).replace("<!--SITE-->", resource("site.html"))
+            .replace("/*STYLE*/", "/*FRAME*/\n" + resource("style.css"))
+            .replace("/*LIST*/", name.equals("list") ? resource("list.css") : "")
+            .replace("/*FRAME*/", resource("head.css") + resource("frame.css"));
     }
 
     private static String resource(String name) {

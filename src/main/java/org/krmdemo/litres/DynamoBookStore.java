@@ -21,6 +21,9 @@ import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 /** {@link BookStore} in one DynamoDB table: one item per book, partition key {@code id}, attributes named as the fields. */
 public final class DynamoBookStore implements BookStore {
 
+    /** The item that counts the changes. No book can have this id: ids start with a letter or a digit. */
+    private static final String VERSION = "_version";
+
     private final DynamoDbClient db;
     private final String table;
 
@@ -32,7 +35,8 @@ public final class DynamoBookStore implements BookStore {
     @Override
     public List<Map<String, Object>> all() {
         List<Map<String, Object>> books = new ArrayList<>();
-        db.scanPaginator(ScanRequest.builder().tableName(table).build()).items().forEach(i -> books.add(fromItem(i)));
+        db.scanPaginator(ScanRequest.builder().tableName(table).build()).items().stream()
+            .filter(i -> !VERSION.equals(i.get("id").s())).forEach(i -> books.add(fromItem(i)));
         return books;
     }
 
@@ -82,6 +86,19 @@ public final class DynamoBookStore implements BookStore {
         } catch (ConditionalCheckFailedException e) {
             return false;
         }
+    }
+
+    @Override
+    public String version() {
+        var item = db.getItem(GetItemRequest.builder().tableName(table).key(key(VERSION)).consistentRead(true).build()).item();
+        return item == null || !item.containsKey("changes") ? "0" : item.get("changes").n();
+    }
+
+    @Override
+    public void changed() {
+        db.updateItem(UpdateItemRequest.builder().tableName(table).key(key(VERSION))
+            .updateExpression("ADD changes :one")
+            .expressionAttributeValues(Map.of(":one", AttributeValue.fromN("1"))).build());
     }
 
     /** SET and REMOVE of single attributes: two changes of different fields of one book do not undo each other. */
@@ -136,7 +153,7 @@ public final class DynamoBookStore implements BookStore {
     private static Object fromAttribute(AttributeValue v) {
         return switch (v.type()) {
             case S -> v.s();
-            case N -> Long.valueOf(v.n());
+            case N -> v.n().contains(".") ? (Object) Double.valueOf(v.n()) : Long.valueOf(v.n());
             case BOOL -> v.bool();
             case L -> v.l().stream().map(DynamoBookStore::fromAttribute).toList();
             case M -> fromItem(v.m());

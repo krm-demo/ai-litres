@@ -23,4 +23,13 @@ public interface BookStore {
 
     /** Deletes a book; {@code false} if there was none. */
     boolean delete(String id);
+
+    /**
+     * A mark that is different after every {@link #changed()}: while it stays the same, a copy of the books in memory
+     * is still good.
+     */
+    String version();
+
+    /** Tells every running copy of the service that books were changed. */
+    void changed();
 }

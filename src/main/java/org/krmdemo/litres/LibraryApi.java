@@ -1,9 +1,15 @@
 package org.krmdemo.litres;
 
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.SortedMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -28,8 +34,12 @@ public final class LibraryApi {
     private static final String API = "/api/v1";
     /** Scalar draws the page /docs; pages/docs.html also pins the hash of this file. */
     private static final String SCALAR = "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.89.0/dist/browser/standalone.js";
-    private static final Set<String> FILTERS = Set.of("q", "title", "author", "genre", "series", "year", "status",
+    private static final Set<String> FILTERS = Set.of("q", "title", "author", "genre", "series", "place", "year", "status",
+        "format", "language", "written_from", "written_to", "published_from", "published_to", "epoch_from", "epoch_to", "sort",
         "offset", "limit");
+
+    private static final Pattern LANG = Pattern.compile("(?:^|;\\s*)lang=(en|ru)(?:;|$)");
+    private static final Pattern SKIN = Pattern.compile("(?:^|;\\s*)skin=(light|dark|scientific|pulp)(?:;|$)");
 
     static final ObjectMapper JSON = new ObjectMapper()
         .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
@@ -37,11 +47,13 @@ public final class LibraryApi {
 
     private final Library library;
     private final OwnerKey ownerKey;
+    private final LambdaCalls calls;
     private final Pages pages = new Pages();
 
-    public LibraryApi(Library library, OwnerKey ownerKey) {
+    public LibraryApi(Library library, OwnerKey ownerKey, LambdaCalls calls) {
         this.library = library;
         this.ownerKey = ownerKey;
+        this.calls = calls;
     }
 
     /** Answers one request; whatever goes wrong becomes an answer too. */
@@ -50,9 +62,9 @@ public final class LibraryApi {
         boolean api = path.equals("/api") || path.startsWith("/api/");
         try {
             Caller caller = ownerKey.caller(r.headers());
-            return api ? rest(caller, r, path) : html(caller, r, path);
+            return api ? rest(caller, r, path) : skinned(r, html(caller, r, path));
         } catch (Refusal e) {
-            return failure(api, e.status(), e.getMessage());
+            return skinned(r, failure(api, e.status(), e.getMessage()));
         } catch (RuntimeException e) {
             // Logged for CloudWatch; the caller learns nothing about the inside.
             System.err.println("ERROR " + r.method() + " " + path + ": " + e);
@@ -94,6 +106,28 @@ public final class LibraryApi {
             only(method, "GET");
             known(q, Set.of("year"));
             return json(200, library.stats(caller, number(q, "year")));
+        }
+        if (route.equals("/usage")) {
+            only(method, "GET");
+            known(q, Set.of());
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("zone", LambdaCalls.ZONE.getId());
+            Map<String, Long> days = new LinkedHashMap<>();
+            calls.byDay().forEach((day, n) -> days.put(day.toString(), n));
+            out.put("lambda_calls", days);
+            return json(200, out);
+        }
+        if (route.equals("/suggestions")) {
+            only(method, "GET");
+            known(q, Set.of());
+            Library.Suggestions found = library.suggestions(caller);
+            // The browser keeps them and only asks whether they are still good.
+            String tag = '"' + found.version() + '"';
+            Response answer = tag.equals(r.headers().getOrDefault("if-none-match", "").replace("W/", ""))
+                ? new Response(304, headers("application/json; charset=utf-8"), "") : json(200, found.content());
+            answer.headers().put("etag", tag);
+            answer.headers().put("cache-control", "private, no-cache");
+            return answer;
         }
         if (route.startsWith("/books/")) {
             String id = route.substring("/books/".length());
@@ -144,21 +178,30 @@ public final class LibraryApi {
             throw notAllowed(request.method(), "GET");
         }
         if (path.equals("/")) {
-            return html(200, pages.list(caller, request.query(), list(caller, request.query(), FILTERS)));
+            Map<String, String> q = new LinkedHashMap<>(request.query());
+            // An empty field of the form means that it was not filled in.
+            q.values().removeIf(LibraryApi::blank);
+            return allow(html(200, pages.list(caller, q, list(caller, startPage(q), FILTERS))),
+                pages.listScriptSource());
         }
         if (path.equals("/stats")) {
             known(request.query(), Set.of("year"));
-            return html(200, pages.stats(caller, library.stats(caller, number(request.query(), "year"))));
+            return html(200, pages.stats(caller, library.stats(caller, number(request.query(), "year")), callsBySpan()));
         }
         if (path.startsWith("/books/")) {
-            return html(200, pages.book(caller, library.get(caller, path.substring("/books/".length()))));
+            return html(200, pages.book(caller, library.get(caller, path.substring("/books/".length())),
+                language(request)));
         }
         if (path.equals("/login")) {
-            return allow(html(200, pages.login()), "connect-src 'self'; script-src " + pages.loginScriptSource());
+            return allow(html(200, pages.login()), pages.loginScriptSource());
         }
         if (path.equals("/docs")) {
-            return allow(html(200, pages.docs(caller)), "img-src 'self' data:; connect-src 'self'; script-src " + SCALAR
-                + " " + pages.docsScriptSource());
+            return allow(html(200, pages.docs(caller)), SCALAR + " " + pages.docsScriptSource());
+        }
+        if (path.equals("/icon.svg")) {
+            Response r = new Response(200, headers("image/svg+xml"), pages.icon());
+            r.headers().put("cache-control", "public, max-age=86400");
+            return r;
         }
         if (path.equals("/openapi.yaml")) {
             return new Response(200, headers("application/yaml; charset=utf-8"), pages.openapi());
@@ -181,16 +224,55 @@ public final class LibraryApi {
         throw new Refusal(404, "no such page: " + path);
     }
 
-    /** Adds rules to the Content-Security-Policy of a page; without them a page runs no script at all. */
-    private static Response allow(Response r, String rules) {
-        r.headers().computeIfPresent("content-security-policy", (k, v) -> v + "; " + rules);
+    /** The start page is a short list of the best books until something is asked for. */
+    private static Map<String, String> startPage(Map<String, String> query) {
+        Map<String, String> q = new LinkedHashMap<>(query);
+        q.putIfAbsent("limit", "10");
+        if (!q.containsKey("q") && !q.containsKey("title")) {
+            q.putIfAbsent("sort", "rating");
+        }
+        return q;
+    }
+
+    /** krm-demo.org keeps the chosen skin in a cookie for all its subdomains; the pages follow it without a script. */
+    private static Response skinned(Request r, Response page) {
+        Matcher m = SKIN.matcher(r.headers().getOrDefault("cookie", ""));
+        return m.find() ? new Response(page.status(), page.headers(),
+            page.body().replaceFirst("<html lang=\"en\">", "<html lang=\"en\" data-skin=\"" + m.group(1) + "\">")) : page;
+    }
+
+    /** The language chosen here or on krm-demo.org, otherwise the first one of the browser: Russian or English. */
+    private static String language(Request r) {
+        Matcher m = LANG.matcher(r.headers().getOrDefault("cookie", ""));
+        return m.find() ? m.group(1)
+            : r.headers().getOrDefault("accept-language", "").toLowerCase(Locale.ROOT).startsWith("ru") ? "ru" : "en";
+    }
+
+    /** Calls of the Lambda today and in the last 7, 30 and 92 days; {@code null} if AWS does not tell: the page works without. */
+    private List<Long> callsBySpan() {
+        try {
+            SortedMap<LocalDate, Long> byDay = calls.byDay();
+            LocalDate tomorrow = LocalDate.now(LambdaCalls.ZONE).plusDays(1);
+            return Stream.of(1, 7, 30, LambdaCalls.DAYS).map(days -> byDay.tailMap(tomorrow.minusDays(days)).values().stream()
+                .mapToLong(Long::longValue).sum()).toList();
+        } catch (RuntimeException e) {
+            System.err.println("WARN no number of Lambda calls: " + e);
+            return null;
+        }
+    }
+
+    /** Lets a page run one more script and talk to this service. */
+    private static Response allow(Response r, String script) {
+        r.headers().computeIfPresent("content-security-policy",
+            (k, v) -> v.replace("connect-src ", "connect-src 'self' ") + " " + script);
         return r;
     }
 
-    private static Response html(int status, String body) {
+    private Response html(int status, String body) {
         Map<String, String> h = headers("text/html; charset=utf-8");
         h.put("content-security-policy",
-            "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+            "default-src 'none'; style-src 'unsafe-inline'; font-src https://krm-demo.org; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; "
+                + "connect-src " + Pages.VISITS + "; script-src " + pages.siteScriptSources());
         return new Response(status, h, body);
     }
 
@@ -202,8 +284,13 @@ public final class LibraryApi {
         Integer limit = number(q, "limit");
         return library.list(caller,
             new Library.Filter(value(q, "q"), value(q, "title"), value(q, "author"), value(q, "genre"),
-                value(q, "series"), number(q, "year"), value(q, "status")),
+                value(q, "series"), value(q, "place"), number(q, "year"), value(q, "status"), value(q, "format"),
+                value(q, "language"), range(q, "written"), range(q, "published"), range(q, "epoch"), value(q, "sort")),
             offset == null ? 0 : offset, limit == null ? Library.DEFAULT_LIMIT : limit);
+    }
+
+    private static Library.Range range(Map<String, String> q, String name) {
+        return new Library.Range(number(q, name + "_from"), number(q, name + "_to"));
     }
 
     private static void known(Map<String, String> query, Set<String> allowed) {

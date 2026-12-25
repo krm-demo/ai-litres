@@ -1,0 +1,84 @@
+/* The krm-demo header kit, version 1, without its comments: https://krm-demo.org/kit/v1/. Only the fonts got full addresses. */
+@font-face { font-family: "KRM Mark"; src: url("https://krm-demo.org/kit/v1/fonts/JetBrainsMono-ExtraBold-latin.woff") format("woff"); font-weight: 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "KRM Mark"; src: url("https://krm-demo.org/kit/v1/fonts/JetBrainsMono-MediumItalic-latin.woff") format("woff"); font-weight: 500; font-style: italic; font-display: swap; }
+.krm-head {
+    --krm-head-font: "Avenir Next", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --krm-head-bg: #123a73; --krm-head-ink: #ffffff; --krm-head-border: 1px solid transparent;
+    --krm-wm-name: #eef4fd; --krm-wm-bracket: #5f86c4;
+}
+@media (prefers-color-scheme: dark) {
+    .krm-head {
+        --krm-head-bg: #0e1116; --krm-head-ink: #dfe5ee; --krm-head-border: 1px solid #303a49;
+        --krm-wm-name: #e6ebf3; --krm-wm-bracket: #56627a;
+    }
+}
+[data-skin="light"] .krm-head, .krm-head.krm-head[data-skin="light"] {
+    --krm-head-font: "Avenir Next", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --krm-head-bg: #123a73; --krm-head-ink: #ffffff; --krm-head-border: 1px solid transparent;
+    --krm-wm-name: #eef4fd; --krm-wm-bracket: #5f86c4;
+}
+[data-skin="dark"] .krm-head, .krm-head.krm-head[data-skin="dark"] {
+    --krm-head-font: "Avenir Next", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --krm-head-bg: #0e1116; --krm-head-ink: #dfe5ee; --krm-head-border: 1px solid #303a49;
+    --krm-wm-name: #e6ebf3; --krm-wm-bracket: #56627a;
+}
+[data-skin="scientific"] .krm-head, .krm-head.krm-head[data-skin="scientific"] {
+    --krm-head-font: "Latin Modern Roman", "CMU Serif", "STIX Two Text", "Cambria", "PT Serif", "Times New Roman", serif;
+    --krm-head-bg: #ffffff; --krm-head-ink: #111111; --krm-head-border: 3px double #111111;
+    --krm-wm-name: #111111; --krm-wm-bracket: #9a9a9a;
+}
+[data-skin="pulp"] .krm-head, .krm-head.krm-head[data-skin="pulp"] {
+    --krm-head-font: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --krm-head-bg: #efb81f; --krm-head-ink: #1c1814; --krm-head-border: 4px solid #1c1814;
+    --krm-wm-name: #1c1814; --krm-wm-bracket: #8f6a0c;
+}
+.krm-head {
+    display: block; box-sizing: border-box; margin: 0; padding: 0; width: auto;
+    background: var(--krm-head-bg); color: var(--krm-head-ink); border: 0; border-bottom: var(--krm-head-border);
+    font: 1rem/1.4 var(--krm-head-font);
+    text-align: left;
+}
+.krm-head *, .krm-head *::before, .krm-head *::after { box-sizing: border-box; }
+.krm-head-row {
+    display: flex; align-items: center; gap: 1.25rem;
+    max-width: var(--krm-head-width, 72rem); margin: 0 auto; padding: 0.7rem 1.25rem;
+}
+.krm-head a, .krm-head a:visited, .krm-head a:hover, .krm-head a:focus {
+    color: inherit; background: none; border: 0; text-decoration: none; box-shadow: none;
+}
+.krm-brand {
+    display: inline-flex; align-items: baseline; min-width: 0; margin: 0;
+    font-family: "KRM Mark", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 2.1rem; font-weight: 500; line-height: 1; letter-spacing: 0;
+    color: var(--krm-wm-name); white-space: nowrap;
+}
+.krm-head a.krm-brand, .krm-head .krm-brand a { color: var(--krm-wm-name); }
+.krm-head a.krm-brand:hover, .krm-head .krm-brand a:hover { opacity: 0.85; }
+.krm-head .krm-br, .krm-head a.krm-br {
+    flex: none; font-style: normal; font-weight: 800; color: var(--krm-wm-bracket);
+    -webkit-text-stroke: 0.03em var(--krm-wm-bracket); filter: blur(0.7px);
+}
+.krm-name { flex: none; font-style: italic; font-weight: 500; margin: 0 0.1em; }
+.krm-sep { flex: none; font-style: normal; font-size: 0.6em; opacity: 0.55; margin: 0 0.35em 0 0.15em; }
+.krm-page {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis;
+    font-style: italic; font-weight: 500; font-size: 0.6em; margin-right: 0.25em;
+}
+.krm-section { font-style: italic; opacity: 0.85; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.krm-section::before { content: "/"; margin-right: 0.6rem; font-style: normal; opacity: 0.5; }
+.krm-head a.krm-section:hover { text-decoration: underline; }
+.krm-aside {
+    margin-left: auto; min-width: 0; flex: 0 0 auto; max-width: 45%;       font-size: 0.85rem; font-weight: 400; font-style: normal; line-height: 1.3; opacity: 0.8;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right;
+}
+.krm-head a.krm-aside:hover, .krm-head .krm-aside a:hover { opacity: 1; text-decoration: underline; }
+@media (max-width: 40rem) {
+    .krm-head-row { gap: 0.6rem; padding: 0.5rem 1rem; }
+    .krm-brand { font-size: min(1.45rem, 5.6vw); }
+    .krm-section { display: none; }
+    .krm-aside { font-size: 0.8rem; }
+}
+@media (max-width: 22.5rem) {
+    .krm-brand { font-size: 1.05rem; }
+    .krm-head-row { gap: 0.4rem; }
+}
