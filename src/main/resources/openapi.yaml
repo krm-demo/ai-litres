@@ -64,7 +64,7 @@ paths:
         - {name: language, in: query, description: "The code of the language, like `ru`", schema: {type: string, maxLength: 200}}
         - name: sort
           in: query
-          description: "`rating` weighs the readers' rating by the number of readers; dates go from the newest"
+          description: "`rating` weighs the readers' rating by the number of readers; dates go from the newest. `bought` is for everybody, the dates of the purchases only for the owner"
           schema: {type: string, enum: [rating, bought, written, published, title]}
         - $ref: "#/components/parameters/offset"
         - $ref: "#/components/parameters/limit"

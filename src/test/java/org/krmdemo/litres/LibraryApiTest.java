@@ -458,8 +458,8 @@ class LibraryApiTest {
             assertTrue(body.contains("litres.ru"), url);
             Library.OWNER_ONLY.forEach(f -> assertFalse(body.contains('"' + f + '"'), url + " " + f));
         }
-        for (String url : List.of(BOOKS + "?year=2021", BOOKS + "?status=unread", BOOKS + "?sort=bought",
-            "/api/v1/stats?year=2021", "/?sort=bought")) {
+        for (String url : List.of(BOOKS + "?year=2021", BOOKS + "?status=unread",
+            "/api/v1/stats?year=2021", "/?year=2021")) {
             assertEquals(401, anonymous(url).status(), url);
         }
         assertFalse(json(anonymous("/api/v1/stats")).has("by_status"));
@@ -469,6 +469,26 @@ class LibraryApiTest {
         assertFalse(page.contains("Bought") || page.contains("Status"));
         assertFalse(anonymous("/stats").body().contains("Bought by year"));
         assertFalse(anonymous("/").body().contains("name=\"status\""));
+    }
+
+    @Test
+    void visitorsGetTheNewestPurchasesFirstWithoutTheDates() {
+        // The best rated book is the oldest purchase; a book without a date comes last.
+        owner("POST", BOOKS + "/import", """
+            [{"litres_id": 104, "title": "Без даты", "is_public": true}]""");
+        for (String id : List.of("101", "102", "103")) {
+            owner("PATCH", BOOKS + "/" + id, "{\"is_public\": true, \"rating_count\": 5000, \"rating_avg\": "
+                + (id.equals("101") ? 4.9 : 4.1) + "}");
+        }
+        for (String url : List.of(BOOKS, BOOKS + "?sort=bought")) {
+            var r = anonymous(url);
+            assertEquals(List.of("103", "102", "101", "104"), ids(r), url);
+            assertFalse(r.body().contains("purchased_at") || r.body().contains("2021-06"), url);
+        }
+        assertEquals("101", ids(anonymous(BOOKS + "?sort=rating")).getFirst());
+        String page = anonymous("/").body();
+        assertTrue(page.indexOf("Том 2") < page.indexOf("Том 1"), page);
+        assertFalse(page.contains("2021-06"), page);
     }
 
     @Test
@@ -545,10 +565,14 @@ class LibraryApiTest {
     }
 
     @Test
-    void theStartPageShowsTheBestBooksAndRunsOnlyItsOwnScript() {
+    void theStartPageShowsTheNewestPurchasesAndRunsOnlyItsOwnScript() {
         describeBooks();
         var r = owner("GET", "/", null);
-        assertTrue(r.body().indexOf("Мастер и Маргарита") < r.body().indexOf("Том 1"), "the best rated first");
+        assertTrue(r.body().contains("Newest in my library"), r.body());
+        assertTrue(r.body().indexOf("Том 1") < r.body().indexOf("Мастер и Маргарита"), "the newest purchase first");
+        String rated = owner("GET", "/?sort=rating", null).body();
+        assertTrue(rated.contains("Best rated books"), rated);
+        assertTrue(rated.indexOf("Мастер и Маргарита") < rated.indexOf("Том 1"), "the best rated first");
         assertTrue(r.body().contains("≈ 1929–1937") && r.body().contains("★ 4.80"), r.body());
         assertEquals(3, runsOnlyItsScripts(r));
         // A form sends its empty fields too.

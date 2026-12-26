@@ -51,6 +51,13 @@ final class Pages {
         }
         vars.put("query", q);
         vars.put("asked", FIELDS.stream().anyMatch(f -> !f.equals("sort") && query.containsKey(f)));
+        vars.put("heading", switch (query.getOrDefault("sort", "")) {
+            case "rating" -> "Best rated books";
+            case "written" -> "Newest written books";
+            case "published" -> "Newest published books";
+            case "title" -> "Books by title";
+            default -> "Newest in my library";
+        });
         vars.put("filtered", FIELDS.stream().anyMatch(f -> !f.equals("sort") && !f.equals("q") && query.containsKey(f)));
         vars.put("books", page.books());
         vars.put("found", page.found());
