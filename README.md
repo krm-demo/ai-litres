@@ -206,14 +206,20 @@ book. The key of a file is its address: `pictures/<kind>/<id>/<hash>-<width>.web
 more than the original has. Another picture gets another name, so browsers and CloudFront keep a file for a year.
 [scripts/pictures.py](scripts/pictures.py) makes the files. `PICTURES=<folder> scripts/local.sh` shows them locally.
 
-### After a merge
+### Through GitHub
 
-Every merge into `main` puts the tested jar on the site by itself: the job `deploy` of
-[build.yml](.github/workflows/build.yml) runs [scripts/deploy-code.sh](scripts/deploy-code.sh). It stores no AWS keys and
-may only replace the code of the Lambda ([infra/github-deploy.yaml](infra/github-deploy.yaml), created once by the owner;
-its output `RoleArn` is the repository secret `AWS_DEPLOY_ROLE`).
-When `infra/library-api.yaml` has changed, the job stops, and the release goes through `scripts/deploy.sh`. Imports stay
-by hand, because they need the owner's key.
+This is the ordinary way. The scripts above stay for a first deployment into another account and for what GitHub may not do.
+
+**The site.** Every merge into `main` puts the tested jar and `infra/library-api.yaml` on the site: the job `deploy` of
+[build.yml](.github/workflows/build.yml) runs [scripts/deploy-main.sh](scripts/deploy-main.sh). No AWS keys are stored.
+[infra/github-deploy.yaml](infra/github-deploy.yaml) says what it may change; the owner creates that stack once, and its
+output `RoleArn` is the repository secret `AWS_DEPLOY_ROLE`. It cannot delete a table or a bucket, or change the domain, the
+certificate or the CloudFront plan. An update that needs more fails, and CloudFormation takes it back.
+
+**The data** is private, so it is in the private repository `krm-demo/ai-litres-data`, with its own workflow
+([the original](infra/data-repo/load.yml)). A push of `books/*.json` or `reviews/<name>/*.json` to its `main` imports these
+files. Pictures go into a release of that repository, and the workflow is started by hand with its tag. The owner's key is
+the secret `LIBRARY_KEY` there, never here.
 
 ### The book files
 

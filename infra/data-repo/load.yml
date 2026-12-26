@@ -1,0 +1,88 @@
+name: Load
+
+# Belongs into the PRIVATE repository with the data, krm-demo/ai-litres-data, as .github/workflows/load.yml. This public
+# repository keeps only the original of it: never data, never the key.
+#
+# After a push to main it sends the changed files to the library, with the import scripts of krm-demo/ai-litres:
+#   books/*.json            arrays of books or of some fields of them     scripts/import.sh
+#   reviews/<name>/*.json   reviews of other readers                      scripts/import-reviews.sh
+# By hand (Actions > Load > Run workflow): the same for files that did not change, and pictures. Pictures are too big for
+# git: a release of the private repository holds them as pictures.tar with the folder pictures/ (scripts/pictures.py).
+on:
+  push:
+    branches: [main]
+    paths: ['books/**', 'reviews/**']
+  workflow_dispatch:
+    inputs:
+      files:
+        description: Files to send again, separated by spaces, such as books/covers.json
+        default: ''
+      pictures:
+        description: Tag of the release with pictures.tar; they go first
+        default: ''
+
+permissions:
+  contents: read
+  id-token: write      # only for the pictures: AWS trusts main of this repository to add them
+
+concurrency:
+  group: load
+  cancel-in-progress: false
+
+env:
+  URL: https://books.krm-demo.org
+
+jobs:
+  load:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: krm-demo/ai-litres
+          ref: main
+          path: app
+      - name: Get the pictures
+        if: inputs.pictures != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.pictures }}
+        run: |
+          mkdir unpacked
+          gh release download "$TAG" --pattern pictures.tar --dir "$RUNNER_TEMP"
+          tar -xf "$RUNNER_TEMP/pictures.tar" -C unpacked
+      - uses: aws-actions/configure-aws-credentials@v6
+        if: inputs.pictures != ''
+        with:
+          role-to-assume: ${{ secrets.AWS_PICTURES_ROLE }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+      - name: Send the pictures
+        if: inputs.pictures != ''
+        run: |
+          BUCKET="ai-litres-pictures-$(aws sts get-caller-identity --query Account --output text)"
+          # A file never changes under its name, so the size is enough to compare, and everybody may keep it for a year.
+          aws s3 sync unpacked/pictures "s3://$BUCKET/pictures" --size-only --only-show-errors \
+            --exclude '*' --include '*.webp' --content-type image/webp --cache-control 'public, max-age=31536000, immutable'
+      - name: Send the books and reviews
+        env:
+          AI_LITRES_KEY: ${{ secrets.LIBRARY_KEY }}
+          FILES: ${{ inputs.files }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            git cat-file -e "$BEFORE^{commit}" 2>/dev/null || BEFORE=$(git hash-object -t tree /dev/null)   # the first push
+            FILES=$(git diff --name-only --diff-filter=AMR "$BEFORE" HEAD -- books reviews)
+          fi
+          for FILE in $(tr ' ' '\n' <<<"$FILES" | grep -E '^books/[^/]+\.json$' | sort); do
+            echo "== $FILE"
+            app/scripts/import.sh "$URL" "$FILE"
+          done
+          for DIR in $(tr ' ' '\n' <<<"$FILES" | grep -E '^reviews/[^/]+/' | cut -d/ -f1,2 | sort -u); do
+            echo "== $DIR"
+            app/scripts/import-reviews.sh "$URL" "$DIR"
+          done

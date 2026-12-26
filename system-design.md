@@ -104,10 +104,17 @@ nobody reaches it around the Lambda without an AWS login of this account.
 creates everything above, including `FunctionRole`. The bucket holds only the jar and is closed to the public. The
 running Lambda does not read it.
 
-After a merge into `main`, GitHub Actions replaces the jar with the role `ai-litres-github-deploy`
-([infra/github-deploy.yaml](infra/github-deploy.yaml)). AWS gives that role only to `main` of this repository, for an hour
-at most and without a stored key. It can neither open the tables itself nor change the owner's key, a role, a table or
-CloudFront. But the code it deploys runs with `FunctionRole`, so whoever can merge into `main` decides what that code does.
+After a merge into `main`, GitHub Actions updates the stack. [infra/github-deploy.yaml](infra/github-deploy.yaml) has the
+three parts of that, and only you can change them:
+
+- **`ai-litres-github-deploy`**: AWS gives it only to `main` of this repository, for an hour at most and without a stored key.
+  It uploads the jar and asks CloudFormation to update the stack `ai-litres`. It can change nothing directly.
+- **`ai-litres-cloudformation`**: only CloudFormation wears it. It changes the parts of the stack, but it cannot read or delete
+  a table, delete a bucket, or touch the domain.
+- **`ai-litres-lambda-limit`**: the most that `FunctionRole` may ever allow, whatever the template says. The book files are
+  outside of it.
+
+Whoever can merge into `main` still decides what the code of the Lambda does with the books.
 
 ### 5. You, the owner, and other visitors
 

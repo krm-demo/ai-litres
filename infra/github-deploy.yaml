@@ -1,14 +1,36 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
-  ai-litres-github: lets GitHub Actions on main of krm-demo/ai-litres put a new jar into the running stack ai-litres,
-  without stored AWS keys. Created once by the owner; the workflow cannot change it.
+  ai-litres-github: lets GitHub Actions deploy the stack ai-litres and load the pictures, without stored AWS keys.
+  Created and changed only by the owner; no workflow can change it.
+
+# Who does what:
+#   GitHub, main of krm-demo/ai-litres  -> Role: uploads the jar, asks CloudFormation to update the stack ai-litres
+#   CloudFormation                      -> StackRole: changes the parts of that stack, never deletes a table or a bucket
+#   the Lambda                          -> its own FunctionRole in infra/library-api.yaml, never more than LambdaLimit
+#   GitHub, main of the private repository with the data -> PicturesRole: adds pictures
+
+Parameters:
+  DistributionId:
+    Type: String
+    Description: The CloudFront distribution of the stack ai-litres
+  DataRepo:
+    Type: String
+    Default: ''
+    Description: The private repository with the data as owner/name; empty means no PicturesRole
+  DataRepoWithIds:
+    Type: String
+    Default: ''
+    Description: The same as owner@id/name@id, the second spelling of GitHub
+
+Conditions:
+  HasData: !Not [!Equals [!Ref DataRepo, '']]
 
 Resources:
   Role:
     Type: AWS::IAM::Role
     Properties:
       RoleName: ai-litres-github-deploy
-      Description: GitHub Actions of krm-demo/ai-litres (main only) replace the code of the Lambda, nothing else
+      Description: GitHub Actions of krm-demo/ai-litres (main only) update the stack ai-litres through CloudFormation
       MaxSessionDuration: 3600
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
@@ -26,33 +48,67 @@ Resources:
                   - repo:krm-demo/ai-litres:ref:refs/heads/main
                   - repo:krm-demo@149853618/ai-litres@1506426221:ref:refs/heads/main
       Policies:
-        - PolicyName: replace-the-code
+        - PolicyName: update-the-stack
           PolicyDocument:
             Version: '2012-10-17'
             Statement:
               - Sid: Jar
                 Effect: Allow
-                Action: [s3:PutObject, s3:GetObject]
+                Action: s3:PutObject
                 Resource: !Sub arn:aws:s3:::ai-litres-artifacts-${AWS::AccountId}/lambda/*
-              # CloudFormation works with the rights of this role, so an update can change only what is listed below.
               - Sid: Stack
                 Effect: Allow
                 Action:
-                  - cloudformation:DescribeStacks
+                  - cloudformation:CreateChangeSet
+                  - cloudformation:DescribeChangeSet
                   - cloudformation:DescribeStackEvents
+                  - cloudformation:DescribeStacks
+                  - cloudformation:ExecuteChangeSet
                   - cloudformation:GetTemplate
-                  - cloudformation:UpdateStack
                 Resource: !Sub arn:aws:cloudformation:us-east-1:${AWS::AccountId}:stack/ai-litres/*
-              - Sid: Code
+              - Sid: OnlyThroughCloudFormation
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !GetAtt StackRole.Arn
+                Condition: { StringEquals: { iam:PassedToService: cloudformation.amazonaws.com } }
+
+  # Only CloudFormation can wear it. What is not here (domain, certificate, plan, new kinds of parts) stays by hand.
+  StackRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: ai-litres-cloudformation
+      Description: CloudFormation changes the parts of the stack ai-litres
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: cloudformation.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition: { StringEquals: { aws:SourceAccount: !Ref AWS::AccountId } }
+      Policies:
+        - PolicyName: parts-of-the-stack
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: Jar
+                Effect: Allow
+                Action: [s3:GetObject, s3:GetObjectVersion]
+                Resource: !Sub arn:aws:s3:::ai-litres-artifacts-${AWS::AccountId}/lambda/*
+              - Sid: Lambda
                 Effect: Allow
                 Action:
-                  - lambda:GetAlias
-                  - lambda:GetFunction
-                  - lambda:GetFunctionConfiguration
-                  - lambda:ListVersionsByFunction
+                  - lambda:AddPermission
+                  - lambda:Get*
+                  - lambda:List*
                   - lambda:PublishVersion
+                  - lambda:PutFunctionConcurrency
+                  - lambda:DeleteFunctionConcurrency
+                  - lambda:RemovePermission
+                  - lambda:TagResource
                   - lambda:UpdateAlias
                   - lambda:UpdateFunctionCode
+                  - lambda:UpdateFunctionConfiguration
+                  - lambda:UpdateFunctionUrlConfig
                 Resource:
                   - !Sub arn:aws:lambda:us-east-1:${AWS::AccountId}:function:ai-litres-api
                   - !Sub arn:aws:lambda:us-east-1:${AWS::AccountId}:function:ai-litres-api:*
@@ -61,7 +117,163 @@ Resources:
                 Effect: Allow
                 Action: lambda:DeleteFunction
                 Resource: !Sub arn:aws:lambda:us-east-1:${AWS::AccountId}:function:ai-litres-api:*
+              - Sid: LambdaWearsItsRole
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/ai-litres-FunctionRole-*
+                Condition: { StringEquals: { iam:PassedToService: lambda.amazonaws.com } }
+              - Sid: ReadTheRole
+                Effect: Allow
+                Action: [iam:GetRole, iam:GetRolePolicy, iam:ListAttachedRolePolicies, iam:ListRolePolicies]
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/ai-litres-FunctionRole-*
+              # The rights of the Lambda may change, but only while LambdaLimit holds.
+              - Sid: ChangeTheRoleWithinTheLimit
+                Effect: Allow
+                Action: [iam:DeleteRolePolicy, iam:PutRolePermissionsBoundary, iam:PutRolePolicy]
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/ai-litres-FunctionRole-*
+                Condition: { StringEquals: { iam:PermissionsBoundary: !Ref LambdaLimit } }
+              # New tables and new settings; no right to read, write or delete.
+              - Sid: Tables
+                Effect: Allow
+                Action:
+                  - dynamodb:CreateTable
+                  - dynamodb:Describe*
+                  - dynamodb:GetResourcePolicy
+                  - dynamodb:ListTagsOfResource
+                  - dynamodb:TagResource
+                  - dynamodb:UpdateContinuousBackups
+                  - dynamodb:UpdateTable
+                  - dynamodb:UpdateTimeToLive
+                Resource: !Sub arn:aws:dynamodb:us-east-1:${AWS::AccountId}:table/ai-litres-*
+              - Sid: PicturesBucket
+                Effect: Allow
+                Action:
+                  - s3:CreateBucket
+                  - s3:DeleteBucketPolicy
+                  - s3:GetAccelerateConfiguration
+                  - s3:GetAnalyticsConfiguration
+                  - s3:GetBucket*
+                  - s3:GetEncryptionConfiguration
+                  - s3:GetIntelligentTieringConfiguration
+                  - s3:GetInventoryConfiguration
+                  - s3:GetLifecycleConfiguration
+                  - s3:GetMetricsConfiguration
+                  - s3:GetReplicationConfiguration
+                  - s3:ListBucket
+                  - s3:ListTagsForResource
+                  - s3:PutBucketOwnershipControls
+                  - s3:PutBucketPolicy
+                  - s3:PutBucketPublicAccessBlock
+                  - s3:PutBucketTagging
+                  - s3:PutBucketVersioning
+                  - s3:PutEncryptionConfiguration
+                  - s3:PutLifecycleConfiguration
+                Resource: !Sub arn:aws:s3:::ai-litres-pictures-${AWS::AccountId}
+              - Sid: Logs
+                Effect: Allow
+                Action:
+                  - logs:DescribeIndexPolicies
+                  - logs:GetDataProtectionPolicy
+                  - logs:ListTagsForResource
+                  - logs:PutRetentionPolicy
+                Resource: !Sub arn:aws:logs:us-east-1:${AWS::AccountId}:log-group:/aws/lambda/ai-litres-api*
+              - Sid: Site
+                Effect: Allow
+                Action:
+                  - cloudfront:DescribeFunction
+                  - cloudfront:GetDistribution
+                  - cloudfront:GetDistributionConfig
+                  - cloudfront:GetFunction
+                  - cloudfront:ListTagsForResource
+                  - cloudfront:PublishFunction
+                  - cloudfront:TagResource
+                  - cloudfront:UpdateDistribution
+                  - cloudfront:UpdateFunction
+                Resource:
+                  - !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/${DistributionId}
+                  - !Sub arn:aws:cloudfront::${AWS::AccountId}:function/ai-litres-*
+              - Sid: Firewall
+                Effect: Allow
+                Action: [wafv2:GetWebACL, wafv2:ListTagsForResource, wafv2:TagResource, wafv2:UpdateWebACL]
+                Resource:
+                  - !Sub arn:aws:wafv2:us-east-1:${AWS::AccountId}:global/webacl/ai-litres/*
+                  - arn:aws:wafv2:us-east-1:aws:global/managedruleset/*
+              # AWS has no names for these, so "*": reading, and the keys with which CloudFront opens a source (AWS refuses
+              # to delete one that is in use).
+              - Sid: WithoutNames
+                Effect: Allow
+                Action:
+                  - cloudfront:CreateOriginAccessControl
+                  - cloudfront:DeleteOriginAccessControl
+                  - cloudfront:GetOriginAccessControl
+                  - cloudfront:UpdateOriginAccessControl
+                  - logs:DescribeLogGroups
+                  - logs:DescribeResourcePolicies
+                Resource: '*'
+
+  # The most that the Lambda may ever do, whatever infra/library-api.yaml says. Only the owner changes it.
+  LambdaLimit:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: ai-litres-lambda-limit
+      Description: The most that the Lambda of ai-litres may ever do
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action:
+              - dynamodb:GetItem
+              - dynamodb:PutItem
+              - dynamodb:UpdateItem
+              - dynamodb:DeleteItem
+              - dynamodb:Query
+              - dynamodb:Scan
+            Resource: !Sub arn:aws:dynamodb:us-east-1:${AWS::AccountId}:table/ai-litres-*
+          - Effect: Deny
+            Action: dynamodb:*
+            Resource: !Sub arn:aws:dynamodb:us-east-1:${AWS::AccountId}:table/ai-litres-files   # the owner's book files
+          - Effect: Allow
+            Action: [logs:CreateLogStream, logs:PutLogEvents]
+            Resource: !Sub arn:aws:logs:us-east-1:${AWS::AccountId}:log-group:/aws/lambda/ai-litres-api:*
+          - Effect: Allow
+            Action: cloudwatch:GetMetricStatistics
+            Resource: '*'
+
+  PicturesRole:
+    Type: AWS::IAM::Role
+    Condition: HasData
+    Properties:
+      RoleName: ai-litres-github-pictures
+      Description: GitHub Actions of the private data repository (main only) add pictures
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub:
+                  - !Sub repo:${DataRepo}:ref:refs/heads/main
+                  - !Sub repo:${DataRepoWithIds}:ref:refs/heads/main
+      Policies:
+        - PolicyName: add-pictures
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !Sub arn:aws:s3:::ai-litres-pictures-${AWS::AccountId}
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub arn:aws:s3:::ai-litres-pictures-${AWS::AccountId}/pictures/*
 
 Outputs:
   RoleArn:
     Value: !GetAtt Role.Arn
+  PicturesRoleArn:
+    Condition: HasData
+    Value: !GetAtt PicturesRole.Arn
