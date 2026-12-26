@@ -203,6 +203,27 @@ public final class BookFields {
         };
     }
 
+    /** The parts of a review by a reader; {@code litres.ru} shows them, only the name is replaced by a number. */
+    private static final Map<String, Type> REVIEW = Map.of("reader", Type.NUMBER, "written", Type.NUMBER,
+        "per_day", Type.NUMBER, "stars", Type.STARS, "date", Type.DATE, "likes", Type.NUMBER, "dislikes", Type.NUMBER,
+        "source", Type.TEXT, "text", Type.LONG_TEXT);
+    private static final int MAX_REVIEW = 40_000;
+
+    /** Checks one review of a reader; unknown parts are left out. */
+    static Map<String, Object> review(Object input) {
+        if (!(input instanceof Map<?, ?> m) || !REVIEW.keySet().containsAll(m.keySet()) || m.get("text") == null) {
+            throw new Refusal(400, "a review must be an object with text, out of " + REVIEW.keySet().stream().sorted().toList());
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        m.forEach((k, v) -> {
+            if (v != null) {
+                String part = "reviews." + k;
+                out.put(k.toString(), k.equals("text") ? text(part, v, MAX_REVIEW) : value(part, REVIEW.get(k), v));
+            }
+        });
+        return out;
+    }
+
     /** The parts of the objects in a list like {@code places}. */
     private enum Part { TEXT, TEXTS, YEAR, FLAG, DATE }
 

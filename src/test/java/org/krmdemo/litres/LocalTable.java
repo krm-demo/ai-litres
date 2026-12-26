@@ -8,13 +8,14 @@ import software.amazon.awssdk.services.dynamodb.model.BillingMode;
 import software.amazon.awssdk.services.dynamodb.model.KeyType;
 import software.amazon.awssdk.services.dynamodb.model.ScalarAttributeType;
 
-/** DynamoDB Local in memory with an empty table of books, the same as in {@code infra/library-api.yaml}. */
+/** DynamoDB Local in memory with empty tables of books and reviews, the same as in {@code infra/library-api.yaml}. */
 final class LocalTable implements AutoCloseable {
 
     static final String NAME = "books";
 
     private final AmazonDynamoDBLocal local = DynamoDBEmbedded.create();
     final BookStore store;
+    final ReviewStore reviews;
 
     LocalTable() {
         DynamoDbClient db = local.dynamoDbClient();
@@ -22,6 +23,11 @@ final class LocalTable implements AutoCloseable {
             .attributeDefinitions(a -> a.attributeName("id").attributeType(ScalarAttributeType.S))
             .keySchema(k -> k.attributeName("id").keyType(KeyType.HASH)));
         store = new DynamoBookStore(db, NAME);
+        db.createTable(t -> t.tableName("reviews").billingMode(BillingMode.PAY_PER_REQUEST)
+            .attributeDefinitions(a -> a.attributeName("id").attributeType(ScalarAttributeType.S),
+                a -> a.attributeName("page").attributeType(ScalarAttributeType.N))
+            .keySchema(k -> k.attributeName("id").keyType(KeyType.HASH), k -> k.attributeName("page").keyType(KeyType.RANGE)));
+        reviews = new ReviewStore(db, "reviews");
     }
 
     @Override

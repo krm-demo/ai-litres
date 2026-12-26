@@ -20,6 +20,10 @@ final class Pages {
     /** The visit counter that krm-demo.org and its subdomains share: https://github.com/krm-demo/ai-sites-visits. */
     static final String VISITS = "https://visits.krm-demo.org";
 
+    /** Reviews by one reader in one day, from which on the page puts them last; scripts/reader-reviews.py sorts so. */
+    private static final int HASTY = 5;
+    private static final int LONG_REVIEW = 600;
+
     private static final String SITE_SCRIPT = resource("site.js");
 
     /** The fields of the search form. */
@@ -59,12 +63,21 @@ final class Pages {
         return render(list, caller, vars).replace("/*SCRIPT*/", listScript);
     }
 
-    /** {@code lang} is the language of the reader, {@code en} or {@code ru}: the review in it is shown first. */
-    String book(Caller caller, Map<String, Object> fields, String lang) {
+    /**
+     * {@code lang} is the language of the reader, {@code en} or {@code ru}: the review in it is shown first.
+     * {@code readers} is one page of the reviews of the readers, {@code open} shows it unfolded.
+     */
+    String book(Caller caller, Map<String, Object> fields, Map<String, Object> readers, boolean open, String lang) {
         boolean ru = fields.get("review_ru") != null;
         boolean en = fields.get("review_en") != null;
         Map<String, Object> vars = new LinkedHashMap<>();
         vars.put("b", fields);
+        vars.put("readers", readers);
+        vars.put("open", open);
+        long page = ((Number) readers.get("page")).longValue();
+        vars.put("previous", page == 1 ? null : "/books/" + fields.get("id") + "?reviews=" + (page - 1) + "#reviews");
+        vars.put("next", page == ((Number) readers.get("pages")).longValue() ? null
+            : "/books/" + fields.get("id") + "?reviews=" + (page + 1) + "#reviews");
         vars.put("review", ru && en ? lang : ru ? "ru" : en ? "en" : null);
         return render(book, caller, vars);
     }
@@ -138,6 +151,14 @@ final class Pages {
         return String.format(Locale.ROOT, "%.1f", ((Number) rating).doubleValue() * 20);
     }
 
+    /** "1 отзыв", "3 отзыва", "12 отзывов". */
+    private static String reviews(Object number) {
+        long n = ((Number) number).longValue();
+        long tens = n % 100;
+        String word = n % 10 == 1 && tens != 11 ? "отзыв" : n % 10 >= 2 && n % 10 <= 4 && (tens < 12 || tens > 14) ? "отзыва" : "отзывов";
+        return String.format(Locale.ROOT, "%,d", n).replace(',', '\u00a0') + " " + word;
+    }
+
     private static String count(Object number) {
         return String.format(Locale.ROOT, "%,d", ((Number) number).longValue());
     }
@@ -173,6 +194,27 @@ final class Pages {
 
         public String percent(Object rating) {
             return Pages.percent(rating);
+        }
+
+        public String reviews(Object number) {
+            return Pages.reviews(number);
+        }
+
+        /** Whether a reader wrote so many reviews in one day that they hardly read all those books. */
+        public boolean hasty(Map<String, Object> review) {
+            return review.get("per_day") instanceof Number n && n.intValue() >= HASTY;
+        }
+
+        /** The beginning of a long review, or {@code null} for one that is short enough to show at once. */
+        public String beginning(String text) {
+            return text.length() <= LONG_REVIEW ? null : text.substring(0, text.lastIndexOf(' ', LONG_REVIEW) > 0
+                ? text.lastIndexOf(' ', LONG_REVIEW) : LONG_REVIEW) + "…";
+        }
+
+        /** The share of the longest bar. */
+        public String bar(Map<String, Object> stars, Object number) {
+            double most = stars.values().stream().mapToDouble(n -> ((Number) n).doubleValue()).max().orElse(1);
+            return String.format(Locale.ROOT, "%.1f", ((Number) number).doubleValue() * 100 / Math.max(1, most));
         }
 
         public String count(Object number) {

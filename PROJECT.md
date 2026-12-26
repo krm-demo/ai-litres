@@ -40,7 +40,7 @@ REST and MCP are thin layers that call the same functions, so they cannot give d
 
 ## Data model
 
-One DynamoDB table, one item per book, keyed by the litres id. The fields are in [README.md](README.md#a-book).
+One DynamoDB table with one item per book, keyed by the litres id, and one with the reviews of other readers. The fields are in [README.md](README.md#a-book).
 
 An unknown date stays empty and is reported as "unknown". It is never guessed.
 

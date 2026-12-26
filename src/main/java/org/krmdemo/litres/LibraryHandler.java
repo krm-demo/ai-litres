@@ -26,7 +26,7 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
  * {@code org.krmdemo.litres.LibraryHandler::handleRequest}.
  *
  * <p>Everything heavy is created once, in the static initializer: with SnapStart that work is part of the snapshot,
- * so a cold start does not repeat it. Environment: {@code TABLE}, {@code OWNER_KEY_SHA256}, {@code AWS_REGION}.
+ * so a cold start does not repeat it. Environment: {@code TABLE}, {@code REVIEWS_TABLE}, {@code OWNER_KEY_SHA256}, {@code AWS_REGION}.
  */
 public final class LibraryHandler implements RequestHandler<Map<String, Object>, Map<String, Object>> {
 
@@ -35,14 +35,11 @@ public final class LibraryHandler implements RequestHandler<Map<String, Object>,
 
     private static final Region REGION = Region.of(System.getenv().getOrDefault("AWS_REGION", "us-east-1"));
 
+    private static final DynamoDbClient DB = DynamoDbClient.builder()
+        .httpClient(UrlConnectionHttpClient.create()).region(REGION).build();
     private static final Library LIBRARY = new Library(
-        new DynamoBookStore(
-            DynamoDbClient.builder()
-                .httpClient(UrlConnectionHttpClient.create())
-                .region(REGION)
-                .build(),
-            System.getenv().getOrDefault("TABLE", "ai-litres-books")),
-        Instant::now);
+        new DynamoBookStore(DB, System.getenv().getOrDefault("TABLE", "ai-litres-books")),
+        new ReviewStore(DB, System.getenv().getOrDefault("REVIEWS_TABLE", "ai-litres-reviews")), Instant::now);
     private static final LibraryApi API = new LibraryApi(LIBRARY, new OwnerKey(System.getenv("OWNER_KEY_SHA256")),
         new CloudWatchCalls(
             CloudWatchClient.builder().httpClient(UrlConnectionHttpClient.create()).region(REGION).build(),

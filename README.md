@@ -4,7 +4,7 @@
 
 Ask about a personal book library: is this book in it, when was it bought, has it been read?
 
-One AWS Lambda (Java 21) over one DynamoDB table answers in two ways:
+One AWS Lambda (Java 21) over two DynamoDB tables answers in two ways:
 
 - **REST API** with JSON, for websites, apps and scripts: read, add, change and delete books
 - **HTML pages** for people, made with [th-tool](https://github.com/krm-demo/core-utils)
@@ -36,6 +36,8 @@ without a review, and the marks of sent books (`Library.OWNER_ONLY`). The owner 
 | `PATCH /api/v1/books/{id}` | Changes only the given fields; `null` clears one |
 | `DELETE /api/v1/books/{id}` | Deletes a book |
 | `POST /api/v1/books/import` | Adds or refreshes up to 500 books from a JSON array; answers `{saved, rejected}` |
+| `GET /api/v1/books/{id}/reviews?page=` | What readers at litres wrote about a book, 50 on a page, with the totals by stars |
+| `POST /api/v1/reviews/import` | Replaces the reviews of up to 500 books |
 | `GET /api/v1/usage` | Calls of the Lambda by day, as AWS counts them |
 | `GET /api/v1/suggestions` | All titles and names, for completion in the browser; with an `ETag` |
 | `GET /api/v1/stats?year=` | Totals by author and genre; for the owner also by status and purchase year |
@@ -92,6 +94,12 @@ nothing is written per request.
 
 An unknown value is `null`, never guessed.
 
+### Reviews of other readers
+
+A book page has the reviews that readers left at litres: the totals by stars, and a folded list in small print. The name
+of a reader is replaced by a random number. Beside it stands how many books of this library the reader wrote about; who
+wrote about five or more books in one day comes last. Nobody can tell from this who really read a book.
+
 ## Code
 
 Package `org.krmdemo.litres`:
@@ -101,6 +109,7 @@ Package `org.krmdemo.litres`:
 | `Library` | Every rule: who sees what, search, totals, changes. REST and pages only call it |
 | `ContextIndex`, `Stem` | The search by context: an inverted index of all words and years; the stems of Russian words |
 | `BookFields`, `TextMatch` | The fields and their checks; the comparison of words |
+| `ReviewStore` | The reviews of the readers in a table of their own, one item per page of a book |
 | `BookStore`, `DynamoBookStore` | The table: one item per book. A change writes only its own fields, so two edits do not undo each other |
 | `LibraryApi`, `Pages`, `OwnerKey` | HTTP and JSON; th-tool templates in `src/main/resources/pages`; the owner's key |
 | `LambdaCalls`, `CloudWatchCalls` | How often the Lambda was called; asked from CloudWatch at most every 10 minutes |
@@ -119,8 +128,8 @@ scripts/local.sh         # the whole service on http://localhost:8080, the key i
 
 ## Deploy (AWS account owner)
 
-[infra/library-api.yaml](infra/library-api.yaml) (us-east-1) has everything: the table, the Lambda with SnapStart and
-its function URL. The table survives the deletion of the stack.
+[infra/library-api.yaml](infra/library-api.yaml) (us-east-1) has everything: the two tables, the Lambda with SnapStart and
+its function URL. The tables survive the deletion of the stack.
 Who may do what to whom, component by component: [system-design.md](system-design.md).
 
 ```bash
@@ -134,6 +143,10 @@ scripts/import.sh <url> details.json
 # the owner's own reviews at litres: they are only in the table, not in this repository
 scripts/my-reviews.sh my-reviews.json > mine.json
 scripts/import.sh <url> mine.json
+
+# the reviews of other readers; readers.json ties the random numbers to litres, so keep it private and keep it
+scripts/reader-reviews.py reviews.jsonl.gz readers.json <new directory>
+scripts/import-reviews.sh <url> <that directory>
 ```
 
 The first run makes the owner's key in `~/.config/ai-litres/key`; AWS gets only its SHA-256. `MAX_CONCURRENCY=5

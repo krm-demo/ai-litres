@@ -48,7 +48,7 @@ def components(name, title):
     s.box(20, 90, 150, 70, "person", ["Visitor or you", "browser, curl"])
     s.box(270, 90, 170, 70, "aws", ["CloudFront", "books.krm-demo.org"])
     s.box(560, 90, 170, 70, "aws", ["Lambda", "ai-litres-api:live"])
-    s.box(830, 90, 150, 70, "aws", ["DynamoDB table", "ai-litres-books"])
+    s.box(830, 90, 150, 70, "aws", ["DynamoDB tables", "ai-litres-books", "ai-litres-reviews"])
     for x1, x2, label in [(170, 268, "HTTPS"), (440, 558, "signed by AWS"), (730, 828, "5 actions")]:
         s.arrow(x1, 125, x2, 125)
         s.text((x1 + x2) / 2, 115, label, 12, SOFT)
