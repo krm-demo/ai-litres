@@ -14,7 +14,7 @@ It runs at https://books.krm-demo.org.
 An **MCP server** for AI assistants such as Claude, ChatGPT and Gemini is the next step: see [PROJECT.md](PROJECT.md)
 for the architecture, privacy rules and stages.
 
-The service stores only facts about books (title, author, dates, reading status). It never stores or shares book files, and it never needs Litres credentials.
+The service stores only facts about books (title, author, dates, reading status). It never shares book files ([the owner's own](#the-book-files) are kept apart from it), and it never needs Litres credentials.
 
 This is a personal project, not affiliated with Litres.
 
