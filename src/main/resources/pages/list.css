@@ -24,3 +24,8 @@
 .books h2 a{text-decoration:none}
 .books h2 a:hover{text-decoration:underline}
 .books p{margin:.15rem 0 0}
+/* a book that the owner rated or reviewed */
+.books .my{margin:.3rem 0}
+.my a{display:inline-flex;gap:.5rem;align-items:center;padding:.1rem .6rem;border-left:3px solid var(--link);background:var(--mark);color:var(--ink);font-size:.9rem;font-weight:600;text-decoration:none}
+.my a:hover{color:var(--link)}
+.my .stars{font-size:1.05rem}

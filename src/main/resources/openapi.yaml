@@ -353,6 +353,8 @@ components:
                 rating_avg: 4.8
                 rating_count: 5210
                 my_rating: 5
+                my_review: Перечитываю каждые несколько лет
+                my_reviewed_at: "2020-06-15T09:30:00"
                 sent:
                   - {to: grandma, date: "2026-12-20", by: email}
                 gist: Дьявол навещает Москву 1930-х
@@ -401,6 +403,8 @@ components:
             rating_avg: 4.8
             rating_count: 5210
             my_rating: 5
+            my_review: Перечитываю каждые несколько лет
+            my_reviewed_at: "2020-06-15T09:30:00"
             sent:
               - {to: grandma, date: "2026-12-20", by: email}
             gist: Дьявол навещает Москву 1930-х
@@ -452,7 +456,7 @@ components:
       enum: [unread, reading, finished, abandoned]
     Book:
       type: object
-      description: "Shown only to the owner: `purchased_at`, `status`, `is_finished`, `read_percent`, `finished_on`, `last_read_at`, `my_rating`, `sent`, `download_links`, `description` and `is_public`."
+      description: "Shown only to the owner: `purchased_at`, `status`, `is_finished`, `read_percent`, `finished_on`, `last_read_at`, `my_rating`, `my_review`, `my_reviewed_at`, `sent`, `download_links`, `description` and `is_public`."
       properties:
         id: {type: string, description: "The litres id, or another id for a book from elsewhere"}
         litres_id: {type: [integer, "null"], minimum: 0}
@@ -487,6 +491,8 @@ components:
         rating_avg: {type: [number, integer, "null"], minimum: 0, maximum: 5, description: The average rating of the readers at litres}
         rating_count: {type: [integer, "null"], minimum: 0}
         my_rating: {type: [integer, "null"], minimum: 1, maximum: 5, description: The rating of the owner}
+        my_review: {type: [string, "null"], maxLength: 6000, description: "The owner's own review, as written at litres"}
+        my_reviewed_at: {type: [string, "null"], description: "Date and time when the owner wrote it, as litres gives them, without a time zone", examples: ["2026-06-02T11:09:22"]}
         sent:
           type: [array, "null"]
           maxItems: 100

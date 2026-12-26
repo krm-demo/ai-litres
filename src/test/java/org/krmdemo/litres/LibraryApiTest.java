@@ -337,6 +337,35 @@ class LibraryApiTest {
     }
 
     @Test
+    void theOwnersReviewComesFirstAndOnlyTheOwnerSeesIt() {
+        describeBooks();
+        owner("PATCH", BOOKS + "/102", "{\"my_rating\": 2}");
+        assertFalse(owner("GET", "/books/101", null).body().contains("Мой отзыв"));
+        String mine = """
+            [{"litres_id": 101, "title": "Мастер и Маргарита", "my_rating": 4,
+              "my_review": "Кот <i>лучше</i> всех,\\nтрамвай страшнее", "my_reviewed_at": "2020-06-15T09:30:00"}]""";
+        assertEquals(1, json(owner("POST", BOOKS + "/import", mine)).get("saved").asInt());
+        owner("POST", BOOKS + "/import", "[" + MASTER + "]");
+        assertEquals("2020-06-15T09:30:00", json(owner("GET", BOOKS + "/101", null)).get("my_reviewed_at").asText());
+
+        String page = owner("GET", "/books/101", null).body();
+        assertTrue(page.contains("Кот &lt;i&gt;лучше&lt;/i&gt; всех,\nтрамвай страшнее"), page);
+        assertTrue(page.contains("Моя оценка: 4 из 5") && page.contains("Написан на litres 2020-06-15"), page);
+        assertTrue(page.indexOf("Мой отзыв") < page.indexOf("<h2>Рецензия</h2>"), page);
+        assertFalse(page.contains("your own rating"), "the stars are beside the review");
+        String list = owner("GET", "/", null).body();
+        assertTrue(list.contains("My review") && list.contains("My rating") && list.contains("4 of 5"), list);
+
+        for (String url : List.of("/", "/books/101", BOOKS, BOOKS + "/101", "/api/v1/suggestions")) {
+            String body = anonymous(url).body();
+            for (String secret : List.of("трамвай", "Мой отзыв", "My review", "My rating", "my_review")) {
+                assertFalse(body.contains(secret), url + " " + secret);
+            }
+        }
+        assertEquals("none", json(anonymous(BOOKS + "?q=трамвай")).get("match").asText());
+    }
+
+    @Test
     void importReportsWrongBooksAndSavesTheOthers() {
         JsonNode r = json(owner("POST", BOOKS + "/import",
             "[{\"litres_id\": 7, \"title\": \"Good\"}, {\"litres_id\": 8}, {\"title\": \"No id\"}, 5, {\"litres_id\": 7, \"title\": \"Twice\"}]"));

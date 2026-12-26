@@ -17,7 +17,7 @@
 <h1 th:text="${b.title}"></h1>
 <p class="soft" th:if="${b.title_alt != null}" th:text="${b.title_alt}"></p>
 <p class="rating" th:if="${b.rating_avg != null}"><span class="stars" aria-hidden="true">★★★★★<span th:style="${'width:' + fmt.percent(b.rating_avg) + '%'}">★★★★★</span></span> <b th:text="${fmt.rating(b)}"></b> <span class="soft" th:text="${'of 5' + (b.rating_count == null ? '' : ', from ' + fmt.count(b.rating_count) + (b.rating_count == 1 ? ' reader' : ' readers') + ' on litres')}"></span></p>
-<p class="rating" th:if="${b.my_rating != null}"><span class="stars" aria-hidden="true">★★★★★<span th:style="${'width:' + fmt.percent(b.my_rating) + '%'}">★★★★★</span></span> <b th:text="${b.my_rating}"></b> <span class="soft">of 5, your own rating</span></p>
+<p class="rating" th:if="${b.my_rating != null and b.my_review == null}"><span class="stars" aria-hidden="true">★★★★★<span th:style="${'width:' + fmt.percent(b.my_rating) + '%'}">★★★★★</span></span> <b th:text="${b.my_rating}"></b> <span class="soft">of 5, your own rating</span></p>
 <p th:if="${b.gist != null}" th:text="${b.gist}"></p>
 <ul class="tags" th:if="${b.periods != null or b.places != null}">
   <li th:each="p : ${b.periods}"><a class="when" title="Years described" th:href="${'/?epoch_from=' + p.from + '&amp;epoch_to=' + p.to}" th:text="${fmt.years(p)}"></a></li>
@@ -26,6 +26,11 @@
 </div>
 <a class="open" th:if="${b.url != null}" th:href="${b.url}" target="_blank" rel="noopener noreferrer">Open on litres ↗</a>
 </div>
+<section class="mine" lang="ru" th:if="${b.my_review != null}">
+  <h2>Мой отзыв <span class="stars" th:if="${b.my_rating != null}" role="img" th:aria-label="${'Моя оценка: ' + b.my_rating + ' из 5'}">★★★★★<span th:style="${'width:' + fmt.percent(b.my_rating) + '%'}">★★★★★</span></span></h2>
+  <p th:text="${b.my_review}"></p>
+  <p class="soft" th:if="${b.my_reviewed_at != null}" th:text="${'Написан на litres ' + b.my_reviewed_at.substring(0, 10)}"></p>
+</section>
 <section class="review" th:if="${review != null}">
   <div lang="ru" th:if="${b.review_ru != null}" th:hidden="${review != 'ru'}">
     <h2>Рецензия</h2>

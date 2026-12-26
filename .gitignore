@@ -8,6 +8,8 @@
 
 /data/
 litres-*.json
+my-reviews.json
+mine.json
 
 # Java
 target/

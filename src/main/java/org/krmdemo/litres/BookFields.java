@@ -70,6 +70,8 @@ public final class BookFields {
         t.put("rating_avg", Type.RATING);
         t.put("rating_count", Type.NUMBER);
         t.put("my_rating", Type.STARS);
+        t.put("my_review", Type.LONG_TEXT);
+        t.put("my_reviewed_at", Type.DATE_TIME);
         t.put("sent", Type.SENT);
         t.put("gist", Type.TEXT);
         t.put("setting", Type.TEXT);

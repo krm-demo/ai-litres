@@ -79,7 +79,8 @@ public final class Library {
     private static final int IMPORT_THREADS = 16;
     /** Fields only the owner sees, even on a public book. */
     static final Set<String> OWNER_ONLY = Set.of("download_links", "is_public", "description", "purchased_at", "status",
-        "is_finished", "read_percent", "finished_on", "last_read_at", "my_rating", "sent");
+        "is_finished", "read_percent", "finished_on", "last_read_at", "my_rating", "my_review",
+        "my_reviewed_at", "sent");
     /** Long fields that a list leaves out; one book has them. */
     static final Set<String> DETAILS = Set.of("description", "people", "keywords", "review_ru", "review_en");
     /** A rating counts as if this many readers more had given the average one: 5.0 by two readers is not the best. */
