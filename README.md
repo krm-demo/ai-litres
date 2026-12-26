@@ -29,7 +29,7 @@ without a review, and the marks of sent books (`Library.OWNER_ONLY`). The owner 
 
 | Request | Answer |
 |---|---|
-| `GET /api/v1/books` | Books, newest purchase first. `q` searches the context (below). Filters: `title`, `author`, `genre`, `series`, `place`, `year` (bought in) and `status` (both only for the owner), `format`, `language`, and years from and to: `epoch_from`/`epoch_to` (described in the book), `written_from`/`_to`, `published_from`/`_to`. Order: `sort` = `rating`, `bought`, `written`, `published`, `title`. Pages: `limit` (1-200, default 50), `offset` |
+| `GET /api/v1/books` | Books. `q` searches the context (below). Filters: `title`, `author`, `genre`, `series`, `place`, `year` (bought in) and `status` (both only for the owner), `format`, `language`, and years from and to: `epoch_from`/`epoch_to` (described in the book), `written_from`/`_to`, `published_from`/`_to`. Order: `sort` = `bought`, `rating`, `written`, `published`, `title`; without it the best matches of a search come first, otherwise the newest purchases, for visitors too (they never see the dates). Pages: `limit` (1-200, default 50), `offset` |
 | `GET /api/v1/books/search?title=&author=` | "Do I have this book?" One of the two is enough |
 | `GET /api/v1/books/{id}` | One book; the id is the litres id |
 | `POST /api/v1/books` | Adds a book (`title` is required); 409 if the id is taken |

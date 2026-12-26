@@ -237,13 +237,10 @@ public final class LibraryApi {
         throw new Refusal(404, "no such page: " + path);
     }
 
-    /** The start page is a short list of the best books until something is asked for. */
+    /** The start page is a short list of the newest purchases until something is asked for. */
     private static Map<String, String> startPage(Map<String, String> query) {
         Map<String, String> q = new LinkedHashMap<>(query);
         q.putIfAbsent("limit", "10");
-        if (!q.containsKey("q") && !q.containsKey("title")) {
-            q.putIfAbsent("sort", "rating");
-        }
         return q;
     }
 
