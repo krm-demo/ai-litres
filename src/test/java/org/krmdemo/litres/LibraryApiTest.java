@@ -337,7 +337,7 @@ class LibraryApiTest {
     }
 
     @Test
-    void theOwnersReviewComesFirstAndItsStarsAreForEverybody() {
+    void theOwnersReviewFollowsTheOneOfTheModelAndItsStarsAreForEverybody() {
         describeBooks();
         owner("PATCH", BOOKS + "/102", "{\"my_rating\": 2}");
         assertFalse(owner("GET", "/books/101", null).body().contains("Мой отзыв"));
@@ -351,7 +351,7 @@ class LibraryApiTest {
         String page = owner("GET", "/books/101", null).body();
         assertTrue(page.contains("Кот &lt;i&gt;лучше&lt;/i&gt; всех,\nтрамвай страшнее"), page);
         assertTrue(page.contains("Моя оценка: 4 из 5") && page.contains("Написан на litres 2020-06-15"), page);
-        assertTrue(page.indexOf("Мой отзыв") < page.indexOf("<h2>Рецензия</h2>"), page);
+        assertTrue(page.indexOf("Мой отзыв") > page.indexOf("<h2>Рецензия</h2>"), page);
         assertFalse(page.contains("your own rating"), "the stars are beside the review");
         String list = owner("GET", "/", null).body();
         assertTrue(list.contains("My review") && list.contains("My rating") && list.contains("4 of 5"), list);

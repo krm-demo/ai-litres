@@ -31,7 +31,7 @@ What the library service must do, seen from the outside. How it is built is in [
 | 1.7 | Show the litres rating on the 5-point scale, with the number of votes | live |
 | 1.8 | Show the owner their own stars next to it (proposed) | live |
 | 1.9 | Show the LiveLib rating too (proposed) | next |
-| 1.10 | Show the owner's own litres review on the page of the book, before the one written by the AI, and mark the rated and reviewed books in the list with the owner's stars | next |
+| 1.10 | Show the owner's own litres review on the page of the book, right below the one written by the AI, and mark the rated and reviewed books in the list with the owner's stars | next |
 
 Books bought after the last export from litres are missing until the next export is loaded.
 

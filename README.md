@@ -82,7 +82,7 @@ nothing is written per request.
 | `format`, `source`, `language`, `isbn`, `rightholder`, `length_raw`, `art_type` | `format` is `ebook`, `audiobook` or `paper` |
 | `url`, `download_links` | The litres page, and a list of `{format, url}` that work only with the owner's own litres sign-in. Links with a session token are refused; `download_links` are shown only to the owner |
 | `rating_avg`, `rating_count`, `my_rating` | The readers' rating at litres, and the owner's one |
-| `my_review`, `my_reviewed_at` | The owner's own review, first on the page of the book, and when it was written. Everybody sees them, with `my_rating`; an import without them keeps them |
+| `my_review`, `my_reviewed_at` | The owner's own review, below the one of the AI model on the page of the book, and when it was written. Everybody sees them, with `my_rating`; an import without them keeps them |
 | `sent` | To whom the owner has sent the book: a list of `{to, date, by}`, a short name, a date and optionally the way, such as `email`. Shown only to the owner; an import without it keeps it |
 | `gist`, `review_ru`, `review_en` | One sentence and a review, written by an AI model |
 | `places`, `periods`, `people`, `keywords`, `setting` | What the book describes: where, when, who, and which events. Years BCE are negative |

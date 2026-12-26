@@ -26,11 +26,6 @@
 </div>
 <a class="open" th:if="${b.url != null}" th:href="${b.url}" target="_blank" rel="noopener noreferrer">Open on litres ↗</a>
 </div>
-<section class="mine" lang="ru" th:if="${b.my_review != null}">
-  <h2>Мой отзыв <span class="stars" th:if="${b.my_rating != null}" role="img" th:aria-label="${'Моя оценка: ' + b.my_rating + ' из 5'}">★★★★★<span th:style="${'width:' + fmt.percent(b.my_rating) + '%'}">★★★★★</span></span></h2>
-  <p th:text="${b.my_review}"></p>
-  <p class="soft" th:if="${b.my_reviewed_at != null}" th:text="${'Написан на litres ' + b.my_reviewed_at.substring(0, 10)}"></p>
-</section>
 <section class="review" th:if="${review != null}">
   <div lang="ru" th:if="${b.review_ru != null}" th:hidden="${review != 'ru'}">
     <h2>Рецензия</h2>
@@ -42,6 +37,11 @@
     <p th:text="${b.review_en}"></p>
     <p class="soft"><span th:text="${'Written by an AI model' + (b.indexed_by == null ? '' : ' (' + b.indexed_by + ')') + (b.indexed_on == null ? '' : ' on ' + b.indexed_on)}"></span><span th:text="${b.index_basis == 'full_text' ? ', which read the whole book.' : b.index_basis == 'text_names' ? '. It did not read the book through: it worked from the names, places and years found in the text, the publisher\'s description and general knowledge.' : '. It did not read the book: it worked from the publisher\'s description and general knowledge.'}"></span></p>
   </div>
+</section>
+<section class="mine" lang="ru" th:if="${b.my_review != null}">
+  <h2>Мой отзыв <span class="stars" th:if="${b.my_rating != null}" role="img" th:aria-label="${'Моя оценка: ' + b.my_rating + ' из 5'}">★★★★★<span th:style="${'width:' + fmt.percent(b.my_rating) + '%'}">★★★★★</span></span></h2>
+  <p th:text="${b.my_review}"></p>
+  <p class="soft" th:if="${b.my_reviewed_at != null}" th:text="${'Написан на litres ' + b.my_reviewed_at.substring(0, 10)}"></p>
 </section>
 <div class="wide">
 <table class="facts">
