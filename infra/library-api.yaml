@@ -43,6 +43,11 @@ Parameters:
     Default: 1000
     MinValue: 10
     Description: With DomainName, an address that sends more requests than this in 5 minutes is blocked for a while
+  LambdaLimit:
+    Type: String
+    Default: ''
+    Description: >-
+      ARN of a policy with the most that the Lambda may ever do (LambdaLimit in infra/github-deploy.yaml); empty means none
 
 Rules:
   DomainNeedsZone:
@@ -54,6 +59,7 @@ Rules:
 Conditions:
   HasDomain: !Not [!Equals [!Ref DomainName, '']]
   NoDomain: !Equals [!Ref DomainName, '']
+  HasLambdaLimit: !Not [!Equals [!Ref LambdaLimit, '']]
   LimitConcurrency: !Not [!Equals [!Ref MaxConcurrency, 0]]
 
 Resources:
@@ -98,6 +104,7 @@ Resources:
   FunctionRole:
     Type: AWS::IAM::Role
     Properties:
+      PermissionsBoundary: !If [HasLambdaLimit, !Ref LambdaLimit, !Ref AWS::NoValue]
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:

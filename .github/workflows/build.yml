@@ -1,7 +1,7 @@
 name: Build
 
 # Every push and pull request: compile, run the tests, keep the Lambda jar as an artifact.
-# On main the tested jar then goes to books.krm-demo.org (scripts/deploy-code.sh).
+# On main the tested jar and the template then go to books.krm-demo.org (scripts/deploy-main.sh).
 on:
   push:
   pull_request:
@@ -32,13 +32,13 @@ jobs:
           path: target/ai-litres.jar
           retention-days: 14
 
-  # Without stored AWS keys: AWS trusts main of this repository only, and only to replace the code of the Lambda
-  # (infra/github-deploy.yaml). Pull requests and forks never get here.
+  # Without stored AWS keys: AWS trusts main of this repository only, and only to update the stack ai-litres within the
+  # limits of infra/github-deploy.yaml. Pull requests and forks never get here.
   deploy:
     needs: build
     if: github.repository == 'krm-demo/ai-litres' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40   # a change of CloudFront takes some minutes
     permissions:
       contents: read
       id-token: write
@@ -58,4 +58,4 @@ jobs:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE }}   # its address holds the number of the AWS account
           aws-region: us-east-1
           mask-aws-account-id: true
-      - run: scripts/deploy-code.sh target/ai-litres.jar
+      - run: scripts/deploy-main.sh target/ai-litres.jar
