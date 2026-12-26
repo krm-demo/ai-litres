@@ -34,14 +34,14 @@
       <label th:if="${owner}">Year bought <input name="year" inputmode="numeric" th:value="${query.year}"></label>
       <label th:if="${owner}">Reading status <select name="status"><option value="">any</option><option th:each="s : ${ {'unread', 'reading', 'finished', 'abandoned'} }" th:value="${s}" th:text="${s}" th:selected="${s == query.status}"></option></select></label>
       <label>Format <select name="format"><option value="">any</option><option th:each="s : ${ {'ebook', 'audiobook', 'paper'} }" th:value="${s}" th:text="${s}" th:selected="${s == query.format}"></option></select></label>
-      <label>Order <select name="sort"><option value="">automatic</option><option value="rating" th:selected="${query.sort == 'rating'}">readers' rating</option><option th:if="${owner}" value="bought" th:selected="${query.sort == 'bought'}">newest purchase</option><option value="written" th:selected="${query.sort == 'written'}">newest written</option><option value="published" th:selected="${query.sort == 'published'}">newest published</option><option value="title" th:selected="${query.sort == 'title'}">title</option></select></label>
+      <label>Order <select name="sort"><option value="">automatic</option><option value="bought" th:selected="${query.sort == 'bought'}">newest in my library</option><option value="rating" th:selected="${query.sort == 'rating'}">readers' rating</option><option value="written" th:selected="${query.sort == 'written'}">newest written</option><option value="published" th:selected="${query.sort == 'published'}">newest published</option><option value="title" th:selected="${query.sort == 'title'}">title</option></select></label>
     </div>
     <datalist id="authors"></datalist><datalist id="places"></datalist><datalist id="series"></datalist>
   </details>
 </form>
 <section id="results" aria-live="polite">
 <div class="head" th:if="${total > 0}">
-  <h1 th:if="${!asked}">Top books</h1>
+  <h1 th:if="${!asked}" th:text="${heading}"></h1>
   <h1 th:if="${asked}" th:text="${total == 1 ? '1 book' : #numbers.formatInteger(total, 1, 'COMMA') + ' books'}"></h1>
   <span class="soft"><th:block th:if="${!asked}" th:text="${'out of ' + #numbers.formatInteger(total, 1, 'COMMA')}"></th:block><a th:if="${asked}" href="/">Clear</a></span>
 </div>

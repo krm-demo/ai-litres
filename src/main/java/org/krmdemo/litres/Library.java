@@ -75,7 +75,7 @@ public final class Library {
     static final Duration CACHE = Duration.ofSeconds(30);
     /** Everything is read again after this time, in case somebody changed the table past this service. */
     static final Duration FULL_CACHE = Duration.ofMinutes(10);
-    /** Orders of a list; without one the best matches come first when words are searched, else the newest purchases (for visitors the best rated). */
+    /** Orders of a list; without one the best matches come first when words are searched, else the newest purchases. */
     static final Set<String> SORTS = Set.of("rating", "bought", "written", "published", "title");
 
     private static final int IMPORT_THREADS = 16;
@@ -211,7 +211,7 @@ public final class Library {
         oneOf("status", f.status(), BookFields.STATUSES);
         oneOf("format", f.format(), BookFields.FORMATS);
         oneOf("sort", f.sort(), SORTS);
-        if (caller != Caller.OWNER && (f.year() != null || f.status() != null || "bought".equals(f.sort()))) {
+        if (caller != Caller.OWNER && (f.year() != null || f.status() != null)) {
             throw new Refusal(401, "purchases and reading progress are shown only to the owner");
         }
         Snapshot s = snapshot();
@@ -232,7 +232,7 @@ public final class Library {
         } else if (!hits.isEmpty()) {
             exact = false;
         }
-        List<Hit> sorted = hits.stream().sorted(order(caller, f)).toList();
+        List<Hit> sorted = hits.stream().sorted(order(f)).toList();
         List<Hit> page = sorted.stream().skip(offset).limit(limit).toList();
         Map<String, List<String>> found = new LinkedHashMap<>();
         page.stream().filter(h -> !h.found().isEmpty()).forEach(h -> found.put(text(h.row().stored(), "id"), h.found()));
@@ -263,11 +263,10 @@ public final class Library {
         return hits;
     }
 
-    private static Comparator<Hit> order(Caller caller, Filter f) {
+    private static Comparator<Hit> order(Filter f) {
         Comparator<Hit> rating = Comparator.comparingDouble(h -> -h.row().rating());
-        // The order must not tell a visitor what the fields hide.
-        Comparator<Hit> bought = caller != Caller.OWNER ? rating
-            : Comparator.comparing(h -> text(h.row().stored(), "purchased_at"), Comparator.reverseOrder());
+        // Visitors get this order too, but never the dates behind it (OWNER_ONLY); a book without a date comes last.
+        Comparator<Hit> bought = Comparator.comparing(h -> text(h.row().stored(), "purchased_at"), Comparator.reverseOrder());
         Comparator<Hit> order = switch (f.sort() == null ? "" : f.sort()) {
             case "rating" -> rating;
             case "bought" -> bought;
@@ -275,7 +274,7 @@ public final class Library {
             case "published" -> Comparator.comparing(h -> h.row().published(), Comparator.nullsLast(Comparator.reverseOrder()));
             case "title" -> Comparator.comparing(h -> String.join(" ", h.row().titles().getFirst()));
             default -> f.q() == null ? Comparator.comparingInt(Hit::distance)
-                : Comparator.comparingDouble((Hit h) -> -h.relevance()).thenComparingInt(Hit::distance).thenComparing(rating);
+                : Comparator.comparingDouble((Hit h) -> -h.relevance()).thenComparingInt(Hit::distance);
         };
         return order.thenComparing(bought).thenComparing(h -> text(h.row().stored(), "id"));
     }
