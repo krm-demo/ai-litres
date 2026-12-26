@@ -1,0 +1,190 @@
+# Rivers, mountains, seas and lakes: scripts/count-names.py looks for them in the texts, scripts/tag-names.py puts them on the books.
+# id|kind|within|names, the first one is shown (empty: as in index.json)|regular expression of the forms|mode|more words that count
+# mode: empty - every mention counts; B - only after a word like "river", "bank" or a preposition of place; G - only after a word
+# like "river", because the name is also a person, a car or a state
+volga|river|volga-region|Волга;Volga|Волг(?:а|и|е|у|ой|ою)|B|[Вв]олжск\w+|Поволжь\w+
+lena|river|siberia|Лена;Lena River|Лен(?:а|ы|е|у|ой)|G|Лена-рек\w+|[Лл]енски[ехм]\w* прииск\w+|Ленск(?:ий|ого|ом) расстрел\w*
+yenisei|river|siberia|Енисей;Yenisei|Енисе(?:й|я|ю|ем|е)||
+ob|river|siberia|Обь;Ob River|Об(?:ь|и|ью)|B|
+irtysh|river|siberia|Иртыш;Irtysh|Иртыш(?:а|у|ом|е)?||
+tobol|river|siberia|Тобол;Tobol|Тобол(?:а|у|ом|е)?||
+angara|river|siberia|Ангара;Angara|Ангар(?:а|ы|е|у|ой)|B|
+kolyma-river|river|russian-far-east|Колыма (река);Kolyma River|Колым(?:а|ы|е|у|ой)|G|
+selenga|river|siberia|Селенга;Selenga|Селенг(?:а|и|е|у|ой)||
+amur|river|||Амур(?:а|у|ом|е)?|B|[Пп]риамурь\w+
+ussuri|river|russian-far-east,china|Уссури;Ussuri|Уссури||[Уу]ссурийск\w+
+sungari|river|manchuria|Сунгари;Songhua River|Сунгари||
+yalu|river|manchuria,korea|Ялу;Yalu River|Ялу||
+khalkhin-gol-river|river|mongolia|Халхин-Гол;Khalkhin Gol River|Халхин-Гол(?:а|у|ом|е)?||
+neva|river|saint-petersburg|Нева;Neva|Нев(?:а|ы|е|у|ой|ою)||
+fontanka|river|saint-petersburg|Фонтанка;Fontanka|Фонтанк(?:а|и|е|у|ой)||
+moika|river|saint-petersburg|Мойка;Moika|Мойк(?:а|и|е|у|ой)|B|
+volkhov|river|european-russia|Волхов;Volkhov|Волхов(?:а|у|ом|е)?|B|
+moskva-river|river|moscow|Москва-река;Moskva River|Москв(?:а|ы|е|у|ой)-рек(?:а|и|е|у|ой|ою)||
+yauza|river|moscow|Яуза;Yauza|Яуз(?:а|ы|е|у|ой)||
+klyazma|river|european-russia|Клязьма;Klyazma|Клязьм(?:а|ы|е|у|ой)||
+ugra|river|european-russia|Угра;Ugra|Угр(?:а|ы|е|у|ой)|G|на Угре
+oka|river|||Ок(?:а|и|е|у|ой|ою)|B|
+kama|river|||Кам(?:а|ы|е|у|ой|ою)|B|[Пп]рикамь\w+
+vyatka-river|river|european-russia|Вятка;Vyatka River|Вятк(?:а|и|е|у|ой)|G|
+chusovaya|river|urals|Чусовая;Chusovaya|Чусов(?:ая|ой|ую)||
+ural-river|river|urals|Яик;река Урал;Ural River|Яик(?:а|у|ом|е)?||рек\w{1,2} Урал\w*
+don|river|||Дон(?:а|у|ом)?|G|на Дону|[Тт]их\w+ Дон\w*|[Дд]онск\w+ каза\w+|за Дон(?:ом)?\b|через Дон\b
+seversky-donets|river|ukraine|Северский Донец;Seversky Donets|Северск(?:ий|ого|ому|им|ом) Дон(?:ец|ца|цу|цом|це)||
+kuban-river|river|krasnodar-region|Кубань (река);Kuban River|Кубан(?:ь|и|ью)|G|
+terek|river|north-caucasus|Терек;Terek|Терек(?:а|у|ом|е)?||
+kura|river|transcaucasia|Кура;Kura River|Кур(?:а|ы|е|у|ой)|G|
+araks|river|transcaucasia|Аракс;Aras River|Аракс(?:а|у|ом|е)?||
+dnieper|river|||Днепр(?:а|у|ом|е)?||[Пп]ри?однепровь\w+
+dniester|river|eastern-europe|Днестр;Dniester|Днестр(?:а|у|ом|е)?||
+desna|river|eastern-europe|Десна;Desna|Десн(?:а|ы|е|у|ой)||
+pripyat|river|belarus,ukraine|Припять;Pripyat|Припят(?:ь|и|ью)||
+berezina-river|river|belarus|Березина;Berezina River|Березин(?:а|ы|е|у|ой)|B|
+neman|river|lithuania,belarus|Неман;Neman|Неман(?:а|у|ом|е)?|B|
+western-dvina|river|belarus,baltics|Западная Двина;Даугава;Western Dvina;Daugava|(?:Западн(?:ая|ой|ую) Двин(?:а|ы|е|у|ой)|Даугав(?:а|ы|е|у|ой))||
+northern-dvina|river|russian-north|Северная Двина;Northern Dvina|Северн(?:ая|ой|ую) Двин(?:а|ы|е|у|ой)||
+western-bug|river|||Западн(?:ый|ого|ому|ым|ом) Буг(?:а|у|ом|е)?||
+southern-bug|river|||Южн(?:ый|ого|ому|ым|ом) Буг(?:а|у|ом|е)?||
+prut|river|moldova,romania|Прут;Prut|Прут(?:а|у|ом|е)?|B|
+danube|river|||Дуна(?:й|я|ю|ем|е)||[Дд]унайск\w+
+vistula|river|||Висл(?:а|ы|е|у|ой)||
+oder|river|germany,poland|Одер;Oder|Одер(?:а|у|ом|е)?||
+elbe|river|germany,czechia|Эльба;Лаба;Elbe|Эльб(?:а|ы|е|у|ой)|G|на Эльбе|через Эльбу|за Эльб\w+
+spree|river|berlin|Шпрее;Spree|Шпрее||
+rhine|river|||Рейн(?:а|у|ом|е)?|B|[Рр]ейнск\w+
+vltava|river|prague|Влтава;Vltava|Влтав(?:а|ы|е|у|ой)||
+seine|river|paris|Сена;Seine|Сен(?:а|ы|е|у|ой|ою)|G|(?:через|над) Сен(?:у|ой)|на Сене
+loire|river|france|Луара;Loire|Луар(?:а|ы|е|у|ой)||
+rhone|river|france,switzerland|Рона;Rhone|Рон(?:а|ы|е|у|ой)|G|
+garonne|river|france|Гаронна;Garonne|Гаронн(?:а|ы|е|у|ой)||
+marne|river|france|Марна;Marne|Марн(?:а|ы|е|у|ой)||
+somme|river|france|Сомма;Somme River|Сомм(?:а|ы|е|у|ой)|B|
+meuse|river|france,belgium,netherlands|Маас;Мёз;Meuse|Маас(?:а|у|ом|е)?|B|
+thames|river|england|Темза;Thames|Темз(?:а|ы|е|у|ой|ою)||
+severn|river|england|Северн;River Severn|Северн(?:а|у|ом|е)?|G|
+clyde|river|scotland|Клайд;River Clyde|Клайд(?:а|у|ом|е)?|G|
+liffey|river|dublin|Лиффи;Liffey|Лиффи||
+tiber|river|rome|Тибр;Tiber|Тибр(?:а|у|ом|е)?||
+arno|river|florence|Арно;Arno|Арно|B|
+po|river|northern-italy|По (река);Po River|По|G|
+tigris|river|iraq|Тигр;Tigris|Тигр(?:а|у|ом|е)?|G|Тигр\w* и Евфрат\w*
+euphrates|river|iraq|Евфрат;Euphrates|Евфрат(?:а|у|ом|е)?||
+jordan-river|river|holy-land|Иордан;Jordan River|Иордан(?:а|у|ом|е)?|G|
+nile|river|||Нил(?:а|у|ом|е)?|G|на Ниле|по Нилу|через Нил|над Нилом|Нильск\w+|[Вв]ерхн\w+ Нил\w*|Голуб\w+ Нил\w*|Бел\w+ Нил\w*
+congo-river|river|central-africa|Конго (река);Congo River|Конго|G|
+zambezi|river|southern-africa|Замбези;Zambezi|Замбези||
+limpopo|river|southern-africa|Лимпопо;Limpopo|Лимпопо||
+vaal|river|south-africa|Вааль;Vaal|Вааль?(?:я|ю|ем|е)?|B|
+indus|river|south-asia|Инд;Indus|Инд(?:а|у|ом|е)?|G|
+ganges|river|india|Ганг;Ganges|Ганг(?:а|у|ом|е)?|B|
+yangtze|river|china|Янцзы;Yangtze|Янцзы||
+yellow-river|river|china|Хуанхэ;Жёлтая река;Yellow River|Хуанхэ||Ж[её]лт\w+ рек\w{1,2}
+pearl-river|river|guangzhou|Жемчужная река;Чжуцзян;Pearl River|(?:Жемчужн(?:ая|ой|ую) рек(?:а|и|е|у|ой)|Чжуцзян(?:а|у|е)?)||
+mekong|river|southeast-asia|Меконг;Mekong|Меконг(?:а|у|ом|е)?||
+amu-darya|river|central-asia|Амударья;Amu Darya|Аму-?[Дд]арь(?:я|и|е|ю|ей)||
+syr-darya|river|central-asia|Сырдарья;Syr Darya|Сыр-?[Дд]арь(?:я|и|е|ю|ей)||
+mississippi-river|river|usa|Миссисипи;Mississippi River|Миссисипи|B|
+missouri-river|river|usa|Миссури (река);Missouri River|Миссури|G|
+ohio-river|river|usa|Огайо (река);Ohio River|Огайо|G|
+colorado-river|river|usa|Колорадо (река);Colorado River|Колорадо|G|
+hudson|river|new-york-state|Гудзон;Hudson River|Гудзон(?:а|у|ом|е)?||
+east-river|river|new-york|Ист-Ривер;East River|Ист-[Рр]ивер(?:а|у|ом|е)?||
+potomac|river|usa|Потомак;Potomac|Потомак(?:а|у|ом|е)?||
+delaware-river|river|usa|Делавэр;Delaware River|Делавэр(?:а|у|ом|е)?|G|
+charles-river|river|boston|Чарльз;Charles River|Чарльз(?:а|у|ом|е)?|G|Чарльз-[Рр]ивер
+rio-grande|river|usa,mexico|Рио-Гранде;Rio Grande|Рио-Гранде||
+yukon-river|river|alaska,canada|Юкон;Yukon|Юкон(?:а|у|ом|е)?||
+amazon|river|amazonia|Амазонка;Amazon River|Амазонк(?:а|и|е|у|ой)|G|(?:на|по|над|вдоль) Амазонк(?:е|у|ой|и)
+orinoco|river|south-america|Ориноко;Orinoco|Ориноко||
+la-plata|river|argentina|Ла-Плата;Rio de la Plata|Ла-Плат(?:а|ы|е|у|ой)||
+pechora|river|russian-north|Печора;Pechora|Печор(?:а|ы|е|у|ой)|B|
+caucasus|mountains||Кавказ;Кавказские горы;Большой Кавказ;Caucasus|Кавказ(?:а|у|ом|е)?||[Кк]авказск\w+ (?:гор|хреб)\w*
+elbrus|mountains|north-caucasus|Эльбрус;Elbrus|Эльбрус(?:а|у|ом|е)?||
+kazbek|mountains|caucasus|Казбек;Kazbek|Казбек(?:а|у|ом|е)?|B|
+mashuk|mountains|caucasian-mineral-waters|Машук;Бештау;Mashuk;Beshtau|(?:Машук(?:а|у|ом|е)?|Бештау)||
+ararat|mountains|turkey|Арарат;Ararat|Арарат(?:а|у|ом|е)?|B|
+carpathians|mountains|||Карпат(?:ы|ах|ам|ами)?\b||[Кк]арпатск\w+ гор\w*|[Пп]рикарпать\w+|[Зз]акарпать\w+
+alps|mountains|||Альп(?:ы|ах|ам|ами)?\b||[Аа]льпийск\w+
+mont-blanc|mountains|alps|Монблан;Mont Blanc|Монблан(?:а|у|ом|е)?|B|
+matterhorn|mountains|alps|Маттерхорн;Matterhorn|Маттерхорн(?:а|у|ом|е)?||
+pyrenees|mountains|france,spain|Пиренеи;Pyrenees|Пирене(?:и|ев|ям|ями|ях)||
+apennines|mountains|italy|Апеннины;Apennines|Апеннин(?:ы|ах|ам|ами)?\b||
+vesuvius|mountains|italy|Везувий;Vesuvius|Везуви(?:й|я|ю|ем|и)||
+etna|mountains|sicily|Этна;Etna|Этн(?:а|ы|е|у|ой)||
+olympus|mountains|greece|Олимп;Mount Olympus|Олимп(?:а|у|ом|е)?|G|
+athos|mountains|greece|Афон;Mount Athos|Афон(?:а|у|ом|е)?|B|
+tatras|mountains|||Татр(?:ы|ах|ам|ами)?\b||
+harz|mountains|germany|Гарц;Harz|Гарц(?:а|у|ем|е)?|B|
+ardennes|mountains|belgium,france|Арденны;Ardennes|Арденн(?:ы|ах|ам|ами)?\b||
+balkan-mountains|mountains|bulgaria|Стара-Планина;Балканские горы;Balkan Mountains|Стар(?:а|ая|ой|ую)-?\s?[Пп]ланин(?:а|ы|е|у|ой)||Балканск\w+ гор\w*
+urals|mountains||Урал;Уральские горы;Urals;Ural Mountains|Урал(?:а|у|ом|е)?|B|Уральск\w+ (?:гор|хреб)\w*
+altai|mountains|||Алта(?:й|я|ю|ем|е)||
+sayan|mountains|siberia|Саяны;Sayan Mountains|Саян(?:ы|ах|ам|ами)?\b||
+tian-shan|mountains|central-asia,china|Тянь-Шань;Tian Shan|Тянь-Шан(?:ь|я|ю|ем|е)||
+pamir|mountains||Памир;Pamir|Памир(?:а|у|ом|е)?||
+hindu-kush|mountains|afghanistan|Гиндукуш;Hindu Kush|Гиндукуш(?:а|у|ем|е)?||
+himalayas|mountains|south-asia|Гималаи;Himalayas|Гимала(?:и|ев|ям|ями|ях)||[Гг]ималайск\w+
+everest|mountains|||Эверест(?:а|у|ом|е)?||Джомолунгм\w+
+kunlun|mountains|china|Куньлунь;Kunlun|Куньлун(?:ь|я|ю|ем|е)||
+khingan|mountains|manchuria|Хинган;Khingan|Хинган(?:а|у|ом|е)?||
+sikhote-alin|mountains|primorye|Сихотэ-Алинь;Sikhote-Alin|Сихотэ-Алин(?:ь|я|ю|ем|е)||
+fuji|mountains|japan|Фудзи;Фудзияма;Fuji|Фудзи(?:ям(?:а|ы|е|у|ой))?\b||
+kilimanjaro|mountains|africa|Килиманджаро;Kilimanjaro|Килиманджаро||
+drakensberg|mountains|south-africa|Драконовы горы;Drakensberg|(?:Драконов(?:ы|ых|ым|ыми) гор\w*|Дракенсберг(?:а|у|ом|е)?)||
+rocky-mountains|mountains|usa,canada|Скалистые горы;Rocky Mountains|Скалист(?:ые|ых|ым|ыми) [Гг]ор(?:ы|ах|ам|ами)?\b||
+appalachia|mountains|||Аппалач(?:и|ах|ам|ами|ей)||
+sierra-nevada|mountains|||Сьерр(?:а|ы|е|у|ой)-Невад(?:а|ы|е|у|ой)||
+adirondacks|mountains|||Адирондак(?:а|и|ов|ах|ам|е)?||
+catskills|mountains|new-york-state|Катскилл;Catskill Mountains|Кэ?а?тскилл?(?:а|с|е)?||
+andes|mountains|||Анд(?:ы|ах|ам|ами)\b||
+rushmore|mountains|south-dakota|Рашмор;Mount Rushmore|Рашмор(?:а|у|ом|е)?||
+scottish-highlands|mountains|scotland|Хайленд;Шотландское нагорье;Scottish Highlands|Хайленд(?:а|у|ом|е|с)?||[Шш]отландск\w+ нагорь\w+
+kopet-dag|mountains|turkmenistan|Копетдаг;Kopet Dag|Копет-?[Дд]аг(?:а|у|ом|е)?||
+black-sea|sea|||Ч[её]рн(?:ое|ого|ому|ым|ом) мор(?:е|я|ю|ем)||[Чч]ерноморск\w+
+baltic-sea|sea|||Балти(?:йск(?:ое|ого|ому|им|ом) мор(?:е|я|ю|ем)|к(?:а|и|е|у|ой)\b)||
+mediterranean|sea|||Средиземн(?:ое|ого|ому|ым|ом) мор(?:е|я|ю|ем)||[Сс]редиземноморь\w+
+adriatic|sea|||Адриати(?:ческ(?:ое|ого|ому|им|ом) мор(?:е|я|ю|ем)|к(?:а|и|е|у|ой)\b)||
+north-sea|sea|western-europe,scandinavia|Северное море;North Sea|Северн(?:ое|ого|ому|ым|ом) мор(?:е|я|ю|ем)\b||
+norwegian-sea|sea|norway|Норвежское море;Norwegian Sea|Норвежск(?:ое|ого|ому|им|ом) мор(?:е|я|ю|ем)||
+caspian-sea|sea|russia,iran,central-asia|Каспийское море;Каспий;Caspian Sea|Каспи(?:йск(?:ое|ого|ому|им|ом) мор(?:е|я|ю|ем)|й|я|ю|ем|и)\b||
+azov-sea|sea|black-sea-region|Азовское море;Sea of Azov|Азовск(?:ое|ого|ому|им|ом) мор(?:е|я|ю|ем)||
+barents-sea|sea|arctic-ocean|Баренцево море;Barents Sea|Баренцев(?:о|а|у|ым|ом) мор(?:е|я|ю|ем)||
+white-sea|sea|russian-north|Белое море;White Sea|Бел(?:ое|ого|ому|ым|ом) мор(?:е|я|ю|ем)\b||
+kara-sea|sea|arctic-ocean|Карское море;Kara Sea|Карск(?:ое|ого|ому|им|ом) мор(?:е|я|ю|ем)||
+laptev-sea|sea|arctic-ocean|море Лаптевых;Laptev Sea|мор(?:е|я|ю|ем) Лаптевых||
+bering-sea|sea|pacific,russian-far-east|Берингово море;Bering Sea|Берингов(?:о|а|у|ым|ом) мор(?:е|я|ю|ем)||
+okhotsk-sea|sea|russian-far-east|Охотское море;Sea of Okhotsk|Охотск(?:ое|ого|ому|им|ом) мор(?:е|я|ю|ем)||
+sea-of-japan|sea|japan,russian-far-east|Японское море;Sea of Japan|Японск(?:ое|ого|ому|им|ом) мор(?:е|я|ю|ем)||
+yellow-sea|sea|china,korea|Жёлтое море;Yellow Sea|Ж[её]лт(?:ое|ого|ому|ым|ом) мор(?:е|я|ю|ем)||
+south-china-sea|sea|||Южно-Китайск(?:ое|ого|ому|им|ом) мор(?:е|я|ю|ем)||
+red-sea|sea|middle-east|Красное море;Red Sea|Красн(?:ое|ого|ому|ым|ом) мор(?:е|я|ю|ем)\b||
+dead-sea|lake|holy-land|Мёртвое море;Dead Sea|М[её]ртв(?:ое|ого|ому|ым|ом) мор(?:е|я|ю|ем)||
+aegean-sea|sea|mediterranean,greece|Эгейское море;Aegean Sea|Эгейск(?:ое|ого|ому|им|ом) мор(?:е|я|ю|ем)||
+marmara-sea|sea|turkey|Мраморное море;Sea of Marmara|Мраморн(?:ое|ого|ому|ым|ом) мор(?:е|я|ю|ем)||
+bosphorus|sea|istanbul|Босфор;Bosphorus|Босфор(?:а|у|ом|е)?||
+dardanelles|sea|turkey|Дарданеллы;Dardanelles|Дарданелл(?:ы|ах|ам|ами)?\b||
+gulf-of-finland|sea|baltic-sea|Финский залив;Gulf of Finland|Финск(?:ий|ого|ому|им|ом) залив\w*||
+persian-gulf|sea|middle-east|Персидский залив;Persian Gulf|Персидск(?:ий|ого|ому|им|ом) залив\w*||
+gulf-of-mexico|sea|north-america,atlantic|Мексиканский залив;Gulf of Mexico|Мексиканск(?:ий|ого|ому|им|ом) залив\w*||
+bay-of-biscay|sea|atlantic,france,spain|Бискайский залив;Bay of Biscay|Бискайск(?:ий|ого|ому|им|ом) залив\w*||
+english-channel|sea|england,france|Ла-Манш;English Channel|Ла-Манш(?:а|у|ем|е)?||
+gibraltar-strait|sea|mediterranean,atlantic|Гибралтарский пролив;Strait of Gibraltar|Гибралтарск(?:ий|ого|ому|им|ом) пролив\w*||
+kerch-strait|sea|crimea|Керченский пролив;Kerch Strait|Керченск(?:ий|ого|ому|им|ом) пролив\w*||
+baikal|lake|||Байкал(?:а|у|ом|е)?||
+ladoga|lake|european-russia|Ладожское озеро;Lake Ladoga|(?:Ладожск(?:ое|ого|ому|им|ом) озер(?:о|а|у|ом|е)|Ладог(?:а|и|е|у|ой))||
+onega|lake|russian-north|Онежское озеро;Lake Onega|(?:Онежск(?:ое|ого|ому|им|ом) озер(?:о|а|у|ом|е)|Онего)||
+ilmen|lake|veliky-novgorod|Ильмень;Lake Ilmen|Ильмен(?:ь|я|ю|ем|е)||
+lake-peipus|lake|pskov-region,estonia|Чудское озеро;Lake Peipus|Чудск(?:ое|ого|ому|им|ом) озер(?:о|а|у|ом|е)||
+seliger|lake|tver-region|Селигер;Lake Seliger|Селигер(?:а|у|ом|е)?||
+issyk-kul|lake|central-asia|Иссык-Куль;Issyk-Kul|Иссык-Кул(?:ь|я|ю|ем|е)||
+khasan-lake|lake|primorye|озеро Хасан;Lake Khasan|Хасан(?:а|у|ом|е)?|G|на Хасане
+aral-sea|lake|central-asia|Аральское море;Арал;Aral Sea|Аральск(?:ое|ого|ому|им|ом) мор(?:е|я|ю|ем)||
+balaton|lake|hungary|Балатон;Lake Balaton|Балатон(?:а|у|ом|е)?||
+lake-geneva|lake|switzerland,france|Женевское озеро;Lake Geneva|Женевск(?:ое|ого|ому|им|ом) озер(?:о|а|у|ом|е)||
+lake-como|lake|northern-italy|озеро Комо;Lake Como|Комо\b|G|
+lake-michigan|lake|usa|озеро Мичиган;Lake Michigan|Мичиган(?:а|у|ом|е)?|G|
+lake-tahoe|lake|california,nevada|озеро Тахо;Lake Tahoe|Тахо\b|G|
+loch-ness|lake|scotland|Лох-Несс;Loch Ness|Лох-Несс\w*||
+lake-victoria|lake|africa|озеро Виктория;Lake Victoria|Виктори(?:я|и|ю|ей)|G|
+great-lakes|lake|usa,canada|Великие озёра;Great Lakes|Велик(?:ие|их|им|ими) [Оо]з[её]р\w*||
+sivash|lake|crimea|Сиваш;Sivash|Сиваш(?:а|у|ем|е)?||

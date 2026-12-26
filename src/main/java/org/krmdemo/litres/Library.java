@@ -45,12 +45,12 @@ public final class Library {
      * What to list; a {@code null} filter is not applied. {@code q} searches the context (see {@link ContextIndex}),
      * {@code epoch} is the time a book describes.
      */
-    public record Filter(String q, String title, String author, String genre, String series, String place, Integer year,
+    public record Filter(String q, String title, String author, String genre, String series, String place, String event, Integer year,
                          String status, String format, String language, Range written, Range published, Range epoch,
                          String sort) {
 
         /** No filter at all. */
-        static final Filter NONE = new Filter(null, null, null, null, null, null, null, null, null, null, Range.ANY,
+        static final Filter NONE = new Filter(null, null, null, null, null, null, null, null, null, null, null, Range.ANY,
             Range.ANY, Range.ANY, null);
     }
 
@@ -88,10 +88,11 @@ public final class Library {
     private static final int DOUBTING_READERS = 200;
 
     /** All books in memory; row {@code i} is book {@code i} of the index. */
-    private record Snapshot(String version, Instant readAt, Instant until, List<Row> rows, ContextIndex index) {
+    private record Snapshot(String version, Instant readAt, Instant until, List<Row> rows, ContextIndex index,
+                            List<Map<String, Object>> authors) {
 
         Snapshot until(Instant later) {
-            return new Snapshot(version, readAt, later, rows, index);
+            return new Snapshot(version, readAt, later, rows, index, authors);
         }
     }
 
@@ -99,7 +100,7 @@ public final class Library {
     private record Row(Map<String, Object> stored, Map<String, Object> view, boolean isPublic, double rating,
                        Integer bought, Integer written, Integer published, List<List<String>> titles,
                        List<List<String>> authors, List<List<String>> series, List<List<String>> genres,
-                       List<List<String>> places) {
+                       List<List<String>> places, List<List<String>> events) {
     }
 
     /** {@code relevance} grows for the context search, {@code distance} shrinks for the filters by words. */
@@ -108,12 +109,14 @@ public final class Library {
 
     private final BookStore store;
     private final ReviewStore reviews;
+    private final AuthorStore authors;
     private final Supplier<Instant> clock;
     private volatile Snapshot snapshot;
 
-    public Library(BookStore store, ReviewStore reviews, Supplier<Instant> clock) {
+    public Library(BookStore store, ReviewStore reviews, AuthorStore authors, Supplier<Instant> clock) {
         this.store = store;
         this.reviews = reviews;
+        this.authors = authors;
         this.clock = clock;
     }
 
@@ -203,6 +206,121 @@ public final class Library {
         return pages;
     }
 
+    /** All authors with a book that the caller may see: id, names, and the number of these books. */
+    public Map<String, Object> authors(Caller caller) {
+        Snapshot s = snapshot();
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Map<String, Object> a : s.authors()) {
+            int books = booksOf(caller, s, a).size();
+            if (books > 0) {
+                Map<String, Object> short_ = new LinkedHashMap<>();
+                List.of("id", "name", "names").forEach(f -> short_.put(f, a.get(f)));
+                short_.put("books", books);
+                out.add(short_);
+            }
+        }
+        out.sort(Comparator.comparing(a -> text(a, "name")));
+        Map<String, Object> all = new LinkedHashMap<>();
+        all.put("total", out.size());
+        all.put("authors", out);
+        return all;
+    }
+
+    /** One author, or 404; an author of only hidden books does not exist for a visitor. */
+    public Map<String, Object> author(Caller caller, String id) {
+        BookFields.id(id);
+        Snapshot s = snapshot();
+        return s.authors().stream().filter(a -> id.equals(a.get("id"))).findFirst()
+            .map(a -> authorView(a, booksOf(caller, s, a).size()))
+            .filter(a -> caller == Caller.OWNER || !a.get("books").equals(0))
+            .orElseThrow(() -> new Refusal(404, "no author with id " + id));
+    }
+
+    /** The books of an author that the caller may see, the newest work first. */
+    public List<Map<String, Object>> booksOf(Caller caller, String id) {
+        Snapshot s = snapshot();
+        return s.authors().stream().filter(a -> id.equals(a.get("id"))).findFirst().stream()
+            .flatMap(a -> booksOf(caller, s, a).stream())
+            .sorted(Comparator.comparing(Row::written, Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing(r -> text(r.stored(), "id")))
+            .map(r -> listed(caller, r)).toList();
+    }
+
+    /** What is known about the authors of a book, in their order on it; one with two names comes once. */
+    public List<Map<String, Object>> authorsOf(Caller caller, Map<String, Object> book) {
+        Snapshot s = snapshot();
+        return texts(book, "authors").stream()
+            .flatMap(name -> s.authors().stream().filter(a -> texts(a, "names").contains(name)))
+            .distinct().map(a -> authorView(a, booksOf(caller, s, a).size())).toList();
+    }
+
+    private static List<Row> booksOf(Caller caller, Snapshot s, Map<String, Object> author) {
+        Set<String> names = Set.copyOf(texts(author, "names"));
+        return s.rows().stream().filter(r -> caller == Caller.OWNER || r.isPublic())
+            .filter(r -> texts(r.stored(), "authors").stream().anyMatch(names::contains)).toList();
+    }
+
+    private static Map<String, Object> authorView(Map<String, Object> author, int books) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        AuthorFields.TYPES.keySet().forEach(f -> out.put(f, author.get(f)));
+        out.put("books", books);
+        return out;
+    }
+
+    /** Puts each given author in place of what was known about them. A wrong one is reported, the others are saved. */
+    public Map<String, Object> importAuthors(Caller caller, List<?> input) {
+        owner(caller);
+        if (input.size() > MAX_IMPORT) {
+            throw new Refusal(413, "at most " + MAX_IMPORT + " authors at once, got " + input.size());
+        }
+        // A name on a book must lead to one author only.
+        Map<String, Object> taken = new HashMap<>();
+        authors.all().forEach(a -> texts(a, "names").forEach(n -> taken.put(n, a.get("id"))));
+        List<Map<String, Object>> rejected = new ArrayList<>();
+        Map<Object, Map<String, Object>> good = new LinkedHashMap<>();
+        for (int i = 0; i < input.size(); i++) {
+            try {
+                Map<String, Object> author = AuthorFields.check(input.get(i));
+                Object id = author.get("id");
+                if (good.containsKey(id)) {
+                    throw new Refusal(400, "id " + id + " is twice in the list");
+                }
+                for (String name : texts(author, "names")) {
+                    if (!id.equals(taken.getOrDefault(name, id))) {
+                        throw new Refusal(409, "the name " + name + " belongs to the author " + taken.get(name));
+                    }
+                }
+                taken.values().removeIf(id::equals);
+                texts(author, "names").forEach(n -> taken.put(n, id));
+                good.put(id, author);
+            } catch (Refusal r) {
+                Map<String, Object> problem = new LinkedHashMap<>();
+                problem.put("index", i);
+                problem.put("id", input.get(i) instanceof Map<?, ?> m && m.get("id") instanceof String s ? s : null);
+                problem.put("error", r.getMessage());
+                rejected.add(problem);
+            }
+        }
+        try {
+            atOnce(good.values().stream().map(a -> (Runnable) () -> authors.replace(a)).toList());
+        } finally {
+            changed();
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("saved", good.size());
+        out.put("rejected", rejected);
+        return out;
+    }
+
+    /** Forgets what is known about an author; the books stay. */
+    public void deleteAuthor(Caller caller, String id) {
+        owner(caller);
+        if (!authors.delete(BookFields.id(id))) {
+            throw new Refusal(404, "no author with id " + id);
+        }
+        changed();
+    }
+
     /** Books by filters, in the order that {@link #SORTS} describes. */
     public Page list(Caller caller, Filter f, int offset, int limit) {
         if (limit < 1 || limit > MAX_LIMIT || offset < 0) {
@@ -284,13 +402,14 @@ public final class Library {
             .anyMatch(p -> epoch.overlaps(((Long) p.get("from")).intValue(), ((Long) p.get("to")).intValue()));
     }
 
-    /** What a browser needs to complete titles, names and places by itself: small, and the same until a book changes. */
+    /** What a browser needs to complete titles, names, places and events by itself: small, and the same until a book changes. */
     public Suggestions suggestions(Caller caller) {
         Snapshot s = snapshot();
         List<List<Object>> books = new ArrayList<>();
         Map<String, Integer> authors = new HashMap<>();
         Map<String, Integer> series = new HashMap<>();
         Map<String, Integer> places = new HashMap<>();
+        Map<String, Integer> events = new HashMap<>();
         Map<String, Integer> people = new HashMap<>();
         for (Row r : s.rows()) {
             if (caller != Caller.OWNER && !r.isPublic()) {
@@ -301,6 +420,7 @@ public final class Library {
             by.forEach(a -> authors.merge(a, 1, Integer::sum));
             texts(r.stored(), "series").forEach(a -> series.merge(a, 1, Integer::sum));
             objects(r.stored(), "places").forEach(p -> places.merge(texts(p, "names").getFirst(), 1, Integer::sum));
+            objects(r.stored(), "events").forEach(e -> events.merge(texts(e, "names").getFirst(), 1, Integer::sum));
             objects(r.stored(), "people").forEach(p -> people.merge(text(p, "name"), 1, Integer::sum));
         }
         Map<String, Object> out = new LinkedHashMap<>();
@@ -308,6 +428,7 @@ public final class Library {
         out.put("authors", authors);
         out.put("series", series);
         out.put("places", places);
+        out.put("events", events);
         out.put("people", people);
         return new Suggestions(s.version() + (caller == Caller.OWNER ? "-owner" : "-public"), out);
     }
@@ -482,10 +603,10 @@ public final class Library {
                     : (decimal(b, "rating_avg") * readers + average * DOUBTING_READERS) / (readers + DOUBTING_READERS),
                 year(b, "purchased_at"), year(b, "date_written_at"), year(b, "publication_date"),
                 words(List.of(text(b, "title"), text(b, "title_alt"))), words(texts(b, "authors")),
-                words(texts(b, "series")), words(texts(b, "genres")), words(placeNames(b))));
+                words(texts(b, "series")), words(texts(b, "genres")), words(names(b, "places")), words(names(b, "events"))));
             describe(b, index.book());
         }
-        return new Snapshot(version, now, now.plus(CACHE), rows, index.build());
+        return new Snapshot(version, now, now.plus(CACHE), rows, index.build(), authors.all());
     }
 
     /** Everything that can be searched for in one book. */
@@ -498,6 +619,12 @@ public final class Library {
             boolean main = "main".equals(p.get("role"));
             texts(p, "names").forEach(t -> index.text(main ? ContextIndex.Field.PLACE : ContextIndex.Field.MINOR_PLACE, t));
             texts(p, "within").forEach(t -> index.text(ContextIndex.Field.AREA, t));
+        }
+        for (Map<String, Object> e : objects(b, "events")) {
+            boolean main = "main".equals(e.get("role"));
+            texts(e, "names").forEach(t -> index.text(main ? ContextIndex.Field.EVENT : ContextIndex.Field.MINOR_EVENT, t));
+            // A book about Stalingrad is a book about the Second World War, but one about the whole war comes first.
+            texts(e, "within").forEach(t -> index.text(main ? ContextIndex.Field.LARGER_EVENT : ContextIndex.Field.MINOR_EVENT, t));
         }
         for (Map<String, Object> p : objects(b, "people")) {
             index.text("main".equals(p.get("role")) ? ContextIndex.Field.PERSON : ContextIndex.Field.MINOR_PERSON, text(p, "name"));
@@ -516,9 +643,10 @@ public final class Library {
             .text(ContextIndex.Field.DESCRIPTION, text(b, "description"));
     }
 
-    private static List<String> placeNames(Map<String, Object> book) {
+    /** The names of the places or events of a book, with the larger ones around them. */
+    private static List<String> names(Map<String, Object> book, String field) {
         List<String> names = new ArrayList<>();
-        objects(book, "places").forEach(p -> {
+        objects(book, field).forEach(p -> {
             names.addAll(texts(p, "names"));
             names.addAll(texts(p, "within"));
         });
@@ -574,7 +702,8 @@ public final class Library {
         distance = add(distance, f.author(), r.authors());
         distance = add(distance, f.genre(), r.genres());
         distance = add(distance, f.series(), r.series());
-        return add(distance, f.place(), r.places());
+        distance = add(distance, f.place(), r.places());
+        return add(distance, f.event(), r.events());
     }
 
     private static int add(int distance, String query, List<List<String>> texts) {

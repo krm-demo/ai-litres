@@ -1,0 +1,18 @@
+<figure class="photo" th:if="${a.photo != null}">
+  <a th:href="${'/authors/' + a.id}" tabindex="-1" aria-hidden="true"><img alt="" loading="lazy" decoding="async" sizes="(max-width:40rem) 96px, 144px" th:src="${fmt.picture(a.photo, 320)}" th:srcset="${fmt.pictures(a.photo)}" th:width="${a.photo.width}" th:height="${a.photo.height}"></a>
+  <figcaption class="soft"><a th:href="${a.photo_source}" target="_blank" rel="noopener noreferrer">Photo</a><th:block th:text="${': ' + a.photo_by + ', '}"></th:block><a th:if="${a.photo_license_url != null}" th:href="${a.photo_license_url}" target="_blank" rel="license noopener noreferrer" th:text="${a.photo_license}"></a><th:block th:if="${a.photo_license_url == null}" th:text="${a.photo_license}"></th:block><th:block th:if="${a.photo_cropped}">, cropped</th:block></figcaption>
+</figure>
+<div class="review about">
+  <div lang="ru" th:if="${a.about_ru != null}" th:hidden="${lang != 'ru' and a.about_en != null}">
+    <h2><a th:href="${'/authors/' + a.id}" th:text="${a.name}"></a> <span class="soft" th:if="${a.born != null}" th:text="${(a.died == null ? 'род. ' : '') + fmt.life(a)}"></span></h2>
+    <p th:text="${a.about_ru}"></p>
+    <p class="known"><a class="wikipedia" th:if="${fmt.wikipedia(a, 'ru') != null}" th:href="${fmt.wikipedia(a, 'ru')}" target="_blank" rel="noopener noreferrer"><b aria-hidden="true">W</b> <span th:text="${a.wikipedia_ru != null ? 'Статья в Википедии ↗' : 'Статья в английской Википедии ↗'}"></span></a> <a th:href="${'/authors/' + a.id}" th:text="${'Книг в этой библиотеке: ' + a.books}"></a></p>
+    <p class="soft by" th:text="${'Составлено моделью ИИ' + (a.written_by == null ? '' : ' (' + a.written_by + ')') + (a.written_on == null ? '' : ' ' + a.written_on) + (a.sources == null ? '' : ' по данным ' + #strings.listJoin(a.sources, ', ') + ' и по общим знаниям')}"></p>
+  </div>
+  <div lang="en" th:if="${a.about_en != null}" th:hidden="${lang != 'en' and a.about_ru != null}">
+    <h2><a th:href="${'/authors/' + a.id}" th:text="${a.name_en != null ? a.name_en : a.name}"></a> <span class="soft" th:if="${a.born != null}" th:text="${(a.died == null ? 'born ' : '') + fmt.life(a)}"></span></h2>
+    <p th:text="${a.about_en}"></p>
+    <p class="known"><a class="wikipedia" th:if="${fmt.wikipedia(a, 'en') != null}" th:href="${fmt.wikipedia(a, 'en')}" target="_blank" rel="noopener noreferrer"><b aria-hidden="true">W</b> <span th:text="${a.wikipedia_en != null ? 'Article in Wikipedia ↗' : 'Article in the Russian Wikipedia ↗'}"></span></a> <a th:href="${'/authors/' + a.id}" th:text="${'Books in this library: ' + a.books}"></a></p>
+    <p class="soft by" th:text="${'Compiled by an AI model' + (a.written_by == null ? '' : ' (' + a.written_by + ')') + (a.written_on == null ? '' : ' on ' + a.written_on) + (a.sources == null ? '' : ' from ' + #strings.listJoin(a.sources, ', ') + ' and general knowledge')}"></p>
+  </div>
+</div>

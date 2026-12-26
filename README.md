@@ -14,7 +14,7 @@ It runs at https://books.krm-demo.org.
 An **MCP server** for AI assistants such as Claude, ChatGPT and Gemini is the next step: see [PROJECT.md](PROJECT.md)
 for the architecture, privacy rules and stages.
 
-The service stores only facts about books (title, author, dates, reading status). It never stores or shares book files, and it never needs Litres credentials.
+The service stores only facts about books (title, author, dates, reading status). It never shares book files ([the owner's own](#the-book-files) are kept apart from it), and it never needs Litres credentials.
 
 This is a personal project, not affiliated with Litres.
 
@@ -29,7 +29,7 @@ without a review, and the marks of sent books (`Library.OWNER_ONLY`). The owner 
 
 | Request | Answer |
 |---|---|
-| `GET /api/v1/books` | Books. `q` searches the context (below). Filters: `title`, `author`, `genre`, `series`, `place`, `year` (bought in) and `status` (both only for the owner), `format`, `language`, and years from and to: `epoch_from`/`epoch_to` (described in the book), `written_from`/`_to`, `published_from`/`_to`. Order: `sort` = `bought`, `rating`, `written`, `published`, `title`; without it the best matches of a search come first, otherwise the newest purchases, for visitors too (they never see the dates). Pages: `limit` (1-200, default 50), `offset` |
+| `GET /api/v1/books` | Books. `q` searches the context (below). Filters: `title`, `author`, `genre`, `series`, `place` (also a river, mountains, a sea or a lake), `event` (a war, a battle, a revolution), `year` (bought in) and `status` (both only for the owner), `format`, `language`, and years from and to: `epoch_from`/`epoch_to` (described in the book), `written_from`/`_to`, `published_from`/`_to`. Order: `sort` = `bought`, `rating`, `written`, `published`, `title`; without it the best matches of a search come first, otherwise the newest purchases, for visitors too (they never see the dates). Pages: `limit` (1-200, default 50), `offset` |
 | `GET /api/v1/books/search?title=&author=` | "Do I have this book?" One of the two is enough |
 | `GET /api/v1/books/{id}` | One book; the id is the litres id |
 | `POST /api/v1/books` | Adds a book (`title` is required); 409 if the id is taken |
@@ -38,6 +38,9 @@ without a review, and the marks of sent books (`Library.OWNER_ONLY`). The owner 
 | `POST /api/v1/books/import` | Adds or refreshes up to 500 books from a JSON array; answers `{saved, rejected}` |
 | `GET /api/v1/books/{id}/reviews?page=` | What readers at litres wrote about a book, 50 on a page, with the totals by stars |
 | `POST /api/v1/reviews/import` | Replaces the reviews of up to 500 books |
+| `GET /api/v1/authors`, `/api/v1/authors/{id}` | What is known about the authors: a short text, years, Wikipedia articles, the photo with its licence |
+| `POST /api/v1/authors/import` | Adds or replaces up to 500 authors |
+| `DELETE /api/v1/authors/{id}` | Deletes an author, not the books |
 | `GET /api/v1/usage` | Calls of the Lambda by day, as AWS counts them |
 | `GET /api/v1/suggestions` | All titles and names, for completion in the browser; with an `ETag` |
 | `GET /api/v1/stats?year=` | Totals by author and genre; for the owner also by status and purchase year |
@@ -83,11 +86,13 @@ nothing is written per request.
 | `read_percent`, `is_finished` | Reading progress at litres |
 | `format`, `source`, `language`, `isbn`, `rightholder`, `length_raw`, `art_type` | `format` is `ebook`, `audiobook` or `paper` |
 | `url`, `download_links` | The litres page, and a list of `{format, url}` that work only with the owner's own litres sign-in. Links with a session token are refused; `download_links` are shown only to the owner |
+| `cover` | The cover: `{path, widths, width, height}`. A file is `<path>-<width>.webp` on this host; `width` and `height` are those of the original |
 | `rating_avg`, `rating_count`, `my_rating` | The readers' rating at litres, and the owner's one |
 | `my_review`, `my_reviewed_at` | The owner's own review, below the one of the AI model on the page of the book, and when it was written. Everybody sees them, with `my_rating`; an import without them keeps them |
 | `sent` | To whom the owner has sent the book: a list of `{to, date, by}`, a short name, a date and optionally the way, such as `email`. Shown only to the owner; an import without it keeps it |
 | `gist`, `review_ru`, `review_en` | One sentence and a review, written by an AI model |
-| `places`, `periods`, `people`, `keywords`, `setting` | What the book describes: where, when, who, and which events. Years BCE are negative |
+| `places`, `periods`, `people`, `keywords`, `setting` | What the book describes: where, when and who. Years BCE are negative. The `kind` of a place tells a city from a `river`, `mountains`, a `sea` or a `lake` |
+| `events` | Historical events in the book: a list of `{id, names, kind, from, to, within, role}`. `within` names the larger events, so a search for the Second World War also finds the books about Stalingrad. `role` is `main`, `episode` or `mentioned` (found by a search, not shown) |
 | `index_basis`, `indexed_on`, `indexed_by` | What the model worked from (`full_text`, `text_names` or `description`), when, and which model |
 | `description` | The publisher's text; searched, but shown only to the owner |
 | `is_public` | Visible to everybody; false unless set |
@@ -100,6 +105,13 @@ A book page has the reviews that readers left at litres: the totals by stars, an
 of a reader is replaced by a random number. Beside it stands how many books of this library the reader wrote about; who
 wrote about five or more books in one day comes last. Nobody can tell from this who really read a book.
 
+### Authors
+
+A book page tells about the author after everything about the book: a few sentences, the years, a photo where a free one exists, and
+a sign when Wikipedia has an article. The name leads to `/authors/{id}` with all their books in this library. An author joins
+the books by `names`, exactly as they stand on the books; one with a pen name has both. An author whose books are
+all hidden answers 404 to visitors. The texts and links are in [library/authors.json](library/README.md#authors).
+
 ## Code
 
 Package `org.krmdemo.litres`:
@@ -110,6 +122,7 @@ Package `org.krmdemo.litres`:
 | `ContextIndex`, `Stem` | The search by context: an inverted index of all words and years; the stems of Russian words |
 | `BookFields`, `TextMatch` | The fields and their checks; the comparison of words |
 | `ReviewStore` | The reviews of the readers in a table of their own, one item per page of a book |
+| `AuthorStore`, `AuthorFields` | The authors in a table of their own, and the checks of their fields |
 | `BookStore`, `DynamoBookStore` | The table: one item per book. A change writes only its own fields, so two edits do not undo each other |
 | `LibraryApi`, `Pages`, `OwnerKey` | HTTP and JSON; th-tool templates in `src/main/resources/pages`; the owner's key |
 | `LambdaCalls`, `CloudWatchCalls` | How often the Lambda was called; asked from CloudWatch at most every 10 minutes |
@@ -128,7 +141,7 @@ scripts/local.sh         # the whole service on http://localhost:8080, the key i
 
 ## Deploy (AWS account owner)
 
-[infra/library-api.yaml](infra/library-api.yaml) (us-east-1) has everything: the two tables, the Lambda with SnapStart and
+[infra/library-api.yaml](infra/library-api.yaml) (us-east-1) has everything: the three tables, the bucket of pictures, the Lambda with SnapStart and
 its function URL. The tables survive the deletion of the stack.
 Who may do what to whom, component by component: [system-design.md](system-design.md).
 
@@ -140,6 +153,10 @@ scripts/import.sh <url> litres-library.json    # load the books with the years o
 scripts/details.sh library/index.json ratings.json library/reviews.json > details.json
 scripts/import.sh <url> details.json
 
+# rivers, mountains and historical events, counted in the texts of the books: only for new books or new names
+scripts/count-names.py <folder with *.txt.zip> > counts.json
+scripts/tag-names.py counts.json               # writes them into library/index.json; then build the details as above
+
 # the owner's own reviews at litres: they are only in the table, not in this repository
 scripts/my-reviews.sh my-reviews.json > mine.json
 scripts/import.sh <url> mine.json
@@ -147,6 +164,22 @@ scripts/import.sh <url> mine.json
 # the reviews of other readers; readers.json ties the random numbers to litres, so keep it private and keep it
 scripts/reader-reviews.py reviews.jsonl.gz readers.json <new directory>
 scripts/import-reviews.sh <url> <that directory>
+```
+
+The covers of the books, in several sizes, go to the bucket of pictures first and to the books after that:
+
+```bash
+pip install Pillow
+scripts/covers.sh litres-library.json <folder>     # downloads the covers from litres and makes the sizes; safe to repeat
+scripts/upload-pictures.sh <folder>                # new files only
+scripts/import.sh <url> <folder>/covers-import.json
+```
+
+What is known about the authors is in this repository; their photos, in several sizes, go to the same bucket first:
+
+```bash
+scripts/upload-pictures.sh <folder with pictures/authors>
+scripts/import-authors.sh <url>                    # sends library/authors.json; safe to repeat
 ```
 
 The first run makes the owner's key in `~/.config/ai-litres/key`; AWS gets only its SHA-256. `MAX_CONCURRENCY=5
@@ -163,6 +196,15 @@ The visit counter must know the address once: in a clone of ai-sites-visits,
 `scripts/add-site.sh books.krm-demo.org America/New_York https://books.krm-demo.org`.
 
 This uses CloudFront's Free plan, which accounts on the AWS Free Tier cannot have.
+
+### Pictures
+
+`https://books.krm-demo.org/pictures/...` comes from the bucket `ai-litres-pictures-<account>` through CloudFront, past the
+Lambda. The bucket itself is closed; CloudFront shows its files to everybody who knows an address, also the cover of a hidden
+book. The key of a file is its address: `pictures/<kind>/<id>/<hash>-<width>.webp`, where the kind is `covers` or
+`authors`, and the hash is the start of the SHA-256 of the original. The widths are 160, 320, 640 and 1280 pixels, never
+more than the original has. Another picture gets another name, so browsers and CloudFront keep a file for a year.
+[scripts/pictures.py](scripts/pictures.py) makes the files. `PICTURES=<folder> scripts/local.sh` shows them locally.
 
 ### Through GitHub
 

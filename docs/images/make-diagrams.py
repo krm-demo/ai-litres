@@ -48,7 +48,7 @@ def components(name, title):
     s.box(20, 90, 150, 70, "person", ["Visitor or you", "browser, curl"])
     s.box(270, 90, 170, 70, "aws", ["CloudFront", "books.krm-demo.org"])
     s.box(560, 90, 170, 70, "aws", ["Lambda", "ai-litres-api:live"])
-    s.box(830, 90, 150, 70, "aws", ["DynamoDB tables", "ai-litres-books", "ai-litres-reviews"])
+    s.box(830, 83, 150, 84, "aws", ["DynamoDB tables", "ai-litres-books", "ai-litres-reviews", "ai-litres-authors"])
     for x1, x2, label in [(170, 268, "HTTPS"), (440, 558, "signed by AWS"), (730, 828, "5 actions")]:
         s.arrow(x1, 125, x2, 125)
         s.text((x1 + x2) / 2, 115, label, 12, SOFT)
@@ -56,7 +56,7 @@ def components(name, title):
     s.arrow(355, 250, 355, 162)
     s.box(460, 250, 170, 84, "door", ["Lambda's guest list", "only this CloudFront", "may call"])
     s.arrow(590, 250, 590, 162)
-    s.box(645, 250, 170, 84, "badge", ["FunctionRole", "worn by the Lambda", "opens table and log"])
+    s.box(645, 250, 170, 84, "badge", ["FunctionRole", "worn by the Lambda", "opens tables and log"])
     s.arrow(715, 250, 690, 162)
     s.box(835, 250, 145, 84, "aws", ["CloudWatch log", "/aws/lambda/", "ai-litres-api"])
     s.arrow(730, 150, 870, 248)

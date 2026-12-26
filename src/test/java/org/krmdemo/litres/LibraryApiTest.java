@@ -56,7 +56,7 @@ class LibraryApiTest {
     @BeforeEach
     void setUp() {
         table = new LocalTable();
-        api = new LibraryApi(new Library(table.store, table.reviews, () -> now),
+        api = new LibraryApi(new Library(table.store, table.reviews, table.authors, () -> now),
             new OwnerKey(HexFormat.of().formatHex(OwnerKey.hash(KEY))), calls);
         assertEquals(3, json(owner("POST", BOOKS + "/import", "[" + MASTER + "," + VOLUME_1 + "," + VOLUME_2 + "]"))
             .get("saved").asInt());
@@ -176,14 +176,19 @@ class LibraryApiTest {
     static final String DETAILS = """
         [{"litres_id": 101, "title": "Мастер и Маргарита", "rating_avg": 4.8, "rating_count": 5000,
           "gist": "Дьявол навещает Москву", "review_ru": "Роман о визите дьявола.", "index_basis": "text_names",
-          "places": [{"id": "moscow", "names": ["Москва", "Moscow"], "within": ["Россия", "Russia"], "role": "main"},
+          "places": [{"id": "moscow", "names": ["Москва", "Moscow"], "kind": "city", "within": ["Россия", "Russia"], "role": "main"},
                      {"id": "yershalaim", "names": ["Ершалаим", "Jerusalem"], "role": "episode"}],
           "periods": [{"from": 1929, "to": 1937, "approximate": true}, {"from": 30, "to": 33}],
           "people": [{"name": "Воланд", "kind": "fictional", "role": "main"}],
           "keywords": [{"text": "бал у Сатаны", "en": "Satan's ball", "kind": "event"}],
           "description": "Текст издателя про примус"},
          {"litres_id": 102, "title": "Ёжик <b>в тумане</b>. Том 1", "rating_avg": 5, "rating_count": 1,
-          "places": [{"id": "crimea", "names": ["Крым", "Crimea"], "within": ["Россия", "Russia"], "role": "main"}],
+          "places": [{"id": "crimea", "names": ["Крым", "Crimea"], "within": ["Россия", "Russia"], "role": "main"},
+                     {"id": "alma", "names": ["Альма", "Alma"], "kind": "river", "role": "episode"},
+                     {"id": "danube", "names": ["Дунай", "Danube"], "kind": "river", "role": "mentioned"}],
+          "events": [{"id": "sevastopol-1941", "names": ["Оборона Севастополя", "Siege of Sevastopol"], "kind": "battle",
+                      "from": 1941, "to": 1942, "within": ["Вторая мировая война", "World War II"], "role": "main"},
+                     {"id": "crimean-war", "names": ["Крымская война", "Crimean War"], "role": "mentioned"}],
           "periods": [{"from": 1941, "to": 1944}]},
          {"litres_id": 103, "title": "Ёжик в тумане. Том 2", "rating_avg": 3, "rating_count": 10}]""";
 
@@ -220,6 +225,24 @@ class LibraryApiTest {
         // Five stars from one reader are less than 4.8 from five thousand.
         assertEquals(List.of("101", "102", "103"), ids(owner("GET", BOOKS + "?sort=rating", null)));
         assertEquals(400, owner("GET", BOOKS + "?sort=price", null).status());
+    }
+
+    @Test
+    void riversAndHistoricalEventsAreFoundAndShown() {
+        describeBooks();
+        for (String q : List.of("place=Дунай", "place=alma", "q=Дуная", "event=Севастополь", "event=world war ii", "q=вторая мировая",
+            "q=siege of sevastopol", "q=Крымская война Альма")) {
+            assertEquals(List.of("102"), ids(owner("GET", BOOKS + "?" + q, null)), q);
+        }
+        assertEquals(List.of(), ids(owner("GET", BOOKS + "?event=Полтавская битва", null)));
+        assertEquals(1, json(owner("GET", "/api/v1/suggestions", null)).get("events").get("Оборона Севастополя").asInt());
+        String page = owner("GET", "/books/102", null).body();
+        assertTrue(page.contains("<th>Rivers</th>") && page.contains(">Альма</a>"), page);
+        assertTrue(page.contains("<th>Events</th>") && page.contains("title=\"1941–1942\""), page);
+        assertFalse(page.contains("Дунай") || page.contains("Крымская война") || page.contains("<th>Mountains</th>"),
+            "what is only mentioned is for the search");
+        assertTrue(owner("GET", "/?event=Оборона Севастополя", null).body().contains("class=\"event\""));
+        assertEquals(400, owner("PATCH", BOOKS + "/102", "{\"events\": [{\"names\": [\"x\"]}]}").status());
     }
 
     @Test
@@ -416,6 +439,51 @@ class LibraryApiTest {
     }
 
     @Test
+    void anAuthorComesAfterTheBookAndHasAPageOfTheirOwn() {
+        String authors = """
+            [{"id": "mikhail-bulgakov", "name": "Михаил Булгаков", "name_en": "Mikhail Bulgakov", "names": ["Михаил Булгаков", "М. Булгаков"],
+              "born": 1891, "died": 1940, "about_ru": "Врач <i>и</i> драматург.", "about_en": "A doctor and playwright.",
+              "photo": {"path": "/pictures/authors/mikhail-bulgakov/0123456789ab", "widths": [160, 300], "width": 300, "height": 400},
+              "photo_by": "<b>Someone</b>", "photo_license": "CC BY 4.0", "photo_license_url": "https://creativecommons.org/licenses/by/4.0/",
+              "photo_source": "https://commons.wikimedia.org/wiki/File:X.jpg", "photo_cropped": true,
+              "wikipedia_ru": "https://ru.wikipedia.org/wiki/Булгаков", "sources": ["wikipedia"]},
+             {"id": "anna-testova", "name": "Анна Тестова", "names": ["Анна Тестова"], "about_ru": "Тайна."},
+             {"id": "namesake", "name": "Анна", "names": ["Анна Тестова"]}, {"id": "x", "name": "x"},
+             {"id": "y", "name": "y", "names": ["y"], "colour": "red"}]""";
+        assertEquals(401, call("POST", "/api/v1/authors/import", null, authors).status());
+        JsonNode saved = json(owner("POST", "/api/v1/authors/import", authors));
+        assertEquals(2, saved.get("saved").asInt(), saved.toString());
+        assertEquals("the name Анна Тестова belongs to the author anna-testova", saved.get("rejected").get(0).get("error").asText());
+        assertEquals(3, saved.get("rejected").size());
+
+        String page = withCookie("/books/101", "lang=ru").body();
+        assertTrue(page.contains("Врач &lt;i&gt;и&lt;/i&gt; драматург.") && page.contains("1891–1940"), page);
+        assertTrue(page.contains("Статья в Википедии") && page.contains("<div lang=\"en\" hidden=\"hidden\">"), page);
+        assertTrue(page.contains("src=\"/pictures/authors/mikhail-bulgakov/0123456789ab-300.webp\""), page);
+        assertTrue(page.contains(": &lt;b&gt;Someone&lt;/b&gt;, <a") && page.contains(">CC BY 4.0</a>, cropped"), page);
+        assertTrue(page.contains("<a href=\"/authors/mikhail-bulgakov\">Михаил Булгаков</a>"), page);
+        assertTrue(page.indexOf("драматург") > page.indexOf("Мастер и Маргарита"));
+        assertTrue(anonymous("/authors/mikhail-bulgakov").body().contains("Article in the Russian Wikipedia"));
+        assertTrue(anonymous("/authors/mikhail-bulgakov").body().contains("href=\"/books/101\""));
+        assertEquals(1, json(anonymous("/api/v1/authors/mikhail-bulgakov")).get("books").asInt());
+
+        // All books of the other author are hidden: visitors do not learn that the author is here.
+        assertEquals(1, json(anonymous("/api/v1/authors")).get("total").asInt());
+        assertEquals(2, json(owner("GET", "/api/v1/authors", null)).get("total").asInt());
+        assertEquals(404, anonymous("/authors/anna-testova").status());
+        assertEquals(404, anonymous("/api/v1/authors/anna-testova").status());
+        assertTrue(owner("GET", "/authors/anna-testova", null).body().contains("2 books in this library"));
+
+        // An import replaces the whole author.
+        owner("POST", "/api/v1/authors/import", "[{\"id\": \"mikhail-bulgakov\", \"name\": \"Булгаков\", \"names\": [\"Михаил Булгаков\"]}]");
+        assertTrue(json(anonymous("/api/v1/authors/mikhail-bulgakov")).get("born").isNull());
+        assertFalse(anonymous("/books/101").body().contains("class=\"author\""), "nothing to tell");
+        assertEquals(401, call("DELETE", "/api/v1/authors/mikhail-bulgakov", null, null).status());
+        assertEquals(204, owner("DELETE", "/api/v1/authors/mikhail-bulgakov", null).status());
+        assertEquals(404, anonymous("/authors/mikhail-bulgakov").status());
+    }
+
+    @Test
     void importReportsWrongBooksAndSavesTheOthers() {
         JsonNode r = json(owner("POST", BOOKS + "/import",
             "[{\"litres_id\": 7, \"title\": \"Good\"}, {\"litres_id\": 8}, {\"title\": \"No id\"}, 5, {\"litres_id\": 7, \"title\": \"Twice\"}]"));
@@ -515,7 +583,7 @@ class LibraryApiTest {
 
     @Test
     void withoutAConfiguredKeyNobodyIsTheOwner() {
-        api = new LibraryApi(new Library(table.store, table.reviews, () -> now), new OwnerKey(""), calls);
+        api = new LibraryApi(new Library(table.store, table.reviews, table.authors, () -> now), new OwnerKey(""), calls);
         assertEquals(401, call("GET", BOOKS, "Bearer ", null).status());
         assertEquals(401, owner("DELETE", BOOKS + "/101", null).status());
         assertEquals(List.of("101"), ids(anonymous(BOOKS)));
@@ -535,6 +603,33 @@ class LibraryApiTest {
         assertTrue(call("GET", "/stats", "Bearer " + KEY, null).body().contains("href=\"/?status=reading\""));
         assertTrue(call("GET", "/stats?year=2021", "Bearer " + KEY, null).body().contains("href=\"/?status=reading&amp;year=2021\""));
         assertTrue(call("GET", "/?q=Маргорита", "Bearer " + KEY, null).body().contains("These are similar"));
+    }
+
+    @Test
+    void aCoverIsShownInTheWidthThatFits() {
+        String cover = "{\"path\": \"/pictures/covers/101/0123456789ab\", \"widths\": [160, 320, 600], \"width\": 600, \"height\": 920}";
+        assertFalse(anonymous("/books/101").body().contains("class=\"cover\""));
+        assertEquals(200, owner("PATCH", BOOKS + "/101", "{\"cover\": " + cover + "}").status());
+        assertEquals(json(anonymous(BOOKS + "/101")).get("cover"), json(anonymous(BOOKS)).get("books").get(0).get("cover"));
+        assertEquals(920, json(anonymous(BOOKS + "/101")).get("cover").get("height").asInt());
+        for (String page : List.of("/", "/books/101")) {
+            String html = anonymous(page).body();
+            assertTrue(html.contains("srcset=\"/pictures/covers/101/0123456789ab-160.webp 160w, /pictures/covers/101/0123456789ab-320.webp 320w,"
+                + " /pictures/covers/101/0123456789ab-600.webp 600w\""), html);
+            assertTrue(html.contains("width=\"600\" height=\"920\""), html);
+        }
+        assertTrue(anonymous("/").body().contains(" src=\"/pictures/covers/101/0123456789ab-160.webp\""));
+        assertTrue(anonymous("/books/101").body().contains("href=\"/pictures/covers/101/0123456789ab-600.webp\""), "the widest there is");
+
+        // An import without a cover keeps it.
+        owner("POST", BOOKS + "/import", "[" + MASTER + "]");
+        assertFalse(json(anonymous(BOOKS + "/101")).get("cover").isNull());
+        for (String wrong : List.of("\"x\"", "{}", cover.replace("/pictures", "https://example.com/pictures"), cover.replace("covers/101", ".."),
+            cover.replace("[160, 320, 600]", "[]"), cover.replace("[160", "[0"), cover.replace("920", "-1"))) {
+            assertEquals(400, owner("PATCH", BOOKS + "/101", "{\"cover\": " + wrong + "}").status(), wrong);
+        }
+        assertEquals(200, owner("PATCH", BOOKS + "/101", "{\"cover\": null}").status());
+        assertFalse(anonymous("/").body().contains("class=\"cover\""));
     }
 
     @Test
@@ -584,7 +679,7 @@ class LibraryApiTest {
         calls = () -> {
             throw new IllegalStateException("AWS does not answer");
         };
-        api = new LibraryApi(new Library(table.store, table.reviews, () -> now), new OwnerKey(""), calls);
+        api = new LibraryApi(new Library(table.store, table.reviews, table.authors, () -> now), new OwnerKey(""), calls);
         assertEquals(200, anonymous("/stats").status());
         assertFalse(anonymous("/stats").body().contains("Lambda calls</th>"));
     }
@@ -653,7 +748,7 @@ class LibraryApiTest {
     @Test
     void changesOfAnotherCopyAreSeenAfterTheCacheTime() {
         assertEquals(3, ids(owner("GET", BOOKS, null)).size());
-        LibraryApi other = new LibraryApi(new Library(table.store, table.reviews, () -> now),
+        LibraryApi other = new LibraryApi(new Library(table.store, table.reviews, table.authors, () -> now),
             new OwnerKey(HexFormat.of().formatHex(OwnerKey.hash(KEY))), calls);
         assertEquals(204, other.handle(new LibraryApi.Request("DELETE", BOOKS + "/103",
             Map.of("authorization", "Bearer " + KEY), Map.of(), null)).status());

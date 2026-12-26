@@ -51,7 +51,8 @@ paths:
         - $ref: "#/components/parameters/author"
         - {name: genre, in: query, schema: {$ref: "#/components/schemas/Words"}}
         - {name: series, in: query, schema: {$ref: "#/components/schemas/Words"}}
-        - {name: place, in: query, description: A place that the book describes; a country or a region finds the places in it, schema: {$ref: "#/components/schemas/Words"}}
+        - {name: place, in: query, description: A place that the book describes; a country or a region finds the places in it; rivers and mountains are places too, schema: {$ref: "#/components/schemas/Words"}}
+        - {name: event, in: query, description: "A historical event; a war finds the books about its battles", schema: {$ref: "#/components/schemas/Words"}, example: Сталинградская битва}
         - {name: epoch_from, in: query, description: "The book describes this year or a later one; negative is BCE", schema: {type: integer}}
         - {name: epoch_to, in: query, description: The book describes this year or an earlier one, schema: {type: integer}}
         - {name: written_from, in: query, description: Written in this year or later, schema: {type: integer}}
@@ -293,6 +294,117 @@ paths:
         "401": {$ref: "#/components/responses/Unauthorized"}
         "413": {description: More than 500 books, or too long reviews, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}, example: {error: "at most 500 books at once, got 501"}}}}
         "415": {$ref: "#/components/responses/NotJson"}
+  /api/v1/authors:
+    get:
+      operationId: listAuthors
+      tags: [Read]
+      summary: All authors that something is known about
+      description: Only authors of books that the caller may see. A book has its authors as names; `names` here has the same ones.
+      responses:
+        "200":
+          description: The authors by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, authors]
+                properties:
+                  total: {type: integer}
+                  authors:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, names, books]
+                      properties:
+                        id: {type: string}
+                        name: {type: string}
+                        names: {type: array, items: {type: string}}
+                        books: {type: integer}
+              example:
+                total: 1
+                authors: [{id: mikhail-bulgakov, name: Михаил Булгаков, names: [Михаил Булгаков], books: 1}]
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/v1/authors/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}, example: mikhail-bulgakov}
+    get:
+      operationId: getAuthor
+      tags: [Read]
+      summary: One author
+      responses:
+        "200":
+          description: The author, every field, an unknown one as null
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Author"}
+              example:
+                id: mikhail-bulgakov
+                name: Михаил Булгаков
+                name_en: Mikhail Bulgakov
+                names: [Михаил Булгаков]
+                born: 1891
+                died: 1940
+                about_ru: Русский писатель и драматург, врач по образованию.
+                about_en: A Russian writer and playwright, a doctor by training.
+                wikipedia_ru: https://ru.wikipedia.org/wiki/Булгаков,_Михаил_Афанасьевич
+                wikipedia_en: https://en.wikipedia.org/wiki/Mikhail_Bulgakov
+                sources: [wikipedia]
+                written_on: "2026-12-26"
+                written_by: claude-opus-5-6
+                books: 1
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NoAuthor"}
+    delete:
+      operationId: deleteAuthor
+      tags: [Change]
+      summary: Forget what is known about an author
+      description: The books stay.
+      security: [{ownerKey: []}]
+      responses:
+        "204": {description: Deleted}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NoAuthor"}
+  /api/v1/authors/import:
+    post:
+      operationId: importAuthors
+      tags: [Change]
+      summary: Add or replace many authors
+      description: A given author replaces all that was known about them. A name may belong to one author only.
+      security: [{ownerKey: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: array, maxItems: 500, items: {$ref: "#/components/schemas/Author"}}
+            example:
+              - {id: mikhail-bulgakov, name: Михаил Булгаков, names: [Михаил Булгаков], born: 1891, died: 1940}
+      responses:
+        "200":
+          description: How many authors were saved, and which entries were not
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [saved, rejected]
+                properties:
+                  saved: {type: integer}
+                  rejected:
+                    type: array
+                    items:
+                      type: object
+                      required: [index, id, error]
+                      properties:
+                        index: {type: integer}
+                        id: {type: [string, "null"]}
+                        error: {type: string}
+              example: {saved: 1, rejected: [{index: 1, id: somebody, error: "an author needs id, name, and names as they stand on the books"}]}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "413": {description: More than 500 authors, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}, example: {error: "at most 500 authors at once, got 501"}}}}
+        "415": {$ref: "#/components/responses/NotJson"}
   /api/v1/stats:
     get:
       operationId: getStats
@@ -346,7 +458,7 @@ paths:
       tags: [Read]
       summary: All names for completion while typing
       description: |
-        Titles, and the names of authors, series, places and characters with the number of their books. A page loads it
+        Titles, and the names of authors, series, places, events and characters with the number of their books. A page loads it
         once and completes in the browser. The answer has an `ETag`: with `If-None-Match` it is 304 until a book changes.
       responses:
         "200":
@@ -355,7 +467,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [books, authors, series, places, people]
+                required: [books, authors, series, places, events, people]
                 properties:
                   books:
                     type: array
@@ -364,12 +476,14 @@ paths:
                   authors: {$ref: "#/components/schemas/Counts"}
                   series: {$ref: "#/components/schemas/Counts"}
                   places: {$ref: "#/components/schemas/Counts"}
+                  events: {$ref: "#/components/schemas/Counts"}
                   people: {$ref: "#/components/schemas/Counts"}
               example:
                 books: [["101", "Мастер и Маргарита", "Михаил Булгаков"]]
                 authors: {Михаил Булгаков: 1}
                 series: {}
                 places: {Москва: 1, Иерусалим: 1}
+                events: {Великая Отечественная война: 1}
                 people: {Воланд: 1}
         "304": {description: Nothing has changed since the ETag that was sent}
         "401": {$ref: "#/components/responses/Unauthorized"}
@@ -426,6 +540,7 @@ components:
                 url: https://www.litres.ru/book/example-101/
                 download_links:
                   - {format: epub, url: "https://www.litres.ru/example/101.epub"}
+                cover: {path: /pictures/covers/101/0123456789ab, widths: [160, 320, 600], width: 600, height: 920}
                 rating_avg: 4.8
                 rating_count: 5210
                 my_rating: 5
@@ -436,7 +551,7 @@ components:
                 gist: Дьявол навещает Москву 1930-х
                 setting: invented
                 places:
-                  - {id: moscow, names: [Москва, Moscow], within: [Россия, Russia, Европа, Europe], role: main}
+                  - {id: moscow, names: [Москва, Moscow], kind: city, within: [Россия, Russia, Европа, Europe], role: main}
                 periods:
                   - {from: 1929, to: 1937, approximate: true}
                 index_basis: text_names
@@ -476,6 +591,7 @@ components:
             url: https://www.litres.ru/book/example-101/
             download_links:
               - {format: epub, url: "https://www.litres.ru/example/101.epub"}
+            cover: {path: /pictures/covers/101/0123456789ab, widths: [160, 320, 600], width: 600, height: 920}
             rating_avg: 4.8
             rating_count: 5210
             my_rating: 5
@@ -486,9 +602,11 @@ components:
             gist: Дьявол навещает Москву 1930-х
             setting: invented
             places:
-              - {id: moscow, names: [Москва, Moscow], within: [Россия, Russia, Европа, Europe], role: main}
+              - {id: moscow, names: [Москва, Moscow], kind: city, within: [Россия, Russia, Европа, Europe], role: main}
             periods:
               - {from: 1929, to: 1937, approximate: true}
+            events:
+              - {id: great-terror, names: [Большой террор, Great Purge], kind: repression, from: 1936, to: 1938, role: mentioned}
             people:
               - {name: Воланд, kind: fictional, role: main}
             keywords:
@@ -518,6 +636,12 @@ components:
         application/json:
           schema: {$ref: "#/components/schemas/Error"}
           example: {error: "no book with id 999"}
+    NoAuthor:
+      description: Nothing is known about such an author, or all their books are hidden from the caller
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {error: "no author with id somebody"}
     NotJson:
       description: "The body was not sent as `content-type: application/json`"
       content:
@@ -526,6 +650,39 @@ components:
           example: {error: "send the body as content-type: application/json"}
 
   schemas:
+    Author:
+      type: object
+      required: [id, name, names]
+      properties:
+        id: {type: string, maxLength: 64}
+        name: {type: string, maxLength: 2000}
+        name_en: {type: [string, "null"], maxLength: 2000}
+        names: {type: array, items: {type: string}, maxItems: 100, description: "As they stand on the books, pen names too"}
+        born: {type: [integer, "null"], description: The year; negative is BCE}
+        died: {type: [integer, "null"], description: The year; null also means that the author lives}
+        about_ru: {type: [string, "null"], maxLength: 6000, description: "Several sentences, compiled by an AI model"}
+        about_en: {type: [string, "null"], maxLength: 6000}
+        wikipedia_ru: {type: [string, "null"], format: uri, description: The article about the author; null when there is none}
+        wikipedia_en: {type: [string, "null"], format: uri}
+        wikidata: {type: [string, "null"], maxLength: 2000}
+        photo:
+          type: [object, "null"]
+          description: "The photo in several widths, shown with its author and licence; a file is `<path>-<width>.webp` on this host, such as `/pictures/authors/mikhail-bulgakov/0123456789ab-320.webp`"
+          required: [path, widths, width, height]
+          properties:
+            path: {type: string, description: "The address without the width; another picture gets another one"}
+            widths: {type: array, items: {type: integer}, description: "The widths there are, in pixels"}
+            width: {type: integer, minimum: 1, maximum: 20000, description: "The width of the original"}
+            height: {type: integer, minimum: 1, maximum: 20000, description: "The height of the original"}
+        photo_cropped: {type: [boolean, "null"], description: "Whether the site shows only a part of the original"}
+        photo_by: {type: [string, "null"], maxLength: 2000, description: Who took the photo}
+        photo_license: {type: [string, "null"], maxLength: 2000}
+        photo_license_url: {type: [string, "null"], format: uri}
+        photo_source: {type: [string, "null"], format: uri, description: The page of the original}
+        sources: {type: [array, "null"], items: {type: string}, description: What the texts were compiled from}
+        written_on: {type: [string, "null"], format: date}
+        written_by: {type: [string, "null"], maxLength: 2000, description: The AI model}
+        books: {type: integer, readOnly: true, description: Books in this library that the caller may see}
     ReviewPage:
       type: object
       required: [total, stars, page, pages, reviews]
@@ -586,6 +743,15 @@ components:
           maxItems: 100
           description: Links that work only with the owner's own litres sign-in; one with a session token is refused
           items: {$ref: "#/components/schemas/DownloadLink"}
+        cover:
+          type: [object, "null"]
+          description: "The cover in several widths; a file is `<path>-<width>.webp` on this host, such as `/pictures/covers/101/0123456789ab-320.webp`"
+          required: [path, widths, width, height]
+          properties:
+            path: {type: string, description: "The address without the width; another picture gets another one"}
+            widths: {type: array, items: {type: integer}, description: "The widths there are, in pixels"}
+            width: {type: integer, minimum: 1, maximum: 20000, description: "The width of the original"}
+            height: {type: integer, minimum: 1, maximum: 20000, description: "The height of the original"}
         rating_avg: {type: [number, integer, "null"], minimum: 0, maximum: 5, description: The average rating of the readers at litres}
         rating_count: {type: [integer, "null"], minimum: 0}
         my_rating: {type: [integer, "null"], minimum: 1, maximum: 5, description: "The rating of the owner; everybody sees it beside `my_review`, else only the owner"}
@@ -607,13 +773,14 @@ components:
         places:
           type: [array, "null"]
           maxItems: 100
-          description: Where the book takes place
+          description: Where the book takes place, with the rivers, mountains, seas and lakes that it names
           items:
             type: object
             required: [id, names]
             properties:
               id: {type: string}
               names: {type: array, items: {type: string}, description: "In Russian and English, also older names"}
+              kind: {type: string, description: "Such as `city`, `country`, `region`, `river`, `mountains`, `sea` or `lake`"}
               within: {type: array, items: {type: string}, description: The larger areas around it}
               role: {type: string, description: "`main`, `episode` or `mentioned`"}
         periods:
@@ -627,6 +794,21 @@ components:
               from: {type: integer}
               to: {type: integer}
               approximate: {type: boolean}
+        events:
+          type: [array, "null"]
+          maxItems: 100
+          description: "Historical events: wars, battles, revolutions, disasters"
+          items:
+            type: object
+            required: [id, names]
+            properties:
+              id: {type: string}
+              names: {type: array, items: {type: string}, description: In Russian and English}
+              kind: {type: string, description: "Such as `war`, `battle`, `revolution`, `uprising` or `disaster`"}
+              from: {type: integer, description: The year when it began; negative is BCE}
+              to: {type: integer}
+              within: {type: array, items: {type: string}, description: The larger events that it is a part of}
+              role: {type: string, description: "`main`, `episode` or `mentioned`"}
         people:
           type: [array, "null"]
           maxItems: 100

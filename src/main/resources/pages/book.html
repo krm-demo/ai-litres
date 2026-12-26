@@ -13,15 +13,17 @@
 <!--HEADER-->
 <main>
 <div class="book-head">
+<a class="cover" th:if="${b.cover != null}" th:href="${fmt.picture(b.cover, 1280)}"><img th:alt="${'Cover of ' + b.title}" sizes="(max-width:40rem) 144px, 200px" th:src="${fmt.picture(b.cover, 320)}" th:srcset="${fmt.pictures(b.cover)}" th:width="${b.cover.width}" th:height="${b.cover.height}"></a>
 <div>
 <h1 th:text="${b.title}"></h1>
 <p class="soft" th:if="${b.title_alt != null}" th:text="${b.title_alt}"></p>
 <p class="rating" th:if="${b.rating_avg != null}"><span class="stars" aria-hidden="true">★★★★★<span th:style="${'width:' + fmt.percent(b.rating_avg) + '%'}">★★★★★</span></span> <b th:text="${fmt.rating(b)}"></b> <span class="soft" th:text="${'of 5' + (b.rating_count == null ? '' : ', from ' + fmt.count(b.rating_count) + (b.rating_count == 1 ? ' reader' : ' readers') + ' on litres')}"></span></p>
 <p class="rating" th:if="${b.my_rating != null and b.my_review == null}"><span class="stars" aria-hidden="true">★★★★★<span th:style="${'width:' + fmt.percent(b.my_rating) + '%'}">★★★★★</span></span> <b th:text="${b.my_rating}"></b> <span class="soft">of 5, your own rating</span></p>
 <p th:if="${b.gist != null}" th:text="${b.gist}"></p>
-<ul class="tags" th:if="${b.periods != null or b.places != null}">
+<ul class="tags" th:if="${b.periods != null or b.places != null or b.events != null}">
   <li th:each="p : ${b.periods}"><a class="when" title="Years described" th:href="${'/?epoch_from=' + p.from + '&amp;epoch_to=' + p.to}" th:text="${fmt.years(p)}"></a></li>
-  <li th:each="p : ${b.places}" th:if="${p.role != 'mentioned'}"><a th:href="${'/?place=' + #uris.escapeQueryParam(p.names[0])}" th:text="${p.names[0]}"></a></li>
+  <li th:each="p : ${b.places}" th:if="${fmt.label(p)}"><a th:href="${'/?place=' + #uris.escapeQueryParam(p.names[0])}" th:text="${p.names[0]}"></a></li>
+  <li th:each="e, i : ${b.events}" th:if="${e.role == 'main' and i.index lt 5}"><a class="event" th:title="${'Event' + (e.from == null ? '' : ', ' + fmt.years(e))}" th:href="${'/?event=' + #uris.escapeQueryParam(e.names[0])}" th:text="${e.names[0]}"></a></li>
 </ul>
 </div>
 <a class="open" th:if="${b.url != null}" th:href="${b.url}" target="_blank" rel="noopener noreferrer">Open on litres ↗</a>
@@ -63,12 +65,17 @@
     </nav>
   </details>
 </section>
+<section class="author" th:each="a : ${authors}" th:if="${a.about_ru != null or a.about_en != null}"><!--ABOUT--></section>
 <div class="wide">
 <table class="facts">
-  <tr th:if="${b.authors != null and !b.authors.isEmpty()}"><th>Author</th><td><th:block th:each="a, i : ${b.authors}"><a th:href="${'/?author=' + #uris.escapeQueryParam(a)}" th:text="${a}"></a><th:block th:unless="${i.last}">, </th:block></th:block></td></tr>
+  <tr th:if="${b.authors != null and !b.authors.isEmpty()}"><th>Author</th><td><th:block th:each="a, i : ${b.authors}"><a th:href="${fmt.known(authors, a) != null ? '/authors/' + fmt.known(authors, a) : '/?author=' + #uris.escapeQueryParam(a)}" th:text="${a}"></a><th:block th:unless="${i.last}">, </th:block></th:block></td></tr>
   <tr th:if="${b.translators != null and !b.translators.isEmpty()}"><th>Translator</th><td th:text="${#strings.listJoin(b.translators, ', ')}"></td></tr>
   <tr th:if="${b.series != null and !b.series.isEmpty()}"><th>Series</th><td><th:block th:each="a, i : ${b.series}"><a th:href="${'/?series=' + #uris.escapeQueryParam(a)}" th:text="${a}"></a><th:block th:unless="${i.last}">, </th:block></th:block></td></tr>
   <tr th:if="${b.genres != null and !b.genres.isEmpty()}"><th>Genres</th><td th:text="${#strings.listJoin(b.genres, ', ')}"></td></tr>
+  <tr th:with="found=${fmt.ofKind(b.places, 'river')}" th:if="${!fmt.ofKind(b.places, 'river').isEmpty()}"><th>Rivers</th><td><th:block th:each="p, i : ${found}"><a th:href="${'/?place=' + #uris.escapeQueryParam(p.names[0])}" th:text="${p.names[0]}"></a><th:block th:unless="${i.last}">, </th:block></th:block></td></tr>
+  <tr th:with="found=${fmt.ofKind(b.places, 'mountains')}" th:if="${!fmt.ofKind(b.places, 'mountains').isEmpty()}"><th>Mountains</th><td><th:block th:each="p, i : ${found}"><a th:href="${'/?place=' + #uris.escapeQueryParam(p.names[0])}" th:text="${p.names[0]}"></a><th:block th:unless="${i.last}">, </th:block></th:block></td></tr>
+  <tr th:with="found=${fmt.ofKind(b.places, 'sea lake ocean')}" th:if="${!fmt.ofKind(b.places, 'sea lake ocean').isEmpty()}"><th>Seas and lakes</th><td><th:block th:each="p, i : ${found}"><a th:href="${'/?place=' + #uris.escapeQueryParam(p.names[0])}" th:text="${p.names[0]}"></a><th:block th:unless="${i.last}">, </th:block></th:block></td></tr>
+  <tr th:if="${!fmt.shown(b.events).isEmpty()}"><th>Events</th><td><th:block th:each="e, i : ${fmt.shown(b.events)}"><a th:href="${'/?event=' + #uris.escapeQueryParam(e.names[0])}" th:title="${e.from == null ? null : fmt.years(e)}" th:text="${e.names[0]}"></a><th:block th:unless="${i.last}">, </th:block></th:block></td></tr>
   <tr th:if="${b.people != null and !b.people.isEmpty()}"><th>Characters</th><td><th:block th:each="a, i : ${b.people}"><a th:href="${'/?q=' + #uris.escapeQueryParam(a.name)}" th:text="${a.name}"></a><th:block th:unless="${i.last}">, </th:block></th:block></td></tr>
   <tr th:if="${owner}"><th>Bought</th><td th:text="${b.purchased_at == null ? 'unknown' : b.purchased_at.replace('T', ' ')}"></td></tr>
   <tr><th>Written</th><td th:text="${b.date_written_at == null ? 'unknown' : fmt.date(b.date_written_at)}"></td></tr>

@@ -129,7 +129,7 @@ public final class DynamoBookStore implements BookStore {
         return Map.of("id", AttributeValue.fromS(id));
     }
 
-    private static AttributeValue toAttribute(Object v) {
+    static AttributeValue toAttribute(Object v) {
         return switch (v) {
             case String s -> AttributeValue.fromS(s);
             case Boolean b -> AttributeValue.fromBool(b);
@@ -144,7 +144,7 @@ public final class DynamoBookStore implements BookStore {
         };
     }
 
-    private static Map<String, Object> fromItem(Map<String, AttributeValue> item) {
+    static Map<String, Object> fromItem(Map<String, AttributeValue> item) {
         Map<String, Object> out = new LinkedHashMap<>();
         item.forEach((k, v) -> out.put(k, fromAttribute(v)));
         return out;
