@@ -23,8 +23,8 @@ This is a personal project, not affiliated with Litres.
 Read and try it on https://books.krm-demo.org/docs. The same as a file for programs:
 [openapi.yaml](src/main/resources/openapi.yaml), served at `/openapi.yaml`. The tests fail when it and the code differ.
 
-Everybody reads the books marked `is_public`, without the purchase dates, the reading progress and the owner's ratings
-(`Library.OWNER_ONLY`). The owner sees and changes everything with a key, sent as
+Everybody reads the books marked `is_public`, without the purchase dates, the reading progress, the owner's ratings and the
+marks of sent books (`Library.OWNER_ONLY`). The owner sees and changes everything with a key, sent as
 `Authorization: Bearer <key>`. A hidden book answers 404, exactly like one that does not exist.
 
 | Request | Answer |
@@ -82,6 +82,7 @@ nothing is written per request.
 | `format`, `source`, `language`, `isbn`, `rightholder`, `length_raw`, `art_type` | `format` is `ebook`, `audiobook` or `paper` |
 | `url`, `download_links` | The litres page, and a list of `{format, url}` that work only with the owner's own litres sign-in. Links with a session token are refused; `download_links` are shown only to the owner |
 | `rating_avg`, `rating_count`, `my_rating` | The readers' rating at litres, and the owner's one |
+| `sent` | To whom the owner has sent the book: a list of `{to, date, by}`, a short name, a date and optionally the way, such as `email`. Shown only to the owner; an import without it keeps it |
 | `gist`, `review_ru`, `review_en` | One sentence and a review, written by an AI model |
 | `places`, `periods`, `people`, `keywords`, `setting` | What the book describes: where, when, who, and which events. Years BCE are negative |
 | `index_basis`, `indexed_on`, `indexed_by` | What the model worked from (`full_text`, `text_names` or `description`), when, and which model |

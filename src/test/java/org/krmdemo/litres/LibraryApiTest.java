@@ -313,6 +313,30 @@ class LibraryApiTest {
     }
 
     @Test
+    void aSentBookIsRememberedThroughImportsAndOnlyTheOwnerSeesIt() {
+        String sent = """
+            [{"litres_id": 101, "title": "Мастер и Маргарита",
+              "sent": [{"to": "grandma", "date": "2020-06-01", "by": "email"}, {"to": "grandma", "date": "2021-07-14"}]}]""";
+        assertEquals(1, json(owner("POST", BOOKS + "/import", sent)).get("saved").asInt());
+        owner("POST", BOOKS + "/import", "[" + MASTER + "]");
+        JsonNode marks = json(owner("GET", BOOKS + "/101", null)).get("sent");
+        assertEquals(List.of("2020-06-01", "2021-07-14"), marks.findValuesAsText("date"));
+        assertTrue(owner("GET", "/books/101", null).body().contains("2020-06-01 to grandma by email"));
+        assertTrue(json(owner("GET", BOOKS + "/102", null)).get("sent").isNull());
+
+        // The book is public, the marks are not: neither in the book, nor in a list, nor in a search.
+        assertFalse(json(anonymous(BOOKS + "/101")).has("sent"));
+        assertFalse(json(anonymous(BOOKS)).get("books").get(0).has("sent"));
+        for (String url : List.of("/books/101", "/", BOOKS, BOOKS + "/101", "/api/v1/suggestions")) {
+            assertFalse(anonymous(url).body().contains("grandma"), url);
+        }
+        assertEquals("none", json(anonymous(BOOKS + "?q=grandma")).get("match").asText());
+        for (String wrong : List.of("[{\"to\": \"grandma\"}]", "[{\"to\": \"grandma\", \"date\": \"yesterday\"}]", "true")) {
+            assertEquals(400, owner("PATCH", BOOKS + "/101", "{\"sent\": " + wrong + "}").status(), wrong);
+        }
+    }
+
+    @Test
     void importReportsWrongBooksAndSavesTheOthers() {
         JsonNode r = json(owner("POST", BOOKS + "/import",
             "[{\"litres_id\": 7, \"title\": \"Good\"}, {\"litres_id\": 8}, {\"title\": \"No id\"}, 5, {\"litres_id\": 7, \"title\": \"Twice\"}]"));
