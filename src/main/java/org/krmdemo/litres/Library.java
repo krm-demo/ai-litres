@@ -69,6 +69,8 @@ public final class Library {
     static final int MAX_LIMIT = 200;
     static final int DEFAULT_LIMIT = 50;
     static final int MAX_IMPORT = 500;
+    /** Reviews of readers on one page. */
+    static final int REVIEWS = 50;
     /** Another running copy of the Lambda sees a change at the latest after this time. */
     static final Duration CACHE = Duration.ofSeconds(30);
     /** Everything is read again after this time, in case somebody changed the table past this service. */
@@ -105,11 +107,13 @@ public final class Library {
     }
 
     private final BookStore store;
+    private final ReviewStore reviews;
     private final Supplier<Instant> clock;
     private volatile Snapshot snapshot;
 
-    public Library(BookStore store, Supplier<Instant> clock) {
+    public Library(BookStore store, ReviewStore reviews, Supplier<Instant> clock) {
         this.store = store;
+        this.reviews = reviews;
         this.clock = clock;
     }
 
@@ -119,6 +123,84 @@ public final class Library {
             .filter(b -> visible(caller, b))
             .map(b -> view(caller, b))
             .orElseThrow(() -> new Refusal(404, "no book with id " + id));
+    }
+
+    /**
+     * One page of the reviews of the readers, counted from 1, with the totals of all pages. A book without reviews has
+     * one empty page.
+     */
+    public Map<String, Object> reviews(Caller caller, String id, int page) {
+        get(caller, id);
+        if (page < 1) {
+            throw new Refusal(400, "page must be 1 or more");
+        }
+        return reviews.page(id, page).orElseGet(() -> {
+            if (page > 1) {
+                throw new Refusal(404, "no page " + page + " of the reviews of book " + id);
+            }
+            return reviewPages(List.of()).getFirst();
+        });
+    }
+
+    /**
+     * Puts the given reviews in place of all that a book had; the order stays as given. A wrong entry is reported, the
+     * others are saved.
+     */
+    public Map<String, Object> importReviews(Caller caller, List<?> input) {
+        owner(caller);
+        if (input.size() > MAX_IMPORT) {
+            throw new Refusal(413, "at most " + MAX_IMPORT + " books at once, got " + input.size());
+        }
+        Set<String> books = snapshot().rows().stream().map(r -> text(r.stored(), "id")).collect(Collectors.toSet());
+        List<Map<String, Object>> rejected = new ArrayList<>();
+        Map<String, List<Map<String, Object>>> pages = new LinkedHashMap<>();
+        for (int i = 0; i < input.size(); i++) {
+            try {
+                if (!(input.get(i) instanceof Map<?, ?> m) || !m.keySet().equals(Set.of("id", "reviews"))
+                    || !(m.get("reviews") instanceof List<?> given)) {
+                    throw new Refusal(400, "an entry must be {\"id\", \"reviews\"}");
+                }
+                String id = BookFields.id(m.get("id") instanceof String s ? s : null);
+                if (!books.contains(id)) {
+                    throw new Refusal(404, "no book with id " + id);
+                }
+                if (pages.putIfAbsent(id, reviewPages(given.stream().map(BookFields::review).toList())) != null) {
+                    throw new Refusal(400, "id " + id + " is twice in the list");
+                }
+            } catch (Refusal r) {
+                Map<String, Object> problem = new LinkedHashMap<>();
+                problem.put("index", i);
+                problem.put("id", input.get(i) instanceof Map<?, ?> m && m.get("id") instanceof String s ? s : null);
+                problem.put("error", r.getMessage());
+                rejected.add(problem);
+            }
+        }
+        atOnce(pages.entrySet().stream().map(e -> (Runnable) () -> reviews.replace(e.getKey(), e.getValue())).toList());
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("saved", pages.size());
+        out.put("rejected", rejected);
+        return out;
+    }
+
+    /** The reviews of one book, page by page. Every page has the totals, so that one read is enough to show it. */
+    private static List<Map<String, Object>> reviewPages(List<Map<String, Object>> all) {
+        Map<String, Integer> stars = new LinkedHashMap<>();
+        for (long n = 5; n > 0; n--) {
+            long s = n;
+            stars.put(Long.toString(n), (int) all.stream().filter(r -> Long.valueOf(s).equals(r.get("stars"))).count());
+        }
+        List<Map<String, Object>> pages = new ArrayList<>();
+        int count = Math.max(1, (all.size() + REVIEWS - 1) / REVIEWS);
+        for (int i = 0; i < count; i++) {
+            Map<String, Object> page = new LinkedHashMap<>();
+            page.put("total", all.size());
+            page.put("stars", stars);
+            page.put("page", i + 1);
+            page.put("pages", count);
+            page.put("reviews", all.subList(i * REVIEWS, Math.min(all.size(), (i + 1) * REVIEWS)));
+            pages.add(page);
+        }
+        return pages;
     }
 
     /** Books by filters, in the order that {@link #SORTS} describes. */
@@ -298,6 +380,7 @@ public final class Library {
         if (!store.delete(BookFields.id(id))) {
             throw new Refusal(404, "no book with id " + id);
         }
+        reviews.replace(id, List.of());
         changed();
     }
 
@@ -331,17 +414,8 @@ public final class Library {
                 rejected.add(problem);
             }
         }
-        try (ExecutorService pool = Executors.newFixedThreadPool(IMPORT_THREADS, Thread.ofVirtual().factory())) {
-            List<Future<?>> saves = new ArrayList<>();
-            books.forEach(b -> saves.add(pool.submit(() -> store.merge(b))));
-            for (Future<?> save : saves) {
-                save.get();
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("import interrupted", e);
-        } catch (ExecutionException e) {
-            throw new IllegalStateException("saving a book failed", e.getCause());
+        try {
+            atOnce(books.stream().map(b -> (Runnable) () -> store.merge(b)).toList());
         } finally {
             changed();
         }
@@ -356,6 +430,25 @@ public final class Library {
     private static void owner(Caller caller) {
         if (caller != Caller.OWNER) {
             throw new Refusal(401, "only the owner may change the library: send the key as 'Authorization: Bearer KEY'");
+        }
+    }
+
+    /** Saves many things at the same time; the first failure is thrown after all have ended. */
+    private static void atOnce(List<Runnable> saves) {
+        try (ExecutorService pool = Executors.newFixedThreadPool(IMPORT_THREADS, Thread.ofVirtual().factory())) {
+            List<Future<?>> running = new ArrayList<>();
+            saves.forEach(s -> running.add(pool.submit(s)));
+            for (Future<?> save : running) {
+                save.get();
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("import interrupted", e);
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof Refusal r) {
+                throw r;
+            }
+            throw new IllegalStateException("saving failed", e.getCause());
         }
     }
 

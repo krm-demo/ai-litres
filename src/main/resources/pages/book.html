@@ -43,6 +43,26 @@
   <p th:text="${b.my_review}"></p>
   <p class="soft" th:if="${b.my_reviewed_at != null}" th:text="${'Написан на litres ' + b.my_reviewed_at.substring(0, 10)}"></p>
 </section>
+<section class="readers" id="reviews" lang="ru" th:if="${readers.total > 0}">
+  <h2>Отзывы читателей litres</h2>
+  <table class="bars"><tr th:each="s : ${readers.stars}"><td th:text="${s.key + ' ★'}"></td><td><div th:style="${'width:' + fmt.bar(readers.stars, s.value) + '%'}"></div></td><td th:text="${fmt.count(s.value)}"></td></tr></table>
+  <details th:open="${open}">
+    <summary th:text="${'Показать ' + fmt.reviews(readers.total)}"></summary>
+    <p class="soft">Номера читателей случайные. Те, кто за один день написал о пяти и более книгах, стоят в конце.<th:block th:if="${b.url != null}"> Оригиналы: <a th:href="${b.url}" target="_blank" rel="noopener noreferrer">страница книги на litres ↗</a></th:block></p>
+    <ol>
+      <li th:each="r : ${readers.reviews}" th:class="${fmt.hasty(r) ? 'hasty' : null}">
+        <p><span class="stars" th:if="${r.stars != null}" role="img" th:aria-label="${r.stars + ' из 5'}">★★★★★<span th:style="${'width:' + fmt.percent(r.stars) + '%'}">★★★★★</span></span><span class="soft" th:if="${r.stars == null}">без оценки</span> <b th:text="${r.source == 'livelib' ? 'Читатель LiveLib' : r.reader == null ? 'Читатель' : 'Читатель ' + r.reader}"></b> <span class="grade" th:if="${fmt.hasty(r)}" th:text="${fmt.reviews(r.per_day) + ' за день'}"></span><span class="grade" th:if="${!fmt.hasty(r) and r.written != null and r.written gt 1}" th:text="${fmt.reviews(r.written) + ' на книги этой библиотеки'}"></span> <span class="soft" th:if="${r.date != null}" th:text="${r.date}"></span></p>
+        <p th:if="${fmt.beginning(r.text) == null}" th:text="${r.text}"></p>
+        <details class="long" th:if="${fmt.beginning(r.text) != null}"><summary><span th:text="${fmt.beginning(r.text)}"></span></summary><p th:text="${r.text}"></p></details>
+      </li>
+    </ol>
+    <nav class="pages" aria-label="Страницы отзывов" th:if="${readers.pages > 1}">
+      <a th:if="${previous != null}" th:href="${previous}">← Назад</a>
+      <span class="soft" th:text="${readers.page + ' из ' + readers.pages}"></span>
+      <a th:if="${next != null}" th:href="${next}">Дальше →</a>
+    </nav>
+  </details>
+</section>
 <div class="wide">
 <table class="facts">
   <tr th:if="${b.authors != null and !b.authors.isEmpty()}"><th>Author</th><td><th:block th:each="a, i : ${b.authors}"><a th:href="${'/?author=' + #uris.escapeQueryParam(a)}" th:text="${a}"></a><th:block th:unless="${i.last}">, </th:block></th:block></td></tr>

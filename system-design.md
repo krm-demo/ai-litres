@@ -53,6 +53,7 @@ Action: sts:AssumeRole
 | `dynamodb:PutItem` | `ai-litres-books` | `POST /api/v1/books` |
 | `dynamodb:UpdateItem` | `ai-litres-books` | `PATCH`, the import, and counting the changes |
 | `dynamodb:DeleteItem` | `ai-litres-books` | `DELETE` |
+| `dynamodb:GetItem`, `PutItem`, `DeleteItem` | `ai-litres-reviews` | Showing, importing and removing the reviews of other readers |
 | `logs:CreateLogStream`, `logs:PutLogEvents` | its own log | Error messages |
 | `cloudwatch:GetMetricStatistics` | all metrics of the account, reading only | The number of its calls on `/stats`. AWS offers no narrower choice; the code asks only about itself |
 
@@ -86,10 +87,10 @@ as itself, and the guest list of the Lambda names it. The setting that makes it 
 - **The Free plan** covers CloudFront and the firewall together. If you ever cancel it, remove the firewall too:
   without the plan it costs about $6 a month.
 
-### 3. The table `ai-litres-books`
+### 3. The tables `ai-litres-books` and `ai-litres-reviews`
 
-It has no role, because it never calls anybody. It has no guest list either: inside one AWS account it is enough that
-the caller's role allows the action, and `FunctionRole` does. The table has no address of its own for visitors, so
+A table has no role, because it never calls anybody. It has no guest list either: inside one AWS account it is enough that
+the caller's role allows the action, and `FunctionRole` does. A table has no address of its own for visitors, so
 nobody reaches it around the Lambda without an AWS login of this account.
 
 ### 4. The bucket and the deployment
@@ -124,7 +125,7 @@ single call to DynamoDB is checked against the role.
 | A flood of requests | CloudFront absorbs network attacks, the firewall limits each IP, the Lambda runs at most 5 requests at once |
 | The bill of a flood | CloudFront's Free plan has no overage charges, and the limit of 5 caps the Lambda |
 | Somebody reads or changes your books | The owner's key |
-| A bug in our code | `FunctionRole`: one table, five actions |
+| A bug in our code | `FunctionRole`: two tables, only reading and writing items |
 | Listening on the network | HTTPS |
 
 A flood from very many addresses can still make the site slow or unavailable for a while. It cannot make it expensive.

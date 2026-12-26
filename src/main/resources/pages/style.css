@@ -36,6 +36,24 @@ th{color:var(--soft);font-weight:500}
 .mine .soft{margin-top:.5rem;font-size:.9rem}
 .review{position:relative;margin-top:1.5rem}
 .review h2{margin:0 6rem .75rem 0}
+/* the reviews of the readers: small, and folded until asked for */
+.readers{margin:1.5rem 0;font-size:.85rem}
+.readers h2{margin:0 0 .5rem;font-size:1.2rem}
+.readers summary{cursor:pointer;color:var(--link);margin:.6rem 0;font-size:1rem;width:max-content}
+.bars{width:22rem;max-width:100%}
+.bars td{padding:.1rem .5rem .1rem 0;border:0;white-space:nowrap}
+.bars td:nth-child(2){width:100%;vertical-align:middle}
+.bars div{height:.6rem;min-width:2px;border-radius:3px;background:#b7791f}
+.readers ol{list-style:none;margin:0;padding:0}
+.readers li{padding:.5rem 0;border-top:1px solid var(--line)}
+.readers li p{margin:.1rem 0;white-space:pre-line;overflow-wrap:anywhere}
+.readers .stars{font-size:1rem}
+.grade{display:inline-block;padding:0 .45rem;border:1px solid var(--line);border-radius:99px;background:var(--mark)}
+.hasty{opacity:.65}
+.hasty .grade{border-style:dashed}
+.long summary{width:auto;margin:.1rem 0;color:inherit;font-size:inherit;overflow-wrap:anywhere}
+.long[open] summary span{display:none}
+.long[open] summary::after{content:"Свернуть";color:var(--link)}
 /* The language switch of krm-demo.org: two-letter codes, the current one outlined */
 .lang-switch{position:absolute;top:0;right:0;display:flex;gap:.15rem}
 .lang-switch button{padding:.3rem .6rem;border:1px solid transparent;border-radius:.3rem;background:none;color:inherit;font-size:.85rem;font-weight:700;letter-spacing:.06em;line-height:1.2}

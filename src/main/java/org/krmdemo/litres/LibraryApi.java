@@ -129,6 +129,17 @@ public final class LibraryApi {
             answer.headers().put("cache-control", "private, no-cache");
             return answer;
         }
+        if (route.equals("/reviews/import")) {
+            only(method, "POST");
+            return json(200, library.importReviews(caller, body(r, List.class)));
+        }
+        if (route.startsWith("/books/") && route.endsWith("/reviews")) {
+            only(method, "GET");
+            known(q, Set.of("page"));
+            Integer page = number(q, "page");
+            return json(200, library.reviews(caller, route.substring("/books/".length(), route.length() - "/reviews".length()),
+                page == null ? 1 : page));
+        }
         if (route.startsWith("/books/")) {
             String id = route.substring("/books/".length());
             return switch (method) {
@@ -189,8 +200,10 @@ public final class LibraryApi {
             return html(200, pages.stats(caller, library.stats(caller, number(request.query(), "year")), callsBySpan()));
         }
         if (path.startsWith("/books/")) {
-            return html(200, pages.book(caller, library.get(caller, path.substring("/books/".length())),
-                language(request)));
+            String id = path.substring("/books/".length());
+            Integer page = number(request.query(), "reviews");
+            return html(200, pages.book(caller, library.get(caller, id), library.reviews(caller, id, page == null ? 1 : page),
+                page != null, language(request)));
         }
         if (path.equals("/login")) {
             return allow(html(200, pages.login()), pages.loginScriptSource());

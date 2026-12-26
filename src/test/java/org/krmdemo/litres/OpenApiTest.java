@@ -43,8 +43,12 @@ class OpenApiTest {
     void everyPathOfTheCodeIsDescribed() throws Exception {
         String code = Files.readString(Path.of("src/main/java/org/krmdemo/litres/LibraryApi.java"));
         Set<String> routes = new TreeSet<>();
-        Pattern.compile("route\\.(equals|startsWith)\\(\"([^\"]+)\"\\)").matcher(code).results()
-            .forEach(m -> routes.add("/api/v1" + m.group(2) + (m.group(1).equals("equals") ? "" : "{id}")));
+        Pattern.compile("route\\.(equals|startsWith|endsWith)\\(\"([^\"]+)\"\\)").matcher(code).results()
+            .forEach(m -> routes.add("/api/v1" + switch (m.group(1)) {
+                case "equals" -> m.group(2);
+                case "startsWith" -> m.group(2) + "{id}";
+                default -> "/books/{id}" + m.group(2);
+            }));
         assertEquals(routes, names(spec.get("paths")));
     }
 
@@ -61,10 +65,10 @@ class OpenApiTest {
 
     @Test
     void theDescribedParametersAreTheAllowedOnes() {
-        for (String path : List.of(BOOKS, BOOKS + "/search", "/api/v1/stats")) {
+        for (String path : List.of(BOOKS, BOOKS + "/search", BOOKS + "/{id}/reviews", "/api/v1/stats")) {
             Set<String> described = new TreeSet<>();
             spec.get("paths").get(path).get("get").get("parameters").forEach(p -> described.add(resolve(p).get("name").asText()));
-            String error = error(library.owner("GET", path + "?nothing=1" + (path.endsWith("search") ? "&title=x" : ""), null));
+            String error = error(library.owner("GET", path.replace("{id}", "101") + "?nothing=1" + (path.endsWith("search") ? "&title=x" : ""), null));
             assertTrue(error.endsWith("(allowed: " + String.join(", ", described) + ")"), path + ": " + error);
         }
         JsonNode limit = spec.at("/components/parameters/limit/schema");
@@ -119,6 +123,15 @@ class OpenApiTest {
         answers(200, "POST", BOOKS + "/import", BOOKS + "/import", "[{\"litres_id\": 8}, {\"litres_id\": 9, \"title\": \"x\"}]");
         assertEquals(0, LibraryApiTest.json(library.owner("POST", BOOKS + "/import", example(BOOKS + "/import", "post")))
             .get("rejected").size());
+        String reviews = BOOKS + "/{id}/reviews";
+        answers(200, "GET", reviews, BOOKS + "/101/reviews", null);
+        answers(200, "POST", "/api/v1/reviews/import", "/api/v1/reviews/import", example("/api/v1/reviews/import", "post"));
+        answers(200, "POST", "/api/v1/reviews/import", "/api/v1/reviews/import", "[{\"id\": \"999\", \"reviews\": []}, 5]");
+        assertEquals(1, LibraryApiTest.json(library.anonymous(BOOKS + "/101/reviews")).get("total").asInt());
+        answers(200, "GET", reviews, BOOKS + "/101/reviews?page=1", null);
+        answers(400, "GET", reviews, BOOKS + "/101/reviews?page=0", null);
+        answers(404, "GET", reviews, BOOKS + "/101/reviews?page=2", null);
+        answers(413, "POST", "/api/v1/reviews/import", "/api/v1/reviews/import", "[" + "0,".repeat(Library.MAX_IMPORT) + "0]");
         answers(204, "DELETE", book, BOOKS + "/103", null);
 
         answers(400, "GET", BOOKS, BOOKS + "?limit=0", null);

@@ -217,6 +217,82 @@ paths:
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "404": {$ref: "#/components/responses/NoBook"}
+  /api/v1/books/{id}/reviews:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}, example: "101"}
+    get:
+      operationId: listReviews
+      tags: [Read]
+      summary: What readers at litres wrote about a book
+      description: |
+        50 on a page. Readers who wrote about many books of this library come first, those who wrote about five or
+        more books in one day last. The number of a reader is random and has nothing to do with litres.
+      parameters:
+        - {name: page, in: query, description: Counted from 1, schema: {type: integer, minimum: 1, default: 1}}
+      responses:
+        "200":
+          description: One page, and the totals of all pages
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ReviewPage"}
+              example:
+                total: 1
+                stars: {"5": 0, "4": 1, "3": 0, "2": 0, "1": 0}
+                page: 1
+                pages: 1
+                reviews:
+                  - {reader: 4821, written: 12, per_day: 1, stars: 4, date: "2020-02-03", likes: 3, dislikes: 0, source: litres, text: Кот лучше всех}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NoBook"}
+  /api/v1/reviews/import:
+    post:
+      operationId: importReviews
+      tags: [Change]
+      summary: Replace the reviews of many books
+      description: Every review that a given book had before goes; the order of the new ones stays as given.
+      security: [{ownerKey: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              maxItems: 500
+              items:
+                type: object
+                required: [id, reviews]
+                properties:
+                  id: {type: string}
+                  reviews: {type: array, items: {$ref: "#/components/schemas/Review"}}
+            example:
+              - id: "101"
+                reviews:
+                  - {reader: 4821, written: 12, per_day: 1, stars: 4, date: "2020-02-03", likes: 3, dislikes: 0, source: litres, text: Кот лучше всех}
+      responses:
+        "200":
+          description: How many books were saved, and which entries were not
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [saved, rejected]
+                properties:
+                  saved: {type: integer}
+                  rejected:
+                    type: array
+                    items:
+                      type: object
+                      required: [index, id, error]
+                      properties:
+                        index: {type: integer}
+                        id: {type: [string, "null"]}
+                        error: {type: string}
+              example: {saved: 1, rejected: [{index: 1, id: "999", error: no book with id 999}]}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "413": {description: More than 500 books, or too long reviews, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}, example: {error: "at most 500 books at once, got 501"}}}}
+        "415": {$ref: "#/components/responses/NotJson"}
   /api/v1/stats:
     get:
       operationId: getStats
@@ -450,6 +526,28 @@ components:
           example: {error: "send the body as content-type: application/json"}
 
   schemas:
+    ReviewPage:
+      type: object
+      required: [total, stars, page, pages, reviews]
+      properties:
+        total: {type: integer, description: Reviews of the book on all pages}
+        stars: {$ref: "#/components/schemas/Counts"}
+        page: {type: integer}
+        pages: {type: integer}
+        reviews: {type: array, items: {$ref: "#/components/schemas/Review"}}
+    Review:
+      type: object
+      required: [text]
+      properties:
+        reader: {type: integer, description: A random number of the reader}
+        written: {type: integer, description: About how many books of this library the reader wrote}
+        per_day: {type: integer, description: About how many books the reader wrote in one day at most}
+        stars: {type: integer, minimum: 1, maximum: 5}
+        date: {type: string, format: date}
+        likes: {type: integer, minimum: 0}
+        dislikes: {type: integer, minimum: 0}
+        source: {type: string, description: "`litres`, or `livelib` for one that litres took from there, without a reader and a date"}
+        text: {type: string, maxLength: 40000}
     Words: {type: string, maxLength: 200}
     Status:
       type: string

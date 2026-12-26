@@ -56,7 +56,7 @@ class LibraryApiTest {
     @BeforeEach
     void setUp() {
         table = new LocalTable();
-        api = new LibraryApi(new Library(table.store, () -> now),
+        api = new LibraryApi(new Library(table.store, table.reviews, () -> now),
             new OwnerKey(HexFormat.of().formatHex(OwnerKey.hash(KEY))), calls);
         assertEquals(3, json(owner("POST", BOOKS + "/import", "[" + MASTER + "," + VOLUME_1 + "," + VOLUME_2 + "]"))
             .get("saved").asInt());
@@ -373,6 +373,49 @@ class LibraryApiTest {
     }
 
     @Test
+    void theReviewsOfTheReadersAreFoldedAndComePageByPage() {
+        assertFalse(anonymous("/books/101").body().contains("Отзывы читателей"));
+        List<String> many = new ArrayList<>();
+        many.add("{\"reader\": 7, \"written\": 12, \"per_day\": 1, \"stars\": 4, \"date\": \"2020-02-03\", \"source\": \"litres\", \"text\": \"<b>Кот</b> хорош\"}");
+        many.add("{\"source\": \"livelib\", \"text\": \"" + "длинно ".repeat(200) + "конец\"}");
+        for (int i = 0; i < Library.REVIEWS; i++) {
+            many.add("{\"reader\": 8, \"written\": 1, \"per_day\": 9, \"stars\": 5, \"text\": \"Супер " + i + "\"}");
+        }
+        String reviews = "[{\"id\": \"101\", \"reviews\": [" + String.join(",", many) + "]}, {\"id\": \"102\", \"reviews\": [{\"text\": \"тайна\"}]},"
+            + "{\"id\": \"103\", \"reviews\": [{\"text\": \"x\", \"name\": \"Somebody\"}]}]";
+        assertEquals(401, call("POST", "/api/v1/reviews/import", null, reviews).status());
+        JsonNode saved = json(owner("POST", "/api/v1/reviews/import", reviews));
+        assertEquals(2, saved.get("saved").asInt());
+        assertEquals("103", saved.get("rejected").get(0).get("id").asText(), "a name is refused");
+
+        JsonNode first = json(anonymous(BOOKS + "/101/reviews"));
+        assertEquals(52, first.get("total").asInt());
+        assertEquals("{\"5\":50,\"4\":1,\"3\":0,\"2\":0,\"1\":0}", first.get("stars").toString());
+        assertEquals(2, first.get("pages").asInt());
+        assertEquals(Library.REVIEWS, first.get("reviews").size());
+        assertEquals(2, json(anonymous(BOOKS + "/101/reviews?page=2")).get("reviews").size());
+        assertEquals(404, anonymous(BOOKS + "/102/reviews").status(), "the book is hidden");
+        assertFalse(anonymous("/books/102").body().contains("тайна"));
+
+        String page = anonymous("/books/101").body();
+        assertTrue(page.contains("Показать 52 отзыва") && page.contains("<details>"), page);
+        assertTrue(page.contains("Читатель 7") && page.contains("12 отзывов на книги этой библиотеки"), page);
+        assertTrue(page.contains("&lt;b&gt;Кот&lt;/b&gt; хорош") && page.contains("Читатель LiveLib"), page);
+        assertTrue(page.contains("9 отзывов за день") && page.contains("class=\"hasty\""), page);
+        assertTrue(page.contains("/books/101?reviews=2#reviews") && !page.contains("Супер 49"), page);
+        String second = anonymous("/books/101?reviews=2").body();
+        assertTrue(second.contains("<details open=\"open\">") && second.contains("Супер 49"), second);
+        assertEquals(404, anonymous("/books/101?reviews=3").status());
+
+        // Another import replaces all pages, and a deleted book takes its reviews along.
+        owner("POST", "/api/v1/reviews/import", "[{\"id\": \"101\", \"reviews\": [{\"text\": \"Один\"}]}]");
+        assertEquals(404, anonymous(BOOKS + "/101/reviews?page=2").status());
+        owner("DELETE", BOOKS + "/101", null);
+        owner("POST", BOOKS + "/import", "[" + MASTER + "]");
+        assertEquals(0, json(anonymous(BOOKS + "/101/reviews")).get("total").asInt());
+    }
+
+    @Test
     void importReportsWrongBooksAndSavesTheOthers() {
         JsonNode r = json(owner("POST", BOOKS + "/import",
             "[{\"litres_id\": 7, \"title\": \"Good\"}, {\"litres_id\": 8}, {\"title\": \"No id\"}, 5, {\"litres_id\": 7, \"title\": \"Twice\"}]"));
@@ -452,7 +495,7 @@ class LibraryApiTest {
 
     @Test
     void withoutAConfiguredKeyNobodyIsTheOwner() {
-        api = new LibraryApi(new Library(table.store, () -> now), new OwnerKey(""), calls);
+        api = new LibraryApi(new Library(table.store, table.reviews, () -> now), new OwnerKey(""), calls);
         assertEquals(401, call("GET", BOOKS, "Bearer ", null).status());
         assertEquals(401, owner("DELETE", BOOKS + "/101", null).status());
         assertEquals(List.of("101"), ids(anonymous(BOOKS)));
@@ -517,7 +560,7 @@ class LibraryApiTest {
         calls = () -> {
             throw new IllegalStateException("AWS does not answer");
         };
-        api = new LibraryApi(new Library(table.store, () -> now), new OwnerKey(""), calls);
+        api = new LibraryApi(new Library(table.store, table.reviews, () -> now), new OwnerKey(""), calls);
         assertEquals(200, anonymous("/stats").status());
         assertFalse(anonymous("/stats").body().contains("Lambda calls</th>"));
     }
@@ -586,7 +629,7 @@ class LibraryApiTest {
     @Test
     void changesOfAnotherCopyAreSeenAfterTheCacheTime() {
         assertEquals(3, ids(owner("GET", BOOKS, null)).size());
-        LibraryApi other = new LibraryApi(new Library(table.store, () -> now),
+        LibraryApi other = new LibraryApi(new Library(table.store, table.reviews, () -> now),
             new OwnerKey(HexFormat.of().formatHex(OwnerKey.hash(KEY))), calls);
         assertEquals(204, other.handle(new LibraryApi.Request("DELETE", BOOKS + "/103",
             Map.of("authorization", "Bearer " + KEY), Map.of(), null)).status());

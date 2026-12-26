@@ -1,13 +1,16 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   ai-litres: a personal book library (https://github.com/krm-demo/ai-litres).
-  One DynamoDB table and one Java 21 Lambda (SnapStart) behind its own function URL or, with DomainName, behind
+  Two DynamoDB tables (books, reviews) and one Java 21 Lambda (SnapStart) behind its own function URL or, with DomainName, behind
   CloudFront. Deploy in us-east-1 (CloudFront needs its certificate and firewall there). Use scripts/deploy.sh.
 
 Parameters:
   TableName:
     Type: String
     Default: ai-litres-books
+  ReviewsTableName:
+    Type: String
+    Default: ai-litres-reviews
   CodeBucket:
     Type: String
     Description: S3 bucket with the Lambda jar (scripts/deploy.sh creates and fills it)
@@ -69,6 +72,21 @@ Resources:
       PointInTimeRecoverySpecification:
         PointInTimeRecoveryEnabled: true
 
+  # Reviews of other readers: one item per page of them, id (of the book) and page. Everything in it can be imported again.
+  ReviewsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Ref ReviewsTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: id, AttributeType: S }
+        - { AttributeName: page, AttributeType: N }
+      KeySchema:
+        - { AttributeName: id, KeyType: HASH }
+        - { AttributeName: page, KeyType: RANGE }
+
   Logs:
     Type: AWS::Logs::LogGroup
     DeletionPolicy: Delete
@@ -94,6 +112,9 @@ Resources:
               - Effect: Allow
                 Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem, dynamodb:Scan]
                 Resource: !GetAtt Table.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem]
+                Resource: !GetAtt ReviewsTable.Arn
               - Effect: Allow
                 Action: [logs:CreateLogStream, logs:PutLogEvents]
                 Resource: !GetAtt Logs.Arn
@@ -122,6 +143,7 @@ Resources:
       Environment:
         Variables:
           TABLE: !Ref Table
+          REVIEWS_TABLE: !Ref ReviewsTable
           OWNER_KEY_SHA256: !Ref OwnerKeySha256
           # Faster start for a short-lived function: stop at the C1 compiler.
           JAVA_TOOL_OPTIONS: -XX:+TieredCompilation -XX:TieredStopAtLevel=1
