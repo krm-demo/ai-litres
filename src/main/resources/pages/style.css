@@ -29,6 +29,11 @@ th{color:var(--soft);font-weight:500}
 .rating b{font-size:1.15rem}
 .stars{position:relative;display:inline-block;color:var(--line);font-size:1.35rem;line-height:1;white-space:nowrap;vertical-align:-.05em}
 .stars>span{position:absolute;top:0;left:0;overflow:hidden}
+/* the owner's own review: below the one of the AI model, but the most visible one */
+.mine{margin:1.5rem 0;padding:.9rem 1.25rem;border-left:4px solid var(--link);border-radius:0 8px 8px 0;background:var(--mark)}
+.mine h2{margin:0 0 .4rem}
+.mine p{margin:0;font-size:1.15rem;white-space:pre-line;overflow-wrap:anywhere}
+.mine .soft{margin-top:.5rem;font-size:.9rem}
 .review{position:relative;margin-top:1.5rem}
 .review h2{margin:0 6rem .75rem 0}
 /* The language switch of krm-demo.org: two-letter codes, the current one outlined */

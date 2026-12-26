@@ -36,5 +36,5 @@ import the export again. Import a year before our era only into a service that a
 
 Edit the line of the book, then build and import the details as in the [README](../README.md#deploy-aws-account-owner).
 
-Not here, because this repository is public: purchase dates, reading status, the owner's ratings, texts of the books,
+Not here, because this repository is public: purchase dates, reading status, the owner's ratings and reviews, texts of the books,
 descriptions and reviews from Litres.

@@ -77,7 +77,7 @@ public final class Library {
     static final Set<String> SORTS = Set.of("rating", "bought", "written", "published", "title");
 
     private static final int IMPORT_THREADS = 16;
-    /** Fields only the owner sees, even on a public book. */
+    /** Fields only the owner sees, even on a public book; {@code my_rating} is for everybody beside the owner's review. */
     static final Set<String> OWNER_ONLY = Set.of("download_links", "is_public", "description", "purchased_at", "status",
         "is_finished", "read_percent", "finished_on", "last_read_at", "my_rating", "sent");
     /** Long fields that a list leaves out; one book has them. */
@@ -437,11 +437,16 @@ public final class Library {
         return caller == Caller.OWNER || Boolean.TRUE.equals(book.get("is_public"));
     }
 
+    /** Whether a visitor may not see a field. The owner's reviews are for everybody, and their stars belong to them. */
+    private static boolean hidden(Map<String, Object> book, String field) {
+        return OWNER_ONLY.contains(field) && !(field.equals("my_rating") && book.get("my_review") != null);
+    }
+
     /** A book as the caller sees it: every field in one order, an unknown one as null, status and format filled in. */
     private static Map<String, Object> view(Caller caller, Map<String, Object> book) {
         Map<String, Object> out = new LinkedHashMap<>();
         for (String field : BookFields.TYPES.keySet()) {
-            if (caller == Caller.OWNER || !OWNER_ONLY.contains(field)) {
+            if (caller == Caller.OWNER || !hidden(book, field)) {
                 out.put(field, book.get(field));
             }
         }
@@ -458,7 +463,7 @@ public final class Library {
     /** A book in a list: without the long fields. */
     private static Map<String, Object> listed(Caller caller, Row r) {
         Map<String, Object> out = new LinkedHashMap<>(r.view());
-        out.keySet().removeIf(k -> DETAILS.contains(k) || caller != Caller.OWNER && OWNER_ONLY.contains(k));
+        out.keySet().removeIf(k -> DETAILS.contains(k) || caller != Caller.OWNER && hidden(r.stored(), k));
         return out;
     }
 
