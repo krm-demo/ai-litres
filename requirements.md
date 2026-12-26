@@ -7,6 +7,18 @@ What the library service must do, seen from the outside. How it is built is in [
 *later* (a TODO, nothing is built).
 **(proposed)** marks a detail that the owner has not asked for or confirmed. Everything else is the owner's wish.
 
+**Before a change:** add the new wish here first, and look for rows that it contradicts. The newest decision of the owner
+wins; the old row is changed, not left beside it.
+
+## Words
+
+| Word | Meaning |
+|---|---|
+| Book | One entry of the library, with all its facts: what the owner bought, read or added. The API and the pages call it so too |
+| Item | Only the DynamoDB word for a stored record: one Book is one item of the table `ai-litres-books` |
+| Author | A person who wrote a Book. The Book comes first, the Author second |
+| Book file | A file with the content of a Book, kept apart from it (5.2) |
+
 ## The main question
 
 > Which books about this region, and maybe this period of history, did I read or buy?
@@ -33,6 +45,7 @@ What the library service must do, seen from the outside. How it is built is in [
 | 1.9 | Show the LiveLib rating too (proposed) | next |
 | 1.10 | Show the owner's own litres review on the page of the book, right below the one written by the AI, and mark the rated and reviewed books in the list with the owner's stars | live |
 | 1.11 | Show the reviews of other litres readers folded and in small print, with their stars. Readers are graded by how much they write: who writes many reviews in one day comes last | next |
+| 1.12 | The book files from the owner's `~/Downloads` are kept in S3. The content at litres has priority over a local file, because litres corrects mistakes that readers find | next |
 
 Books bought after the last export from litres are missing until the next export is loaded.
 
@@ -41,16 +54,25 @@ Books bought after the last export from litres are missing until the next export
 | # | Requirement | Status |
 |---|---|---|
 | 2.1 | The book list is public: a visitor sees it and searches it without signing in | live |
-| 2.2 | The start page shows a short list of the top 10 to 20 books: those with the best readers' rating at litres | live |
+| 2.2 | The start page shows a short list of 10 to 20 books: the newest in the library first (decided on 26 Dec 2026; before that, visitors saw the best rated first) | next |
 | 2.3 | Search by author, title, year written, year published and the epoch the book describes, and the context search of section 3 | live |
 | 2.4 | The main result of a search is the link to the book's page at litres. A user signed in there can download the book they bought, in the format they like | live |
 | 2.5 | Every book has a short readable review, written by the AI as its own summary | live |
 | 2.6 | The API page can be reached from the site | live |
 | 2.7 | The header has the bigger logo `[( krm-demo / books )]`; the small one stays | live |
 | 2.8 | The review is in Russian and in English, and the page shows one language at a time | live |
+| 2.9 | Books are in the order of purchase, newest first, wherever the reader has not chosen another order. A search by words still puts the best match first (proposed) | next |
+| 2.10 | Other orders to choose: year written, year published, readers' rating | live |
+| 2.11 | Show the cover of the book, in several sizes | next |
+| 2.12 | The covers are in a public S3 bucket, so that any page can refer to them and CloudFront caches them. It is not the closed bucket of the book files (5.2) | next |
+| 2.13 | Tell about the author in several sentences, compiled from what litres and Wikipedia say and not copied from them | next |
+| 2.14 | Show that an author is known enough to have an article in Wikipedia, with a link to it (the link is proposed) | next |
+| 2.15 | Show a photo of the author where a good one exists. An author without one is shown without it | next |
+| 2.16 | Authors are stored in the database, apart from the books. On the site the book is primary and the author secondary | next |
 
 The years come from litres and can be wrong: the year written is sometimes that of a later edition, and the year published
 often only repeats it. Known corrections are in [library/original-years.json](library/original-years.json).
+They win over litres: the priority of litres in 1.12 is about the content of a book, not about its years (proposed).
 
 ## 3. Context search: place, period and names
 
@@ -63,6 +85,9 @@ often only repeats it. Known corrections are in [library/original-years.json](li
 | 3.5 | Suggest places and names while the user types, as fast as auto-completion | live |
 | 3.6 | Accept other names of the same place, in Russian and English: Бомбей, Мумбаи, Bombay (proposed) | live |
 | 3.7 | Say for each found book why it matched (proposed) | live |
+| 3.8 | Rivers (Volga, Lena, Amazon) and mountains (Caucasus, Carpathians, Alps) are attributes of a Book, and can be searched like cities and countries | next |
+| 3.9 | Historical events are attributes of a Book, and can be searched: the Second World War, the Napoleonic Wars, the Crimean War | next |
+| 3.10 | A well-known battle may be a part of a larger event: Stalingrad belongs to the Second World War. A search for the war also finds the books about the battle (the last part is proposed) | next |
 
 For fantasy and science fiction the place and the period may stay unknown. Unknown is empty, never guessed.
 
@@ -77,7 +102,7 @@ Lambda. The search of [krm-demo.org](https://krm-demo.org) is the example to fol
 |---|---|---|
 | 4.1 | An AI model fills in one record per book, in a fixed structure: places, periods, people | live |
 | 4.2 | Every book also gets a short technical review: the words that people are most likely to search for, tied to a time and a place | live |
-| 4.3 | The record is part of the library item and says when it was made and by which AI model | live |
+| 4.3 | The record is part of the Book and says when it was made and by which AI model | live |
 | 4.4 | It also says what it was made from (the litres description or the text), so that a reader knows how far to trust it (proposed) | live |
 | 4.5 | A fact that the AI inferred, and did not read in the source, is marked on the site (proposed). So far only the [index file](library/README.md) marks it | next |
 | 4.6 | A record can be made again later, by a better model or from the full text, and replaces the old one (proposed) | live |
@@ -94,7 +119,7 @@ Lambda. The search of [krm-demo.org](https://krm-demo.org) is the example to fol
 | 5.1 | Never give a book, or a part of its text, to anybody | live |
 | 5.2 | The book files are kept in a closed S3 bucket with versions, described in their own DynamoDB table and marked as not published. The site neither shows nor serves them, and they never go into this repository (decided on 26 Dec 2026) | live |
 | 5.3 | Reviews written by other litres users are shown to everybody, without names: a random number stands for the reader (decided on 25 Dec 2026) | next |
-| 5.4 | Purchase dates and the owner's own stars are seen only by the owner, also when the book is public. The owner's own reviews, with their stars, are for everybody (decided on 25 Dec 2026) | live |
+| 5.4 | Purchase dates and the owner's own stars are seen only by the owner, also when the book is public. The owner's own reviews, with their stars, are for everybody (decided on 25 Dec 2026). Visitors get the order of purchase (2.9), but never the dates (proposed) | live |
 | 5.5 | Which books the owner has read, and when, is seen only by the owner, except what a review of theirs tells (proposed) | live |
 | 5.6 | A single book can still be hidden. Visitors are not told that it exists, and no suggestion or count comes from it (proposed) | live |
 | 5.7 | This repository is public. Of the library data only [library/](library/README.md) is in it: never purchase dates, reading status, the owner's stars and reviews, whom a book was sent to, or texts from litres | live |
@@ -102,7 +127,7 @@ Lambda. The search of [krm-demo.org](https://krm-demo.org) is the example to fol
 ## 6. Cost
 
 The service should cost about $0 a month, without paid extras such as a separate firewall.
-The book files in S3 cost a few cents a month.
+The book files in S3 cost a few cents a month, and the covers should not cost more (proposed).
 
 ## 7. Later
 
