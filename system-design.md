@@ -18,6 +18,7 @@ Everything here comes from one file, [infra/library-api.yaml](infra/library-api.
 | Table | `ai-litres-books` | No, it never calls anybody | Nothing on the table itself. `FunctionRole` says that the Lambda may |
 | Log | `/aws/lambda/ai-litres-api` | No | The same: `FunctionRole` says that the Lambda may write |
 | Bucket with the jar | `ai-litres-artifacts-<account>` | No | Your own AWS user, when `scripts/deploy.sh` runs |
+| Bucket and table of the book files | `ai-litres-files-<account>`, `ai-litres-files` | No | Your own AWS user, when `scripts/upload-books.py` runs. `FunctionRole` does not name them, so the Lambda cannot reach them |
 | You and other visitors | | No, visitors are never known to AWS | |
 
 There are only two kinds of permission here:

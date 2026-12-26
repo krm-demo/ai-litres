@@ -164,6 +164,29 @@ The visit counter must know the address once: in a clone of ai-sites-visits,
 
 This uses CloudFront's Free plan, which accounts on the AWS Free Tier cannot have.
 
+### The book files
+
+The owner's MOBI files are kept apart from the site, in their own stack `ai-litres-files`: a closed S3 bucket with versions
+and a DynamoDB table. The Lambda has no access to either, so the site can neither show nor serve them.
+
+```bash
+aws cloudformation deploy --region us-east-1 --stack-name ai-litres-files --template-file infra/book-files.yaml
+scripts/upload-books.py --report report.json ~/Downloads     # any number of folders; safe to repeat
+```
+
+An object is `books/<SHA-256>.mobi`, so a duplicate is stored once. Its item in the table `ai-litres-files`:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `sha256` | string, the key | SHA-256 of the file, in hex |
+| `title`, `authors` | string, list | As written inside the file |
+| `fileDate` | string | Date of the file on the computer, UTC; the earliest one of its copies |
+| `size` | number | Bytes |
+| `s3Key` | string | Name of the object in the bucket |
+| `fileNames` | list | Names of the file and its copies on the computer |
+| `published` | boolean | `false` until the owner decides otherwise |
+| `litresId` | string | `id` of the book in `ai-litres-books`; absent when no single book matches |
+
 ## License
 
 Licensed under the [Apache License 2.0](LICENSE). If you redistribute this project or a work based on it, keep the attribution from the [NOTICE](NOTICE) file, as section 4 of the license requires.
