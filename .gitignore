@@ -12,6 +12,8 @@ my-reviews.json
 mine.json
 readers.json
 *.jsonl.gz
+*.mobi
+*.prc
 
 # Java
 target/

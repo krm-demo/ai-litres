@@ -92,7 +92,7 @@ Lambda. The search of [krm-demo.org](https://krm-demo.org) is the example to fol
 | # | Requirement | Status |
 |---|---|---|
 | 5.1 | Never give a book, or a part of its text, to anybody | live |
-| 5.2 | The book texts stay on the owner's computer for now, and never go into this repository | live |
+| 5.2 | The book files are kept in a closed S3 bucket with versions, described in their own DynamoDB table and marked as not published. The site neither shows nor serves them, and they never go into this repository (decided on 26 Dec 2026) | live |
 | 5.3 | Reviews written by other litres users are shown to everybody, without names: a random number stands for the reader (decided on 25 Dec 2026) | next |
 | 5.4 | Purchase dates and the owner's own stars are seen only by the owner, also when the book is public. The owner's own reviews, with their stars, are for everybody (decided on 25 Dec 2026) | live |
 | 5.5 | Which books the owner has read, and when, is seen only by the owner, except what a review of theirs tells (proposed) | live |
@@ -102,6 +102,7 @@ Lambda. The search of [krm-demo.org](https://krm-demo.org) is the example to fol
 ## 6. Cost
 
 The service should cost about $0 a month, without paid extras such as a separate firewall.
+The book files in S3 cost a few cents a month.
 
 ## 7. Later
 
@@ -117,10 +118,6 @@ To decide when the work starts:
 
 - Does litres let a review be edited and posted from outside its own site? This must be checked first.
 - How does it act for the owner at litres, when the service must not keep a litres password?
-
-### TODO: book texts in S3
-
-The texts are saved in S3 later, in a bucket closed to the public. Requirement 5.1 still holds.
 
 ### TODO: books sent to a family member's Kindle
 
