@@ -67,7 +67,7 @@ Books bought after the last export from litres are missing until the next export
 | 2.12 | The covers are in S3 and have public addresses, so that any page can refer to them and CloudFront caches them. The bucket itself is read only by CloudFront (proposed). It is not the closed bucket of the book files (5.2) | live |
 | 2.13 | Tell about the author in several sentences, compiled from what litres and Wikipedia say and not copied from them | live |
 | 2.14 | Show that an author is known enough to have an article in Wikipedia, with a link to it (the link is proposed) | live |
-| 2.15 | Show a photo of the author where a good one exists. An author without one is shown without it | next |
+| 2.15 | Show a photo of the author where a good one exists. An author without one is shown without it | live |
 | 2.16 | Authors are stored in the database, apart from the books. On the site the book is primary and the author secondary | live |
 
 The years come from litres and can be wrong: the year written is sometimes that of a later edition, and the year published
