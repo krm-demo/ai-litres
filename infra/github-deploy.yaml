@@ -1,0 +1,67 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  ai-litres-github: lets GitHub Actions on main of krm-demo/ai-litres put a new jar into the running stack ai-litres,
+  without stored AWS keys. Created once by the owner; the workflow cannot change it.
+
+Resources:
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: ai-litres-github-deploy
+      Description: GitHub Actions of krm-demo/ai-litres (main only) replace the code of the Lambda, nothing else
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              # The provider exists already: infra/github-oidc-role.yaml of krm-demo/ai-plans-instr made it.
+              Federated: !Sub arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                # Exactly main: not another branch, not a pull request, not a fork. GitHub has two spellings of it.
+                token.actions.githubusercontent.com:sub:
+                  - repo:krm-demo/ai-litres:ref:refs/heads/main
+                  - repo:krm-demo@149853618/ai-litres@1506426221:ref:refs/heads/main
+      Policies:
+        - PolicyName: replace-the-code
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: Jar
+                Effect: Allow
+                Action: [s3:PutObject, s3:GetObject]
+                Resource: !Sub arn:aws:s3:::ai-litres-artifacts-${AWS::AccountId}/lambda/*
+              # CloudFormation works with the rights of this role, so an update can change only what is listed below.
+              - Sid: Stack
+                Effect: Allow
+                Action:
+                  - cloudformation:DescribeStacks
+                  - cloudformation:DescribeStackEvents
+                  - cloudformation:GetTemplate
+                  - cloudformation:UpdateStack
+                Resource: !Sub arn:aws:cloudformation:us-east-1:${AWS::AccountId}:stack/ai-litres/*
+              - Sid: Code
+                Effect: Allow
+                Action:
+                  - lambda:GetAlias
+                  - lambda:GetFunction
+                  - lambda:GetFunctionConfiguration
+                  - lambda:ListVersionsByFunction
+                  - lambda:PublishVersion
+                  - lambda:UpdateAlias
+                  - lambda:UpdateFunctionCode
+                Resource:
+                  - !Sub arn:aws:lambda:us-east-1:${AWS::AccountId}:function:ai-litres-api
+                  - !Sub arn:aws:lambda:us-east-1:${AWS::AccountId}:function:ai-litres-api:*
+              # A new version replaces the old one. Only versions: the function itself has no ":" after its name.
+              - Sid: OldVersion
+                Effect: Allow
+                Action: lambda:DeleteFunction
+                Resource: !Sub arn:aws:lambda:us-east-1:${AWS::AccountId}:function:ai-litres-api:*
+
+Outputs:
+  RoleArn:
+    Value: !GetAtt Role.Arn

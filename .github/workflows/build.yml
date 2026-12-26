@@ -1,6 +1,7 @@
 name: Build
 
 # Every push and pull request: compile, run the tests, keep the Lambda jar as an artifact.
+# On main the tested jar then goes to books.krm-demo.org (scripts/deploy-code.sh).
 on:
   push:
   pull_request:
@@ -21,12 +22,40 @@ jobs:
           cache: maven
       - name: Build and test
         run: mvn -B verify
-      - name: Check the CloudFormation template
+      - name: Check the CloudFormation templates
         run: |
           pip install --quiet cfn-lint
-          cfn-lint infra/library-api.yaml
+          cfn-lint infra/*.yaml
       - uses: actions/upload-artifact@v4
         with:
           name: ai-litres-jar
           path: target/ai-litres.jar
           retention-days: 14
+
+  # Without stored AWS keys: AWS trusts main of this repository only, and only to replace the code of the Lambda
+  # (infra/github-deploy.yaml). Pull requests and forks never get here.
+  deploy:
+    needs: build
+    if: github.repository == 'krm-demo/ai-litres' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: ai-litres-stack
+      cancel-in-progress: false   # never cut a stack update in the middle
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: ai-litres-jar
+          path: target
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE }}   # its address holds the number of the AWS account
+          aws-region: us-east-1
+          mask-aws-account-id: true
+      - run: scripts/deploy-code.sh target/ai-litres.jar
