@@ -188,6 +188,15 @@ book. The key of a file is its address: `pictures/<kind>/<id>/<hash>-<width>.web
 more than the original has. Another picture gets another name, so browsers and CloudFront keep a file for a year.
 [scripts/pictures.py](scripts/pictures.py) makes the files. `PICTURES=<folder> scripts/local.sh` shows them locally.
 
+### After a merge
+
+Every merge into `main` puts the tested jar on the site by itself: the job `deploy` of
+[build.yml](.github/workflows/build.yml) runs [scripts/deploy-code.sh](scripts/deploy-code.sh). It stores no AWS keys and
+may only replace the code of the Lambda ([infra/github-deploy.yaml](infra/github-deploy.yaml), created once by the owner;
+its output `RoleArn` is the repository secret `AWS_DEPLOY_ROLE`).
+When `infra/library-api.yaml` has changed, the job stops, and the release goes through `scripts/deploy.sh`. Imports stay
+by hand, because they need the owner's key.
+
 ### The book files
 
 The owner's MOBI files are kept apart from the site, in their own stack `ai-litres-files`: a closed S3 bucket with versions
