@@ -8,6 +8,7 @@ name: Load
 #   reviews/<name>/*.json   reviews of other readers                      scripts/import-reviews.sh
 # By hand (Actions > Load > Run workflow): the same for files that did not change, and pictures. Pictures are too big for
 # git: a release of the private repository holds them as pictures.tar with the folder pictures/ (scripts/pictures.py).
+# The texts about the authors are public, so they come from ai-litres itself (scripts/import-authors.sh).
 on:
   push:
     branches: [main]
@@ -20,6 +21,10 @@ on:
       pictures:
         description: Tag of the release with pictures.tar; they go first
         default: ''
+      authors:
+        description: Send library/authors.json of ai-litres, after the pictures
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -86,3 +91,8 @@ jobs:
             echo "== $DIR"
             app/scripts/import-reviews.sh "$URL" "$DIR"
           done
+      - name: Send the authors
+        if: inputs.authors
+        env:
+          AI_LITRES_KEY: ${{ secrets.LIBRARY_KEY }}
+        run: app/scripts/import-authors.sh "$URL"

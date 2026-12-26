@@ -34,10 +34,25 @@ if [ -z "$SAME_CODE" ]; then
   aws s3 cp --only-show-errors "$JAR" "s3://$BUCKET/$KEY"
 fi
 echo "== $LIVE -> $KEY"
-# Settings that are not named here keep their last value.
-aws cloudformation deploy --stack-name "$STACK" --template-file "$TEMPLATE" --no-fail-on-empty-changeset \
-  --capabilities CAPABILITY_IAM --role-arn "arn:aws:iam::$ACCOUNT:role/ai-litres-cloudformation" \
-  --parameter-overrides CodeKey="$KEY" LambdaLimit="arn:aws:iam::$ACCOUNT:policy/ai-litres-lambda-limit" || {
+# Settings that are not named here keep their last value. Not "aws cloudformation deploy": it needs one more right.
+PARAMETERS=("ParameterKey=CodeKey,ParameterValue=$KEY"
+  "ParameterKey=LambdaLimit,ParameterValue=arn:aws:iam::$ACCOUNT:policy/ai-litres-lambda-limit")
+for NAME in $(stack 'Parameters[].ParameterKey'); do
+  case "$NAME" in CodeKey | LambdaLimit) continue ;; esac
+  if grep -q "^  $NAME:\$" "$TEMPLATE"; then PARAMETERS+=("ParameterKey=$NAME,UsePreviousValue=true"); fi
+done
+CHANGES="github-$(git rev-parse --short HEAD)-$(date +%s)"
+aws cloudformation create-change-set --stack-name "$STACK" --change-set-name "$CHANGES" --change-set-type UPDATE \
+  --template-body "file://$TEMPLATE" --capabilities CAPABILITY_IAM --parameters "${PARAMETERS[@]}" \
+  --role-arn "arn:aws:iam::$ACCOUNT:role/ai-litres-cloudformation" >/dev/null
+changes() { aws cloudformation describe-change-set --stack-name "$STACK" --change-set-name "$CHANGES" --query "$1" --output text; }
+aws cloudformation wait change-set-create-complete --stack-name "$STACK" --change-set-name "$CHANGES" || {
+  changes StatusReason >&2
+  exit 1
+}
+changes 'Changes[].ResourceChange.[Action, LogicalResourceId, Replacement]'
+aws cloudformation execute-change-set --stack-name "$STACK" --change-set-name "$CHANGES"
+aws cloudformation wait stack-update-complete --stack-name "$STACK" || {
   aws cloudformation describe-stack-events --stack-name "$STACK" --max-items 60 --output text \
     --query "StackEvents[?contains(ResourceStatus, 'FAILED')].[LogicalResourceId, ResourceStatusReason]" >&2
   exit 1
