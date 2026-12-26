@@ -294,6 +294,117 @@ paths:
         "401": {$ref: "#/components/responses/Unauthorized"}
         "413": {description: More than 500 books, or too long reviews, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}, example: {error: "at most 500 books at once, got 501"}}}}
         "415": {$ref: "#/components/responses/NotJson"}
+  /api/v1/authors:
+    get:
+      operationId: listAuthors
+      tags: [Read]
+      summary: All authors that something is known about
+      description: Only authors of books that the caller may see. A book has its authors as names; `names` here has the same ones.
+      responses:
+        "200":
+          description: The authors by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, authors]
+                properties:
+                  total: {type: integer}
+                  authors:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, names, books]
+                      properties:
+                        id: {type: string}
+                        name: {type: string}
+                        names: {type: array, items: {type: string}}
+                        books: {type: integer}
+              example:
+                total: 1
+                authors: [{id: mikhail-bulgakov, name: Михаил Булгаков, names: [Михаил Булгаков], books: 1}]
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/v1/authors/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}, example: mikhail-bulgakov}
+    get:
+      operationId: getAuthor
+      tags: [Read]
+      summary: One author
+      responses:
+        "200":
+          description: The author, every field, an unknown one as null
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Author"}
+              example:
+                id: mikhail-bulgakov
+                name: Михаил Булгаков
+                name_en: Mikhail Bulgakov
+                names: [Михаил Булгаков]
+                born: 1891
+                died: 1940
+                about_ru: Русский писатель и драматург, врач по образованию.
+                about_en: A Russian writer and playwright, a doctor by training.
+                wikipedia_ru: https://ru.wikipedia.org/wiki/Булгаков,_Михаил_Афанасьевич
+                wikipedia_en: https://en.wikipedia.org/wiki/Mikhail_Bulgakov
+                sources: [wikipedia]
+                written_on: "2026-12-26"
+                written_by: claude-opus-5-6
+                books: 1
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NoAuthor"}
+    delete:
+      operationId: deleteAuthor
+      tags: [Change]
+      summary: Forget what is known about an author
+      description: The books stay.
+      security: [{ownerKey: []}]
+      responses:
+        "204": {description: Deleted}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NoAuthor"}
+  /api/v1/authors/import:
+    post:
+      operationId: importAuthors
+      tags: [Change]
+      summary: Add or replace many authors
+      description: A given author replaces all that was known about them. A name may belong to one author only.
+      security: [{ownerKey: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: array, maxItems: 500, items: {$ref: "#/components/schemas/Author"}}
+            example:
+              - {id: mikhail-bulgakov, name: Михаил Булгаков, names: [Михаил Булгаков], born: 1891, died: 1940}
+      responses:
+        "200":
+          description: How many authors were saved, and which entries were not
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [saved, rejected]
+                properties:
+                  saved: {type: integer}
+                  rejected:
+                    type: array
+                    items:
+                      type: object
+                      required: [index, id, error]
+                      properties:
+                        index: {type: integer}
+                        id: {type: [string, "null"]}
+                        error: {type: string}
+              example: {saved: 1, rejected: [{index: 1, id: somebody, error: "an author needs id, name, and names as they stand on the books"}]}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "413": {description: More than 500 authors, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}, example: {error: "at most 500 authors at once, got 501"}}}}
+        "415": {$ref: "#/components/responses/NotJson"}
   /api/v1/stats:
     get:
       operationId: getStats
@@ -525,6 +636,12 @@ components:
         application/json:
           schema: {$ref: "#/components/schemas/Error"}
           example: {error: "no book with id 999"}
+    NoAuthor:
+      description: Nothing is known about such an author, or all their books are hidden from the caller
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {error: "no author with id somebody"}
     NotJson:
       description: "The body was not sent as `content-type: application/json`"
       content:
@@ -533,6 +650,39 @@ components:
           example: {error: "send the body as content-type: application/json"}
 
   schemas:
+    Author:
+      type: object
+      required: [id, name, names]
+      properties:
+        id: {type: string, maxLength: 64}
+        name: {type: string, maxLength: 2000}
+        name_en: {type: [string, "null"], maxLength: 2000}
+        names: {type: array, items: {type: string}, maxItems: 100, description: "As they stand on the books, pen names too"}
+        born: {type: [integer, "null"], description: The year; negative is BCE}
+        died: {type: [integer, "null"], description: The year; null also means that the author lives}
+        about_ru: {type: [string, "null"], maxLength: 6000, description: "Several sentences, compiled by an AI model"}
+        about_en: {type: [string, "null"], maxLength: 6000}
+        wikipedia_ru: {type: [string, "null"], format: uri, description: The article about the author; null when there is none}
+        wikipedia_en: {type: [string, "null"], format: uri}
+        wikidata: {type: [string, "null"], maxLength: 2000}
+        photo:
+          type: [object, "null"]
+          description: "The photo in several widths, shown with its author and licence; a file is `<path>-<width>.webp` on this host, such as `/pictures/authors/mikhail-bulgakov/0123456789ab-320.webp`"
+          required: [path, widths, width, height]
+          properties:
+            path: {type: string, description: "The address without the width; another picture gets another one"}
+            widths: {type: array, items: {type: integer}, description: "The widths there are, in pixels"}
+            width: {type: integer, minimum: 1, maximum: 20000, description: "The width of the original"}
+            height: {type: integer, minimum: 1, maximum: 20000, description: "The height of the original"}
+        photo_cropped: {type: [boolean, "null"], description: "Whether the site shows only a part of the original"}
+        photo_by: {type: [string, "null"], maxLength: 2000, description: Who took the photo}
+        photo_license: {type: [string, "null"], maxLength: 2000}
+        photo_license_url: {type: [string, "null"], format: uri}
+        photo_source: {type: [string, "null"], format: uri, description: The page of the original}
+        sources: {type: [array, "null"], items: {type: string}, description: What the texts were compiled from}
+        written_on: {type: [string, "null"], format: date}
+        written_by: {type: [string, "null"], maxLength: 2000, description: The AI model}
+        books: {type: integer, readOnly: true, description: Books in this library that the caller may see}
     ReviewPage:
       type: object
       required: [total, stars, page, pages, reviews]

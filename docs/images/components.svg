@@ -12,10 +12,11 @@
 <rect x="560" y="90" width="170" height="70" rx="8" fill="#eef3fb" stroke="#123a73" stroke-width="1.5"/>
 <text x="645.0" y="121.0" font-size="14" fill="#1b2430" text-anchor="middle" font-weight="600">Lambda</text>
 <text x="645.0" y="139.0" font-size="12" fill="#5b6778" text-anchor="middle" font-weight="400">ai-litres-api:live</text>
-<rect x="830" y="90" width="150" height="70" rx="8" fill="#eef3fb" stroke="#123a73" stroke-width="1.5"/>
-<text x="905.0" y="112.0" font-size="14" fill="#1b2430" text-anchor="middle" font-weight="600">DynamoDB tables</text>
-<text x="905.0" y="130.0" font-size="12" fill="#5b6778" text-anchor="middle" font-weight="400">ai-litres-books</text>
-<text x="905.0" y="148.0" font-size="12" fill="#5b6778" text-anchor="middle" font-weight="400">ai-litres-reviews</text>
+<rect x="830" y="83" width="150" height="84" rx="8" fill="#eef3fb" stroke="#123a73" stroke-width="1.5"/>
+<text x="905.0" y="103.0" font-size="14" fill="#1b2430" text-anchor="middle" font-weight="600">DynamoDB tables</text>
+<text x="905.0" y="121.0" font-size="12" fill="#5b6778" text-anchor="middle" font-weight="400">ai-litres-books</text>
+<text x="905.0" y="139.0" font-size="12" fill="#5b6778" text-anchor="middle" font-weight="400">ai-litres-reviews</text>
+<text x="905.0" y="157.0" font-size="12" fill="#5b6778" text-anchor="middle" font-weight="400">ai-litres-authors</text>
 <line x1="170" y1="125" x2="268" y2="125" stroke="#1b2430" stroke-width="1.5" marker-end="url(#arrow)"/>
 <text x="219.0" y="115" font-size="12" fill="#5b6778" text-anchor="middle" font-weight="400">HTTPS</text>
 <line x1="440" y1="125" x2="558" y2="125" stroke="#1b2430" stroke-width="1.5" marker-end="url(#arrow)"/>
@@ -35,7 +36,7 @@
 <rect x="645" y="250" width="170" height="84" rx="8" fill="#e7f6ec" stroke="#2c8a4b" stroke-width="1.5"/>
 <text x="730.0" y="279.0" font-size="14" fill="#1b2430" text-anchor="middle" font-weight="600">FunctionRole</text>
 <text x="730.0" y="297.0" font-size="12" fill="#5b6778" text-anchor="middle" font-weight="400">worn by the Lambda</text>
-<text x="730.0" y="315.0" font-size="12" fill="#5b6778" text-anchor="middle" font-weight="400">opens table and log</text>
+<text x="730.0" y="315.0" font-size="12" fill="#5b6778" text-anchor="middle" font-weight="400">opens tables and log</text>
 <line x1="715" y1="250" x2="690" y2="162" stroke="#1b2430" stroke-width="1.5" marker-end="url(#arrow)"/>
 <rect x="835" y="250" width="145" height="84" rx="8" fill="#eef3fb" stroke="#123a73" stroke-width="1.5"/>
 <text x="907.5" y="279.0" font-size="14" fill="#1b2430" text-anchor="middle" font-weight="600">CloudWatch log</text>

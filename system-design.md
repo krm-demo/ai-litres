@@ -15,7 +15,7 @@ Everything here comes from one file, [infra/library-api.yaml](infra/library-api.
 | CloudFront | `books.krm-demo.org` | No. It signs its requests as the service `cloudfront.amazonaws.com` | Everybody, after the firewall |
 | Firewall (WAF) | `ai-litres` | No | Only CloudFront uses it |
 | Lambda | `ai-litres-api`, alias `live` | **Yes, the only one: `FunctionRole`** | Its guest list: only our CloudFront |
-| Table | `ai-litres-books` | No, it never calls anybody | Nothing on the table itself. `FunctionRole` says that the Lambda may |
+| Tables | `ai-litres-books`, `ai-litres-reviews`, `ai-litres-authors` | No, they never call anybody | Nothing on the tables themselves. `FunctionRole` says that the Lambda may |
 | Log | `/aws/lambda/ai-litres-api` | No | The same: `FunctionRole` says that the Lambda may write |
 | Bucket with the jar | `ai-litres-artifacts-<account>` | No | Your own AWS user, when `scripts/deploy.sh` runs |
 | Bucket and table of the book files | `ai-litres-files-<account>`, `ai-litres-files` | No | Your own AWS user, when `scripts/upload-books.py` runs. `FunctionRole` does not name them, so the Lambda cannot reach them |
@@ -56,6 +56,7 @@ Action: sts:AssumeRole
 | `dynamodb:UpdateItem` | `ai-litres-books` | `PATCH`, the import, and counting the changes |
 | `dynamodb:DeleteItem` | `ai-litres-books` | `DELETE` |
 | `dynamodb:GetItem`, `PutItem`, `DeleteItem` | `ai-litres-reviews` | Showing, importing and removing the reviews of other readers |
+| `dynamodb:Scan`, `PutItem`, `DeleteItem` | `ai-litres-authors` | Showing, importing and removing what is known about the authors |
 | `logs:CreateLogStream`, `logs:PutLogEvents` | its own log | Error messages |
 | `cloudwatch:GetMetricStatistics` | all metrics of the account, reading only | The number of its calls on `/stats`. AWS offers no narrower choice; the code asks only about itself |
 
@@ -91,7 +92,7 @@ as itself, and the guest list of the Lambda names it. The setting that makes it 
 - **The Free plan** covers CloudFront and the firewall together. If you ever cancel it, remove the firewall too:
   without the plan it costs about $6 a month.
 
-### 3. The tables `ai-litres-books` and `ai-litres-reviews`
+### 3. The tables `ai-litres-books`, `ai-litres-reviews` and `ai-litres-authors`
 
 A table has no role, because it never calls anybody. It has no guest list either: inside one AWS account it is enough that
 the caller's role allows the action, and `FunctionRole` does. A table has no address of its own for visitors, so
@@ -134,7 +135,7 @@ single call to DynamoDB is checked against the role.
 | A flood of requests | CloudFront absorbs network attacks, the firewall limits each IP, the Lambda runs at most 5 requests at once |
 | The bill of a flood | CloudFront's Free plan has no overage charges, and the limit of 5 caps the Lambda |
 | Somebody reads or changes your books | The owner's key |
-| A bug in our code | `FunctionRole`: two tables, only reading and writing items |
+| A bug in our code | `FunctionRole`: three tables, only reading and writing items |
 | Listening on the network | HTTPS |
 
 A flood from very many addresses can still make the site slow or unavailable for a while. It cannot make it expensive.

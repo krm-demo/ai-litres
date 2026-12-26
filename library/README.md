@@ -7,6 +7,7 @@ export. One book per line, so a change of one book is a change of one line.
 |---|---|
 | `index.json` | Places (also rivers, mountains, seas and lakes) and historical events with their role, periods, people; `places` and `events` on top link each one to the larger ones around it |
 | `names/` | The lists that the rivers, mountains, seas, lakes and events are looked for with, and the corrections |
+| `authors.json` | Not by book but by author: see [Authors](#authors) |
 | `original-years.json` | `date_written_at` and its `source`, only for the books where litres gives the year of an edition instead of the year of the work |
 | `reviews.json` | `keywords` tied to places and years, `gist` in one line, `review` in Russian and English |
 
@@ -48,6 +49,21 @@ Litres often has the year of a later edition as the year when a book was written
 one for the books where that was found, each with a source, approved by the owner. `scripts/import.sh` puts these years
 in place of the litres ones, so a new export does not bring the wrong ones back. To correct another book, add a line and
 import the export again. Import a year before our era only into a service that already has the code for it.
+
+## Authors
+
+`authors.json` has one author per line: `names` as they stand on the books, the years of life, a few sentences in Russian and
+English, the articles in Wikipedia, the Wikidata id, and the photo with the name of its author, its licence and its page.
+
+An AI model compiled the texts (`written_by`) from what `sources` names and from general knowledge, in its own words, and nobody has
+checked them one by one: errors are possible. Everybody was matched to Wikipedia by their books, not only by the name, because
+there are many namesakes. An author about whom nothing certain was found is not in the file.
+
+The photos are from Wikimedia Commons and only under licences that allow this use; the page names the author and the licence
+under each one, and says when a photo was cropped. The photos at litres have no such licence, so they are not used. The files
+are not here but in the bucket of pictures.
+
+To correct an author, edit the line and run `scripts/import-authors.sh <url>`.
 
 ## Change and load
 

@@ -38,6 +38,9 @@ without a review, and the marks of sent books (`Library.OWNER_ONLY`). The owner 
 | `POST /api/v1/books/import` | Adds or refreshes up to 500 books from a JSON array; answers `{saved, rejected}` |
 | `GET /api/v1/books/{id}/reviews?page=` | What readers at litres wrote about a book, 50 on a page, with the totals by stars |
 | `POST /api/v1/reviews/import` | Replaces the reviews of up to 500 books |
+| `GET /api/v1/authors`, `/api/v1/authors/{id}` | What is known about the authors: a short text, years, Wikipedia articles, the photo with its licence |
+| `POST /api/v1/authors/import` | Adds or replaces up to 500 authors |
+| `DELETE /api/v1/authors/{id}` | Deletes an author, not the books |
 | `GET /api/v1/usage` | Calls of the Lambda by day, as AWS counts them |
 | `GET /api/v1/suggestions` | All titles and names, for completion in the browser; with an `ETag` |
 | `GET /api/v1/stats?year=` | Totals by author and genre; for the owner also by status and purchase year |
@@ -102,6 +105,13 @@ A book page has the reviews that readers left at litres: the totals by stars, an
 of a reader is replaced by a random number. Beside it stands how many books of this library the reader wrote about; who
 wrote about five or more books in one day comes last. Nobody can tell from this who really read a book.
 
+### Authors
+
+A book page tells about the author after everything about the book: a few sentences, the years, a photo where a free one exists, and
+a sign when Wikipedia has an article. The name leads to `/authors/{id}` with all their books in this library. An author joins
+the books by `names`, exactly as they stand on the books; one with a pen name has both. An author whose books are
+all hidden answers 404 to visitors. The texts and links are in [library/authors.json](library/README.md#authors).
+
 ## Code
 
 Package `org.krmdemo.litres`:
@@ -112,6 +122,7 @@ Package `org.krmdemo.litres`:
 | `ContextIndex`, `Stem` | The search by context: an inverted index of all words and years; the stems of Russian words |
 | `BookFields`, `TextMatch` | The fields and their checks; the comparison of words |
 | `ReviewStore` | The reviews of the readers in a table of their own, one item per page of a book |
+| `AuthorStore`, `AuthorFields` | The authors in a table of their own, and the checks of their fields |
 | `BookStore`, `DynamoBookStore` | The table: one item per book. A change writes only its own fields, so two edits do not undo each other |
 | `LibraryApi`, `Pages`, `OwnerKey` | HTTP and JSON; th-tool templates in `src/main/resources/pages`; the owner's key |
 | `LambdaCalls`, `CloudWatchCalls` | How often the Lambda was called; asked from CloudWatch at most every 10 minutes |
@@ -130,7 +141,7 @@ scripts/local.sh         # the whole service on http://localhost:8080, the key i
 
 ## Deploy (AWS account owner)
 
-[infra/library-api.yaml](infra/library-api.yaml) (us-east-1) has everything: the two tables, the bucket of pictures, the Lambda with SnapStart and
+[infra/library-api.yaml](infra/library-api.yaml) (us-east-1) has everything: the three tables, the bucket of pictures, the Lambda with SnapStart and
 its function URL. The tables survive the deletion of the stack.
 Who may do what to whom, component by component: [system-design.md](system-design.md).
 
@@ -162,6 +173,13 @@ pip install Pillow
 scripts/covers.sh litres-library.json <folder>     # downloads the covers from litres and makes the sizes; safe to repeat
 scripts/upload-pictures.sh <folder>                # new files only
 scripts/import.sh <url> <folder>/covers-import.json
+```
+
+What is known about the authors is in this repository; their photos, in several sizes, go to the same bucket first:
+
+```bash
+scripts/upload-pictures.sh <folder with pictures/authors>
+scripts/import-authors.sh <url>                    # sends library/authors.json; safe to repeat
 ```
 
 The first run makes the owner's key in `~/.config/ai-litres/key`; AWS gets only its SHA-256. `MAX_CONCURRENCY=5

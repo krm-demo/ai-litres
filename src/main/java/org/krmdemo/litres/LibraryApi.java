@@ -133,6 +133,26 @@ public final class LibraryApi {
             only(method, "POST");
             return json(200, library.importReviews(caller, body(r, List.class)));
         }
+        if (route.equals("/authors")) {
+            only(method, "GET");
+            known(q, Set.of());
+            return json(200, library.authors(caller));
+        }
+        if (route.equals("/authors/import")) {
+            only(method, "POST");
+            return json(200, library.importAuthors(caller, body(r, List.class)));
+        }
+        if (route.startsWith("/authors/")) {
+            String id = route.substring("/authors/".length());
+            return switch (method) {
+                case "GET" -> json(200, library.author(caller, id));
+                case "DELETE" -> {
+                    library.deleteAuthor(caller, id);
+                    yield new Response(204, headers("application/json; charset=utf-8"), "");
+                }
+                default -> throw notAllowed(method, "GET, DELETE");
+            };
+        }
         if (route.startsWith("/books/") && route.endsWith("/reviews")) {
             only(method, "GET");
             known(q, Set.of("page"));
@@ -202,8 +222,13 @@ public final class LibraryApi {
         if (path.startsWith("/books/")) {
             String id = path.substring("/books/".length());
             Integer page = number(request.query(), "reviews");
-            return html(200, pages.book(caller, library.get(caller, id), library.reviews(caller, id, page == null ? 1 : page),
+            Map<String, Object> book = library.get(caller, id);
+            return html(200, pages.book(caller, book, library.authorsOf(caller, book), library.reviews(caller, id, page == null ? 1 : page),
                 page != null, language(request)));
+        }
+        if (path.startsWith("/authors/")) {
+            String id = path.substring("/authors/".length());
+            return html(200, pages.author(caller, library.author(caller, id), library.booksOf(caller, id), language(request)));
         }
         if (path.equals("/login")) {
             return allow(html(200, pages.login()), pages.loginScriptSource());

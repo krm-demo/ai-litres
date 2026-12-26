@@ -65,9 +65,10 @@
     </nav>
   </details>
 </section>
+<section class="author" th:each="a : ${authors}" th:if="${a.about_ru != null or a.about_en != null}"><!--ABOUT--></section>
 <div class="wide">
 <table class="facts">
-  <tr th:if="${b.authors != null and !b.authors.isEmpty()}"><th>Author</th><td><th:block th:each="a, i : ${b.authors}"><a th:href="${'/?author=' + #uris.escapeQueryParam(a)}" th:text="${a}"></a><th:block th:unless="${i.last}">, </th:block></th:block></td></tr>
+  <tr th:if="${b.authors != null and !b.authors.isEmpty()}"><th>Author</th><td><th:block th:each="a, i : ${b.authors}"><a th:href="${fmt.known(authors, a) != null ? '/authors/' + fmt.known(authors, a) : '/?author=' + #uris.escapeQueryParam(a)}" th:text="${a}"></a><th:block th:unless="${i.last}">, </th:block></th:block></td></tr>
   <tr th:if="${b.translators != null and !b.translators.isEmpty()}"><th>Translator</th><td th:text="${#strings.listJoin(b.translators, ', ')}"></td></tr>
   <tr th:if="${b.series != null and !b.series.isEmpty()}"><th>Series</th><td><th:block th:each="a, i : ${b.series}"><a th:href="${'/?series=' + #uris.escapeQueryParam(a)}" th:text="${a}"></a><th:block th:unless="${i.last}">, </th:block></th:block></td></tr>
   <tr th:if="${b.genres != null and !b.genres.isEmpty()}"><th>Genres</th><td th:text="${#strings.listJoin(b.genres, ', ')}"></td></tr>

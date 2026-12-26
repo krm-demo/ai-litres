@@ -95,6 +95,9 @@ class OpenApiTest {
             assertTrue(types(field).contains(expected), name + " is " + type);
             assertEquals(type == BookFields.Type.DATE, "date".equals(field.path("format").asText()), name);
         });
+        List<String> author = new java.util.ArrayList<>(AuthorFields.TYPES.keySet());
+        author.add("books");
+        assertEquals(author, namesInOrder(spec.at("/components/schemas/Author/properties")));
         assertEquals(BookFields.STATUSES, enumOf(fields.get("status")));
         assertEquals(BookFields.STATUSES, enumOf(spec.at("/components/schemas/Status")));
         assertEquals(BookFields.FORMATS, enumOf(fields.get("format")));
@@ -133,6 +136,17 @@ class OpenApiTest {
         answers(400, "GET", reviews, BOOKS + "/101/reviews?page=0", null);
         answers(404, "GET", reviews, BOOKS + "/101/reviews?page=2", null);
         answers(413, "POST", "/api/v1/reviews/import", "/api/v1/reviews/import", "[" + "0,".repeat(Library.MAX_IMPORT) + "0]");
+        String authors = "/api/v1/authors";
+        String author = authors + "/{id}";
+        answers(200, "POST", authors + "/import", authors + "/import", example(authors + "/import", "post"));
+        answers(200, "POST", authors + "/import", authors + "/import", "[{\"id\": \"x\"}, 5]");
+        answers(413, "POST", authors + "/import", authors + "/import", "[" + "0,".repeat(Library.MAX_IMPORT) + "0]");
+        answers(200, "GET", authors, authors, null);
+        answers(400, "GET", authors, authors + "?name=x", null);
+        answers(200, "GET", author, authors + "/mikhail-bulgakov", null);
+        answers(404, "GET", author, authors + "/nobody", null);
+        answers(204, "DELETE", author, authors + "/mikhail-bulgakov", null);
+        answers(404, "DELETE", author, authors + "/mikhail-bulgakov", null);
         answers(204, "DELETE", book, BOOKS + "/103", null);
 
         answers(400, "GET", BOOKS, BOOKS + "?limit=0", null);

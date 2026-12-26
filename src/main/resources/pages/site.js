@@ -39,24 +39,24 @@
   mark();
   document.querySelector('.krm-head-row').append(box);
 
-  // ---- the language of the review and of the tip: the same cookie as on krm-demo.org
+  // ---- the language of the review, of the texts about authors and of the tip: the same cookie as on krm-demo.org
 
-  const reviews = document.querySelectorAll('.review > [lang]');
+  const reviews = [...document.querySelectorAll('.review > [lang]')].filter(r => r.parentNode.querySelectorAll(':scope > [lang]').length > 1);
   const tip = document.querySelector('.tip-line a');
   const english = {href: tip?.href, text: tip?.textContent};
   const speak = lang => {
-    if (reviews.length > 1) for (const r of reviews) r.hidden = r.lang !== lang;
+    for (const r of reviews) r.hidden = r.lang !== lang;
     for (const b of document.querySelectorAll('.lang-switch button')) b.setAttribute('aria-pressed', String(b.lang === lang));
     if (!tip) return;
     tip.href = lang === 'ru' ? tip.dataset.ru : english.href;
     tip.textContent = lang === 'ru' ? tip.dataset.ruText : english.text;
     tip.lang = lang;
   };
-  if (reviews.length > 1) {
+  if (reviews.length) {
     const languages = document.createElement('div');
     languages.className = 'lang-switch';
     languages.setAttribute('role', 'group');
-    languages.setAttribute('aria-label', 'Language of the review');
+    languages.setAttribute('aria-label', 'Language of the texts');
     for (const [lang, name] of [['en', 'English'], ['ru', 'Русский']]) {
       const b = document.createElement('button');
       b.type = 'button';

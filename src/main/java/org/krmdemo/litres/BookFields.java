@@ -122,7 +122,7 @@ public final class BookFields {
         return out;
     }
 
-    private static Object value(String name, Type type, Object v) {
+    static Object value(String name, Type type, Object v) {
         return switch (type) {
             case ID -> id(v instanceof String || v instanceof Integer || v instanceof Long ? v.toString() : null);
             case TEXT -> text(name, v);
@@ -293,7 +293,7 @@ public final class BookFields {
     }
 
     /** A year; negative is BCE. */
-    private static long year(String name, Object v) {
+    static long year(String name, Object v) {
         if (v instanceof Integer n && Math.abs(n) <= 1_000_000) {
             return n;
         }

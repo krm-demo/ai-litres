@@ -36,6 +36,7 @@ final class Pages {
 
     private final String list = template("list");
     private final String book = template("book");
+    private final String author = template("author");
     private final String stats = template("stats");
     private final String error = template("error");
     private final String login = template("login");
@@ -76,13 +77,15 @@ final class Pages {
 
     /**
      * {@code lang} is the language of the reader, {@code en} or {@code ru}: the review in it is shown first.
-     * {@code readers} is one page of the reviews of the readers, {@code open} shows it unfolded.
+     * {@code authors} is what is known about its authors, {@code readers} is one page of the reviews of the readers, {@code open} shows it unfolded.
      */
-    String book(Caller caller, Map<String, Object> fields, Map<String, Object> readers, boolean open, String lang) {
+    String book(Caller caller, Map<String, Object> fields, List<Map<String, Object>> authors, Map<String, Object> readers, boolean open, String lang) {
         boolean ru = fields.get("review_ru") != null;
         boolean en = fields.get("review_en") != null;
         Map<String, Object> vars = new LinkedHashMap<>();
         vars.put("b", fields);
+        vars.put("authors", authors);
+        vars.put("lang", lang);
         vars.put("readers", readers);
         vars.put("open", open);
         long page = ((Number) readers.get("page")).longValue();
@@ -91,6 +94,11 @@ final class Pages {
             : "/books/" + fields.get("id") + "?reviews=" + (page + 1) + "#reviews");
         vars.put("review", ru && en ? lang : ru ? "ru" : en ? "en" : null);
         return render(book, caller, vars);
+    }
+
+    /** An author with their books in this library. */
+    String author(Caller caller, Map<String, Object> fields, List<Map<String, Object>> books, String lang) {
+        return render(author, caller, Map.of("a", fields, "books", books, "lang", lang));
     }
 
     /** {@code calls} of the Lambda today and in the last 7, 30 and 92 days, or {@code null} when nobody knows. */
@@ -222,6 +230,32 @@ final class Pages {
                 ? text.lastIndexOf(' ', LONG_REVIEW) : LONG_REVIEW) + "…";
         }
 
+        /** The id of the known author with this name, or {@code null}. */
+        public Object known(List<Map<String, Object>> authors, String name) {
+            return authors.stream().filter(a -> ((List<?>) a.get("names")).contains(name)).map(a -> a.get("id")).findFirst().orElse(null);
+        }
+
+        /** 1947, 1947–2020, 100–44 BCE; {@code null} when the year of birth is unknown. */
+        public String life(Map<String, Object> author) {
+            if (!(author.get("born") instanceof Number born)) {
+                return null;
+            }
+            return author.get("died") == null ? Pages.year(born.longValue())
+                : Pages.years(Map.of("from", born, "to", author.get("died")));
+        }
+
+        /** The text about an author in this language, else in the other one; {@code null} when there is none. */
+        public String about(Map<String, Object> author, String lang) {
+            Object text = author.get("about_" + lang);
+            return (String) (text != null ? text : author.get(lang.equals("ru") ? "about_en" : "about_ru"));
+        }
+
+        /** The article in Wikipedia in this language, else in the other one; {@code null} when there is none. */
+        public String wikipedia(Map<String, Object> author, String lang) {
+            Object link = author.get("wikipedia_" + lang);
+            return (String) (link != null ? link : author.get(lang.equals("ru") ? "wikipedia_en" : "wikipedia_ru"));
+        }
+
         /** The places of some kinds that tell something about a book, such as its rivers; the kinds are separated by spaces. */
         public List<Map<?, ?>> ofKind(List<?> places, String kinds) {
             return places == null ? List.of() : places.stream().<Map<?, ?>>map(p -> (Map<?, ?>) p)
@@ -293,7 +327,7 @@ final class Pages {
     private static String template(String name) {
         // The page /docs takes only the frame: the rest would restyle the buttons and fields of Scalar.
         return resource(name + ".html").replace("<!--HEADER-->", resource("header.html"))
-            .replace("<!--FOOTER-->", resource("footer.html")).replace("<!--SITE-->", resource("site.html"))
+            .replace("<!--FOOTER-->", resource("footer.html")).replace("<!--ABOUT-->", resource("about.html")).replace("<!--SITE-->", resource("site.html"))
             .replace("/*STYLE*/", "/*FRAME*/\n" + resource("style.css"))
             .replace("/*LIST*/", name.equals("list") ? resource("list.css") : "")
             .replace("/*FRAME*/", resource("head.css") + resource("frame.css"));

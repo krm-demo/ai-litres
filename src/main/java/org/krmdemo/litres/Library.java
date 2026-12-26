@@ -88,10 +88,11 @@ public final class Library {
     private static final int DOUBTING_READERS = 200;
 
     /** All books in memory; row {@code i} is book {@code i} of the index. */
-    private record Snapshot(String version, Instant readAt, Instant until, List<Row> rows, ContextIndex index) {
+    private record Snapshot(String version, Instant readAt, Instant until, List<Row> rows, ContextIndex index,
+                            List<Map<String, Object>> authors) {
 
         Snapshot until(Instant later) {
-            return new Snapshot(version, readAt, later, rows, index);
+            return new Snapshot(version, readAt, later, rows, index, authors);
         }
     }
 
@@ -108,12 +109,14 @@ public final class Library {
 
     private final BookStore store;
     private final ReviewStore reviews;
+    private final AuthorStore authors;
     private final Supplier<Instant> clock;
     private volatile Snapshot snapshot;
 
-    public Library(BookStore store, ReviewStore reviews, Supplier<Instant> clock) {
+    public Library(BookStore store, ReviewStore reviews, AuthorStore authors, Supplier<Instant> clock) {
         this.store = store;
         this.reviews = reviews;
+        this.authors = authors;
         this.clock = clock;
     }
 
@@ -201,6 +204,121 @@ public final class Library {
             pages.add(page);
         }
         return pages;
+    }
+
+    /** All authors with a book that the caller may see: id, names, and the number of these books. */
+    public Map<String, Object> authors(Caller caller) {
+        Snapshot s = snapshot();
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Map<String, Object> a : s.authors()) {
+            int books = booksOf(caller, s, a).size();
+            if (books > 0) {
+                Map<String, Object> short_ = new LinkedHashMap<>();
+                List.of("id", "name", "names").forEach(f -> short_.put(f, a.get(f)));
+                short_.put("books", books);
+                out.add(short_);
+            }
+        }
+        out.sort(Comparator.comparing(a -> text(a, "name")));
+        Map<String, Object> all = new LinkedHashMap<>();
+        all.put("total", out.size());
+        all.put("authors", out);
+        return all;
+    }
+
+    /** One author, or 404; an author of only hidden books does not exist for a visitor. */
+    public Map<String, Object> author(Caller caller, String id) {
+        BookFields.id(id);
+        Snapshot s = snapshot();
+        return s.authors().stream().filter(a -> id.equals(a.get("id"))).findFirst()
+            .map(a -> authorView(a, booksOf(caller, s, a).size()))
+            .filter(a -> caller == Caller.OWNER || !a.get("books").equals(0))
+            .orElseThrow(() -> new Refusal(404, "no author with id " + id));
+    }
+
+    /** The books of an author that the caller may see, the newest work first. */
+    public List<Map<String, Object>> booksOf(Caller caller, String id) {
+        Snapshot s = snapshot();
+        return s.authors().stream().filter(a -> id.equals(a.get("id"))).findFirst().stream()
+            .flatMap(a -> booksOf(caller, s, a).stream())
+            .sorted(Comparator.comparing(Row::written, Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing(r -> text(r.stored(), "id")))
+            .map(r -> listed(caller, r)).toList();
+    }
+
+    /** What is known about the authors of a book, in their order on it; one with two names comes once. */
+    public List<Map<String, Object>> authorsOf(Caller caller, Map<String, Object> book) {
+        Snapshot s = snapshot();
+        return texts(book, "authors").stream()
+            .flatMap(name -> s.authors().stream().filter(a -> texts(a, "names").contains(name)))
+            .distinct().map(a -> authorView(a, booksOf(caller, s, a).size())).toList();
+    }
+
+    private static List<Row> booksOf(Caller caller, Snapshot s, Map<String, Object> author) {
+        Set<String> names = Set.copyOf(texts(author, "names"));
+        return s.rows().stream().filter(r -> caller == Caller.OWNER || r.isPublic())
+            .filter(r -> texts(r.stored(), "authors").stream().anyMatch(names::contains)).toList();
+    }
+
+    private static Map<String, Object> authorView(Map<String, Object> author, int books) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        AuthorFields.TYPES.keySet().forEach(f -> out.put(f, author.get(f)));
+        out.put("books", books);
+        return out;
+    }
+
+    /** Puts each given author in place of what was known about them. A wrong one is reported, the others are saved. */
+    public Map<String, Object> importAuthors(Caller caller, List<?> input) {
+        owner(caller);
+        if (input.size() > MAX_IMPORT) {
+            throw new Refusal(413, "at most " + MAX_IMPORT + " authors at once, got " + input.size());
+        }
+        // A name on a book must lead to one author only.
+        Map<String, Object> taken = new HashMap<>();
+        authors.all().forEach(a -> texts(a, "names").forEach(n -> taken.put(n, a.get("id"))));
+        List<Map<String, Object>> rejected = new ArrayList<>();
+        Map<Object, Map<String, Object>> good = new LinkedHashMap<>();
+        for (int i = 0; i < input.size(); i++) {
+            try {
+                Map<String, Object> author = AuthorFields.check(input.get(i));
+                Object id = author.get("id");
+                if (good.containsKey(id)) {
+                    throw new Refusal(400, "id " + id + " is twice in the list");
+                }
+                for (String name : texts(author, "names")) {
+                    if (!id.equals(taken.getOrDefault(name, id))) {
+                        throw new Refusal(409, "the name " + name + " belongs to the author " + taken.get(name));
+                    }
+                }
+                taken.values().removeIf(id::equals);
+                texts(author, "names").forEach(n -> taken.put(n, id));
+                good.put(id, author);
+            } catch (Refusal r) {
+                Map<String, Object> problem = new LinkedHashMap<>();
+                problem.put("index", i);
+                problem.put("id", input.get(i) instanceof Map<?, ?> m && m.get("id") instanceof String s ? s : null);
+                problem.put("error", r.getMessage());
+                rejected.add(problem);
+            }
+        }
+        try {
+            atOnce(good.values().stream().map(a -> (Runnable) () -> authors.replace(a)).toList());
+        } finally {
+            changed();
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("saved", good.size());
+        out.put("rejected", rejected);
+        return out;
+    }
+
+    /** Forgets what is known about an author; the books stay. */
+    public void deleteAuthor(Caller caller, String id) {
+        owner(caller);
+        if (!authors.delete(BookFields.id(id))) {
+            throw new Refusal(404, "no author with id " + id);
+        }
+        changed();
     }
 
     /** Books by filters, in the order that {@link #SORTS} describes. */
@@ -488,7 +606,7 @@ public final class Library {
                 words(texts(b, "series")), words(texts(b, "genres")), words(names(b, "places")), words(names(b, "events"))));
             describe(b, index.book());
         }
-        return new Snapshot(version, now, now.plus(CACHE), rows, index.build());
+        return new Snapshot(version, now, now.plus(CACHE), rows, index.build(), authors.all());
     }
 
     /** Everything that can be searched for in one book. */

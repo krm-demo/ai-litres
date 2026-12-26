@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title th:text="${a.name}">ai-litres</title>
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<style>
+/*STYLE*/
+</style>
+</head>
+<body>
+<!--HEADER-->
+<main>
+<h1 th:text="${a.name}"></h1>
+<section class="author"><!--ABOUT--></section>
+<table class="works">
+  <caption th:text="${a.books == 1 ? '1 book in this library' : a.books + ' books in this library'}"></caption>
+  <tr th:each="b : ${books}"><td class="soft" th:text="${b.date_written_at == null ? '' : fmt.year(b.date_written_at)}"></td><td><a th:href="${'/books/' + b.id}" th:text="${b.title}"></a></td><td class="star" th:text="${b.rating_avg == null ? '' : '★ ' + fmt.rating(b)}"></td></tr>
+</table>
+</main>
+<!--FOOTER-->
+</body>
+</html>

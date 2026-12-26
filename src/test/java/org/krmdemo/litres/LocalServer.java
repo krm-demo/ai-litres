@@ -25,7 +25,7 @@ final class LocalServer {
     public static void main(String... args) throws Exception {
         AtomicLong calls = new AtomicLong();
         LocalTable table = new LocalTable();
-        LibraryApi api = new LibraryApi(new Library(table.store, table.reviews, Instant::now),
+        LibraryApi api = new LibraryApi(new Library(table.store, table.reviews, table.authors, Instant::now),
             new OwnerKey(HexFormat.of().formatHex(OwnerKey.hash("local"))),
             () -> new TreeMap<>(Map.of(LocalDate.now(LambdaCalls.ZONE), calls.get())));
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 8080), 0);
