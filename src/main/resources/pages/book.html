@@ -52,6 +52,7 @@
   <tr th:if="${owner}"><th>Status</th><td><span th:text="${b.status}"></span><span th:if="${b.read_percent != null}" th:text="${', ' + b.read_percent + '%'}"></span></td></tr>
   <tr th:if="${b.status == 'finished'}"><th>Finished</th><td th:text="${b.finished_on == null ? 'date unknown' : b.finished_on}"></td></tr>
   <tr th:if="${b.last_read_at != null}"><th>Last opened</th><td th:text="${b.last_read_at.replace('T', ' ')}"></td></tr>
+  <tr th:if="${b.sent != null and !b.sent.isEmpty()}"><th>Sent</th><td><th:block th:each="s, i : ${b.sent}"><span th:text="${s.date + ' to ' + s.to + (s.by == null ? '' : ' by ' + s.by)}"></span><th:block th:unless="${i.last}">, </th:block></th:block></td></tr>
   <tr><th>Format</th><td th:text="${b.format}"></td></tr>
   <tr th:if="${b.isbn != null}"><th>ISBN</th><td th:text="${b.isbn}"></td></tr>
   <tr th:if="${b.rightholder != null}"><th>Publisher</th><td th:text="${b.rightholder}"></td></tr>

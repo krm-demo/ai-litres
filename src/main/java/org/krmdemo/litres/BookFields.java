@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 public final class BookFields {
 
     enum Type { ID, TEXT, DATE, DATE_TIME, NUMBER, PERCENT, FLAG, TEXTS, LINK, DOWNLOADS, STATUS, FORMAT, LONG_TEXT, RATING, STARS,
-        BASIS, PLACES, PERIODS, PEOPLE, KEYWORDS }
+        BASIS, PLACES, PERIODS, PEOPLE, KEYWORDS, SENT }
 
     static final Set<String> STATUSES = Set.of("unread", "reading", "finished", "abandoned");
     static final Set<String> FORMATS = Set.of("ebook", "audiobook", "paper");
@@ -70,6 +70,7 @@ public final class BookFields {
         t.put("rating_avg", Type.RATING);
         t.put("rating_count", Type.NUMBER);
         t.put("my_rating", Type.STARS);
+        t.put("sent", Type.SENT);
         t.put("gist", Type.TEXT);
         t.put("setting", Type.TEXT);
         t.put("places", Type.PLACES);
@@ -195,11 +196,13 @@ public final class BookFields {
             case KEYWORDS -> objects(name, v, Set.of("text"),
                 Map.of("text", Part.TEXT, "en", Part.TEXT, "kind", Part.TEXT, "from", Part.YEAR, "to", Part.YEAR,
                     "places", Part.TEXTS));
+            case SENT -> objects(name, v, Set.of("to", "date"),
+                Map.of("to", Part.TEXT, "date", Part.DATE, "by", Part.TEXT));
         };
     }
 
     /** The parts of the objects in a list like {@code places}. */
-    private enum Part { TEXT, TEXTS, YEAR, FLAG }
+    private enum Part { TEXT, TEXTS, YEAR, FLAG, DATE }
 
     private static List<Object> objects(String name, Object v, Set<String> required, Map<String, Part> parts) {
         List<Object> out = new ArrayList<>();
@@ -216,6 +219,7 @@ public final class BookFields {
                     case TEXTS -> list(part, x).stream().map(t -> (Object) text(part, t)).toList();
                     case YEAR -> year(part, x);
                     case FLAG -> value(part, Type.FLAG, x);
+                    case DATE -> value(part, Type.DATE, x);
                 });
             });
             out.add(checked);

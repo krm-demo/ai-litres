@@ -353,6 +353,8 @@ components:
                 rating_avg: 4.8
                 rating_count: 5210
                 my_rating: 5
+                sent:
+                  - {to: grandma, date: "2026-12-20", by: email}
                 gist: Дьявол навещает Москву 1930-х
                 setting: invented
                 places:
@@ -399,6 +401,8 @@ components:
             rating_avg: 4.8
             rating_count: 5210
             my_rating: 5
+            sent:
+              - {to: grandma, date: "2026-12-20", by: email}
             gist: Дьявол навещает Москву 1930-х
             setting: invented
             places:
@@ -448,7 +452,7 @@ components:
       enum: [unread, reading, finished, abandoned]
     Book:
       type: object
-      description: "Shown only to the owner: `purchased_at`, `status`, `is_finished`, `read_percent`, `finished_on`, `last_read_at`, `my_rating`, `download_links`, `description` and `is_public`."
+      description: "Shown only to the owner: `purchased_at`, `status`, `is_finished`, `read_percent`, `finished_on`, `last_read_at`, `my_rating`, `sent`, `download_links`, `description` and `is_public`."
       properties:
         id: {type: string, description: "The litres id, or another id for a book from elsewhere"}
         litres_id: {type: [integer, "null"], minimum: 0}
@@ -483,6 +487,17 @@ components:
         rating_avg: {type: [number, integer, "null"], minimum: 0, maximum: 5, description: The average rating of the readers at litres}
         rating_count: {type: [integer, "null"], minimum: 0}
         my_rating: {type: [integer, "null"], minimum: 1, maximum: 5, description: The rating of the owner}
+        sent:
+          type: [array, "null"]
+          maxItems: 100
+          description: To whom the owner has sent the book, and when
+          items:
+            type: object
+            required: [to, date]
+            properties:
+              to: {type: string, description: "A short name of the reader, never an address"}
+              date: {type: string, format: date}
+              by: {type: string, description: "The way it went, such as `email`"}
         gist: {type: [string, "null"], maxLength: 2000, description: The book in one sentence}
         setting: {type: [string, "null"], maxLength: 2000, description: "`real`, `alternate_history` or `invented`"}
         places:

@@ -95,7 +95,7 @@ Lambda. The search of [krm-demo.org](https://krm-demo.org) is the example to fol
 | 5.4 | Purchase dates and the owner's own stars are seen only by the owner, also when the book is public | live |
 | 5.5 | Which books the owner has read, and when, is seen only by the owner (proposed) | live |
 | 5.6 | A single book can still be hidden. Visitors are not told that it exists, and no suggestion or count comes from it (proposed) | live |
-| 5.7 | This repository is public. Of the library data only [library/](library/README.md) is in it: never purchase dates, reading status, the owner's stars, or texts from litres | live |
+| 5.7 | This repository is public. Of the library data only [library/](library/README.md) is in it: never purchase dates, reading status, the owner's stars, whom a book was sent to, or texts from litres | live |
 
 ## 6. Cost
 
@@ -127,16 +127,16 @@ The owner sends some books to the Kindle of a family member. The service must kn
 
 It should answer:
 
-- Did I already send this book?
-- Which books did I send, and when?
+- Did I already send this book? *Next:* the field `sent` of a book says to whom and when, and its page shows it.
+- Which books did I send, and when? *Next:* the same field; a list of only those books is still a TODO.
 - Which books have I read but not sent? (proposed)
 
-Nothing about this is shown to visitors, even for a public book (proposed).
+Nothing about this is shown to visitors, even for a public book (proposed). The marks of earlier books come from the
+emails that the owner sent; they are only in the table, never in this repository.
 
-To decide when the work starts:
+To decide:
 
-- How is a sent book recorded: by hand on its page, or from the `*.mobi` files that the owner prepares for the Kindle?
-- Is there one reader or several?
+- How is the next sent book recorded: by the service that sends it, or by hand on its page?
 - Is it useful to know whether they have read the book, and whether they liked it?
 
 ## Out of scope

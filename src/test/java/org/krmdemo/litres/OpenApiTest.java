@@ -84,7 +84,7 @@ class OpenApiTest {
                 case NUMBER, PERCENT, STARS -> "integer";
                 case FLAG -> "boolean";
                 case RATING -> "number";
-                case TEXTS, DOWNLOADS, PLACES, PERIODS, PEOPLE, KEYWORDS -> "array";
+                case TEXTS, DOWNLOADS, PLACES, PERIODS, PEOPLE, KEYWORDS, SENT -> "array";
                 default -> "string";
             };
             assertTrue(types(field).contains(expected), name + " is " + type);
