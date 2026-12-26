@@ -337,7 +337,7 @@ class LibraryApiTest {
     }
 
     @Test
-    void theOwnersReviewComesFirstAndOnlyTheOwnerSeesIt() {
+    void theOwnersReviewComesFirstAndItsStarsAreForEverybody() {
         describeBooks();
         owner("PATCH", BOOKS + "/102", "{\"my_rating\": 2}");
         assertFalse(owner("GET", "/books/101", null).body().contains("Мой отзыв"));
@@ -357,12 +357,19 @@ class LibraryApiTest {
         assertTrue(list.contains("My review") && list.contains("My rating") && list.contains("4 of 5"), list);
 
         for (String url : List.of("/", "/books/101", BOOKS, BOOKS + "/101", "/api/v1/suggestions")) {
-            String body = anonymous(url).body();
-            for (String secret : List.of("трамвай", "Мой отзыв", "My review", "My rating", "my_review")) {
-                assertFalse(body.contains(secret), url + " " + secret);
-            }
+            assertFalse(anonymous(url).body().contains("My rating"), url);
         }
-        assertEquals("none", json(anonymous(BOOKS + "?q=трамвай")).get("match").asText());
+        String visitor = anonymous("/books/101").body();
+        assertTrue(visitor.contains("трамвай страшнее") && visitor.contains("Моя оценка: 4 из 5"), visitor);
+        assertTrue(anonymous("/").body().contains("My review"));
+        assertEquals(4, json(anonymous(BOOKS + "/101")).get("my_rating").asInt());
+        assertEquals(4, json(anonymous(BOOKS)).get("books").get(0).get("my_rating").asInt());
+
+        // The stars of a public book without a review stay the owner's.
+        owner("PATCH", BOOKS + "/102", "{\"is_public\": true}");
+        assertFalse(json(anonymous(BOOKS + "/102")).has("my_rating"));
+        assertFalse(json(anonymous(BOOKS + "?title=Ёжик")).get("books").get(0).has("my_rating"));
+        assertFalse(anonymous("/").body().contains("My rating"));
     }
 
     @Test

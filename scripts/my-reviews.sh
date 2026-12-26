@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Turns the owner's own litres reviews into a JSON array for scripts/import.sh. Of several reviews of one book the
-# newest wins. Safe to repeat with a longer file: a book that is not in it keeps its review. The file and the result
-# are private and never go into this repository.
+# newest wins. Safe to repeat with a longer file: a book that is not in it keeps its review. The site shows them
+# to everybody, but the file and the result never go into this repository.
 #
 #   scripts/my-reviews.sh <my-reviews.json> > mine.json
 #   scripts/import.sh <url> mine.json

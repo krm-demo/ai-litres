@@ -93,8 +93,8 @@ Lambda. The search of [krm-demo.org](https://krm-demo.org) is the example to fol
 | 5.1 | Never give a book, or a part of its text, to anybody | live |
 | 5.2 | The book texts stay on the owner's computer for now, and never go into this repository | live |
 | 5.3 | Reviews written by other litres users are not shown for now | live |
-| 5.4 | Purchase dates and the owner's own stars and reviews are seen only by the owner, also when the book is public | live |
-| 5.5 | Which books the owner has read, and when, is seen only by the owner (proposed) | live |
+| 5.4 | Purchase dates and the owner's own stars are seen only by the owner, also when the book is public. The owner's own reviews, with their stars, are for everybody (decided on 25 Dec 2026) | next |
+| 5.5 | Which books the owner has read, and when, is seen only by the owner, except what a review of theirs tells (proposed) | live |
 | 5.6 | A single book can still be hidden. Visitors are not told that it exists, and no suggestion or count comes from it (proposed) | live |
 | 5.7 | This repository is public. Of the library data only [library/](library/README.md) is in it: never purchase dates, reading status, the owner's stars and reviews, whom a book was sent to, or texts from litres | live |
 
