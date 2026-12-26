@@ -51,7 +51,8 @@ paths:
         - $ref: "#/components/parameters/author"
         - {name: genre, in: query, schema: {$ref: "#/components/schemas/Words"}}
         - {name: series, in: query, schema: {$ref: "#/components/schemas/Words"}}
-        - {name: place, in: query, description: A place that the book describes; a country or a region finds the places in it, schema: {$ref: "#/components/schemas/Words"}}
+        - {name: place, in: query, description: A place that the book describes; a country or a region finds the places in it; rivers and mountains are places too, schema: {$ref: "#/components/schemas/Words"}}
+        - {name: event, in: query, description: "A historical event; a war finds the books about its battles", schema: {$ref: "#/components/schemas/Words"}, example: Сталинградская битва}
         - {name: epoch_from, in: query, description: "The book describes this year or a later one; negative is BCE", schema: {type: integer}}
         - {name: epoch_to, in: query, description: The book describes this year or an earlier one, schema: {type: integer}}
         - {name: written_from, in: query, description: Written in this year or later, schema: {type: integer}}
@@ -346,7 +347,7 @@ paths:
       tags: [Read]
       summary: All names for completion while typing
       description: |
-        Titles, and the names of authors, series, places and characters with the number of their books. A page loads it
+        Titles, and the names of authors, series, places, events and characters with the number of their books. A page loads it
         once and completes in the browser. The answer has an `ETag`: with `If-None-Match` it is 304 until a book changes.
       responses:
         "200":
@@ -355,7 +356,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [books, authors, series, places, people]
+                required: [books, authors, series, places, events, people]
                 properties:
                   books:
                     type: array
@@ -364,12 +365,14 @@ paths:
                   authors: {$ref: "#/components/schemas/Counts"}
                   series: {$ref: "#/components/schemas/Counts"}
                   places: {$ref: "#/components/schemas/Counts"}
+                  events: {$ref: "#/components/schemas/Counts"}
                   people: {$ref: "#/components/schemas/Counts"}
               example:
                 books: [["101", "Мастер и Маргарита", "Михаил Булгаков"]]
                 authors: {Михаил Булгаков: 1}
                 series: {}
                 places: {Москва: 1, Иерусалим: 1}
+                events: {Великая Отечественная война: 1}
                 people: {Воланд: 1}
         "304": {description: Nothing has changed since the ETag that was sent}
         "401": {$ref: "#/components/responses/Unauthorized"}
@@ -437,7 +440,7 @@ components:
                 gist: Дьявол навещает Москву 1930-х
                 setting: invented
                 places:
-                  - {id: moscow, names: [Москва, Moscow], within: [Россия, Russia, Европа, Europe], role: main}
+                  - {id: moscow, names: [Москва, Moscow], kind: city, within: [Россия, Russia, Европа, Europe], role: main}
                 periods:
                   - {from: 1929, to: 1937, approximate: true}
                 index_basis: text_names
@@ -488,9 +491,11 @@ components:
             gist: Дьявол навещает Москву 1930-х
             setting: invented
             places:
-              - {id: moscow, names: [Москва, Moscow], within: [Россия, Russia, Европа, Europe], role: main}
+              - {id: moscow, names: [Москва, Moscow], kind: city, within: [Россия, Russia, Европа, Europe], role: main}
             periods:
               - {from: 1929, to: 1937, approximate: true}
+            events:
+              - {id: great-terror, names: [Большой террор, Great Purge], kind: repression, from: 1936, to: 1938, role: mentioned}
             people:
               - {name: Воланд, kind: fictional, role: main}
             keywords:
@@ -618,13 +623,14 @@ components:
         places:
           type: [array, "null"]
           maxItems: 100
-          description: Where the book takes place
+          description: Where the book takes place, with the rivers, mountains, seas and lakes that it names
           items:
             type: object
             required: [id, names]
             properties:
               id: {type: string}
               names: {type: array, items: {type: string}, description: "In Russian and English, also older names"}
+              kind: {type: string, description: "Such as `city`, `country`, `region`, `river`, `mountains`, `sea` or `lake`"}
               within: {type: array, items: {type: string}, description: The larger areas around it}
               role: {type: string, description: "`main`, `episode` or `mentioned`"}
         periods:
@@ -638,6 +644,21 @@ components:
               from: {type: integer}
               to: {type: integer}
               approximate: {type: boolean}
+        events:
+          type: [array, "null"]
+          maxItems: 100
+          description: "Historical events: wars, battles, revolutions, disasters"
+          items:
+            type: object
+            required: [id, names]
+            properties:
+              id: {type: string}
+              names: {type: array, items: {type: string}, description: In Russian and English}
+              kind: {type: string, description: "Such as `war`, `battle`, `revolution`, `uprising` or `disaster`"}
+              from: {type: integer, description: The year when it began; negative is BCE}
+              to: {type: integer}
+              within: {type: array, items: {type: string}, description: The larger events that it is a part of}
+              role: {type: string, description: "`main`, `episode` or `mentioned`"}
         people:
           type: [array, "null"]
           maxItems: 100

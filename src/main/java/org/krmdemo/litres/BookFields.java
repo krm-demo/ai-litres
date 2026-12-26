@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 public final class BookFields {
 
     enum Type { ID, TEXT, DATE, DATE_TIME, NUMBER, PERCENT, FLAG, TEXTS, LINK, DOWNLOADS, STATUS, FORMAT, LONG_TEXT, RATING, STARS,
-        BASIS, PLACES, PERIODS, PEOPLE, KEYWORDS, SENT, PICTURE }
+        BASIS, PLACES, PERIODS, EVENTS, PEOPLE, KEYWORDS, SENT, PICTURE }
 
     static final Set<String> STATUSES = Set.of("unread", "reading", "finished", "abandoned");
     static final Set<String> FORMATS = Set.of("ebook", "audiobook", "paper");
@@ -82,6 +82,7 @@ public final class BookFields {
         t.put("setting", Type.TEXT);
         t.put("places", Type.PLACES);
         t.put("periods", Type.PERIODS);
+        t.put("events", Type.EVENTS);
         t.put("people", Type.PEOPLE);
         t.put("keywords", Type.KEYWORDS);
         t.put("review_ru", Type.LONG_TEXT);
@@ -195,9 +196,12 @@ public final class BookFields {
             }
             case BASIS -> oneOf(name, BASES, v);
             case PLACES -> objects(name, v, Set.of("id", "names"),
-                Map.of("id", Part.TEXT, "names", Part.TEXTS, "within", Part.TEXTS, "role", Part.TEXT));
+                Map.of("id", Part.TEXT, "names", Part.TEXTS, "kind", Part.TEXT, "within", Part.TEXTS, "role", Part.TEXT));
             case PERIODS -> objects(name, v, Set.of("from", "to"),
                 Map.of("from", Part.YEAR, "to", Part.YEAR, "approximate", Part.FLAG));
+            case EVENTS -> objects(name, v, Set.of("id", "names"),
+                Map.of("id", Part.TEXT, "names", Part.TEXTS, "kind", Part.TEXT, "from", Part.YEAR, "to", Part.YEAR,
+                    "within", Part.TEXTS, "role", Part.TEXT));
             case PEOPLE -> objects(name, v, Set.of("name"),
                 Map.of("name", Part.TEXT, "kind", Part.TEXT, "role", Part.TEXT));
             case KEYWORDS -> objects(name, v, Set.of("text"),

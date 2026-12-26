@@ -88,7 +88,7 @@ class OpenApiTest {
                 case NUMBER, PERCENT, STARS -> "integer";
                 case FLAG -> "boolean";
                 case RATING -> "number";
-                case TEXTS, DOWNLOADS, PLACES, PERIODS, PEOPLE, KEYWORDS, SENT -> "array";
+                case TEXTS, DOWNLOADS, PLACES, PERIODS, EVENTS, PEOPLE, KEYWORDS, SENT -> "array";
                 case PICTURE -> "object";
                 default -> "string";
             };

@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
@@ -25,10 +26,12 @@ final class Pages {
     private static final int HASTY = 5;
     private static final int LONG_REVIEW = 600;
 
+    private static final Set<String> NATURE = Set.of("river", "mountains", "sea", "lake", "ocean");
+
     private static final String SITE_SCRIPT = resource("site.js");
 
     /** The fields of the search form. */
-    private static final List<String> FIELDS = List.of("q", "title", "author", "genre", "series", "place", "year", "status",
+    private static final List<String> FIELDS = List.of("q", "title", "author", "genre", "series", "place", "event", "year", "status",
         "format", "written_from", "written_to", "published_from", "published_to", "epoch_from", "epoch_to", "sort");
 
     private final String list = template("list");
@@ -217,6 +220,24 @@ final class Pages {
         public String beginning(String text) {
             return text.length() <= LONG_REVIEW ? null : text.substring(0, text.lastIndexOf(' ', LONG_REVIEW) > 0
                 ? text.lastIndexOf(' ', LONG_REVIEW) : LONG_REVIEW) + "…";
+        }
+
+        /** The places of some kinds that tell something about a book, such as its rivers; the kinds are separated by spaces. */
+        public List<Map<?, ?>> ofKind(List<?> places, String kinds) {
+            return places == null ? List.of() : places.stream().<Map<?, ?>>map(p -> (Map<?, ?>) p)
+                .filter(p -> !"mentioned".equals(p.get("role")) && List.of(kinds.split(" ")).contains(String.valueOf(p.get("kind"))))
+                .toList();
+        }
+
+        /** Without those that a book only mentions: they are for the search. */
+        public List<Map<?, ?>> shown(List<?> events) {
+            return events == null ? List.of() : events.stream().<Map<?, ?>>map(e -> (Map<?, ?>) e)
+                .filter(e -> !"mentioned".equals(e.get("role"))).toList();
+        }
+
+        /** Whether a place stands among the labels of a book: a river that only flows by is in the table below. */
+        public boolean label(Map<String, Object> place) {
+            return "main".equals(place.get("role")) || !"mentioned".equals(place.get("role")) && !NATURE.contains(String.valueOf(place.get("kind")));
         }
 
         /** The share of the longest bar. */

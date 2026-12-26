@@ -15,17 +15,18 @@
 <main>
 <form class="find" action="/" method="get" role="search">
   <div class="box">
-    <input id="q" name="q" type="search" autocomplete="off" aria-label="Search the books" placeholder="Title, author, place, year…" th:value="${query.q}">
+    <input id="q" name="q" type="search" autocomplete="off" aria-label="Search the books" placeholder="Title, author, place, event, year…" th:value="${query.q}">
     <button>Find</button>
     <ul id="suggest" role="listbox" aria-label="Suggestions" hidden></ul>
   </div>
-  <p class="soft">For example: <a href="/?q=Осло">Осло</a>, <a href="/?q=Крым 1941-1945">Крым 1941-1945</a>, <a href="/?q=Япония XVII век">Япония XVII век</a></p>
+  <p class="soft">For example: <a href="/?q=Осло">Осло</a>, <a href="/?q=Крым 1941-1945">Крым 1941-1945</a>, <a href="/?q=Япония XVII век">Япония XVII век</a>, <a href="/?place=Волга">Волга</a>, <a href="/?event=Сталинградская битва">Сталинградская битва</a></p>
   <details class="more" th:open="${filtered}">
     <summary>Filters and order</summary>
     <div class="fields">
       <label>Title <input name="title" th:value="${query.title}"></label>
       <label>Author <input name="author" list="authors" th:value="${query.author}"></label>
-      <label>Place described <input name="place" list="places" th:value="${query.place}"></label>
+      <label>Place, river or mountains <input name="place" list="places" th:value="${query.place}"></label>
+      <label>Historical event <input name="event" list="events" th:value="${query.event}"></label>
       <fieldset><legend>Years described</legend><div><input name="epoch_from" inputmode="numeric" aria-label="Described from" placeholder="from" th:value="${query.epoch_from}">–<input name="epoch_to" inputmode="numeric" aria-label="Described to" placeholder="to" th:value="${query.epoch_to}"></div></fieldset>
       <fieldset><legend>Year written</legend><div><input name="written_from" inputmode="numeric" aria-label="Written from" placeholder="from" th:value="${query.written_from}">–<input name="written_to" inputmode="numeric" aria-label="Written to" placeholder="to" th:value="${query.written_to}"></div></fieldset>
       <fieldset><legend>Year published</legend><div><input name="published_from" inputmode="numeric" aria-label="Published from" placeholder="from" th:value="${query.published_from}">–<input name="published_to" inputmode="numeric" aria-label="Published to" placeholder="to" th:value="${query.published_to}"></div></fieldset>
@@ -36,7 +37,7 @@
       <label>Format <select name="format"><option value="">any</option><option th:each="s : ${ {'ebook', 'audiobook', 'paper'} }" th:value="${s}" th:text="${s}" th:selected="${s == query.format}"></option></select></label>
       <label>Order <select name="sort"><option value="">automatic</option><option value="bought" th:selected="${query.sort == 'bought'}">newest in my library</option><option value="rating" th:selected="${query.sort == 'rating'}">readers' rating</option><option value="written" th:selected="${query.sort == 'written'}">newest written</option><option value="published" th:selected="${query.sort == 'published'}">newest published</option><option value="title" th:selected="${query.sort == 'title'}">title</option></select></label>
     </div>
-    <datalist id="authors"></datalist><datalist id="places"></datalist><datalist id="series"></datalist>
+    <datalist id="authors"></datalist><datalist id="places"></datalist><datalist id="events"></datalist><datalist id="series"></datalist>
   </details>
 </form>
 <section id="results" aria-live="polite">
@@ -55,9 +56,10 @@
     <p class="soft"><span th:text="${b.authors == null ? 'author unknown' : #strings.listJoin(b.authors, ', ')}"></span><span th:if="${b.date_written_at != null}" th:text="${' · ' + fmt.year(b.date_written_at)}"></span><span th:if="${b.rating_avg != null}"> · <span class="star" th:title="${fmt.count(b.rating_count) + ' readers on litres'}" th:text="${'★ ' + fmt.rating(b)}"></span></span><span th:if="${b.status == 'finished' or b.status == 'reading'}" th:text="${' · ' + b.status + (b.status == 'reading' and b.read_percent != null ? ' ' + b.read_percent + '%' : '')}"></span></p>
     <p class="my" th:if="${b.my_rating != null or b.my_review != null}"><a th:href="${'/books/' + b.id}"><span th:text="${b.my_review != null ? 'My review' : 'My rating'}"></span><span class="stars" th:if="${b.my_rating != null}" role="img" th:aria-label="${b.my_rating + ' of 5'}">★★★★★<span th:style="${'width:' + fmt.percent(b.my_rating) + '%'}">★★★★★</span></span></a></p>
     <p th:if="${b.gist != null}" th:text="${b.gist}"></p>
-    <ul class="tags" th:if="${b.periods != null or b.places != null}">
+    <ul class="tags" th:if="${b.periods != null or b.places != null or b.events != null}">
       <li th:each="p : ${b.periods}"><a class="when" title="Years described" th:href="${'/?epoch_from=' + p.from + '&amp;epoch_to=' + p.to}" th:text="${fmt.years(p)}"></a></li>
-      <li th:each="p, i : ${b.places}" th:if="${p.role != 'mentioned' and i.index lt 5}"><a th:href="${'/?place=' + #uris.escapeQueryParam(p.names[0])}" th:text="${p.names[0]}"></a></li>
+      <li th:each="p, i : ${b.places}" th:if="${fmt.label(p) and i.index lt 5}"><a th:href="${'/?place=' + #uris.escapeQueryParam(p.names[0])}" th:text="${p.names[0]}"></a></li>
+      <li th:each="e, i : ${b.events}" th:if="${e.role == 'main' and i.index lt 3}"><a class="event" th:title="${'Event' + (e.from == null ? '' : ', ' + fmt.years(e))}" th:href="${'/?event=' + #uris.escapeQueryParam(e.names[0])}" th:text="${e.names[0]}"></a></li>
     </ul>
     <p th:if="${b.url != null}"><a th:href="${b.url}" target="_blank" rel="noopener noreferrer">Open on litres ↗</a></p>
     <p class="soft" th:if="${found.containsKey(b.id)}" th:text="${'Found in: ' + #strings.listJoin(found.get(b.id), ', ')}"></p>

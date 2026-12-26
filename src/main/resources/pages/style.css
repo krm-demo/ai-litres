@@ -65,6 +65,7 @@ th{color:var(--soft);font-weight:500}
 .tags{display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0 0;padding:0;list-style:none;font-size:.85rem}
 .tags a{display:block;padding:.05rem .55rem;border:1px solid var(--line);border-radius:99px;color:var(--ink);text-decoration:none;background:var(--mark)}
 .tags a:hover{border-color:var(--link);color:var(--link)}
+.tags .event{border-style:dashed}
 .tags .when{font-variant-numeric:tabular-nums;font-weight:600}
 @media(max-width:40rem){.book-head>.cover{width:9rem}main{padding:1rem}.facts th{width:7.5rem}}
 footer{max-width:72rem;margin:2rem auto 0;padding:.6rem 1.25rem 1rem;text-align:center;font-size:.8125rem;color:var(--soft)}

@@ -176,14 +176,19 @@ class LibraryApiTest {
     static final String DETAILS = """
         [{"litres_id": 101, "title": "Мастер и Маргарита", "rating_avg": 4.8, "rating_count": 5000,
           "gist": "Дьявол навещает Москву", "review_ru": "Роман о визите дьявола.", "index_basis": "text_names",
-          "places": [{"id": "moscow", "names": ["Москва", "Moscow"], "within": ["Россия", "Russia"], "role": "main"},
+          "places": [{"id": "moscow", "names": ["Москва", "Moscow"], "kind": "city", "within": ["Россия", "Russia"], "role": "main"},
                      {"id": "yershalaim", "names": ["Ершалаим", "Jerusalem"], "role": "episode"}],
           "periods": [{"from": 1929, "to": 1937, "approximate": true}, {"from": 30, "to": 33}],
           "people": [{"name": "Воланд", "kind": "fictional", "role": "main"}],
           "keywords": [{"text": "бал у Сатаны", "en": "Satan's ball", "kind": "event"}],
           "description": "Текст издателя про примус"},
          {"litres_id": 102, "title": "Ёжик <b>в тумане</b>. Том 1", "rating_avg": 5, "rating_count": 1,
-          "places": [{"id": "crimea", "names": ["Крым", "Crimea"], "within": ["Россия", "Russia"], "role": "main"}],
+          "places": [{"id": "crimea", "names": ["Крым", "Crimea"], "within": ["Россия", "Russia"], "role": "main"},
+                     {"id": "alma", "names": ["Альма", "Alma"], "kind": "river", "role": "episode"},
+                     {"id": "danube", "names": ["Дунай", "Danube"], "kind": "river", "role": "mentioned"}],
+          "events": [{"id": "sevastopol-1941", "names": ["Оборона Севастополя", "Siege of Sevastopol"], "kind": "battle",
+                      "from": 1941, "to": 1942, "within": ["Вторая мировая война", "World War II"], "role": "main"},
+                     {"id": "crimean-war", "names": ["Крымская война", "Crimean War"], "role": "mentioned"}],
           "periods": [{"from": 1941, "to": 1944}]},
          {"litres_id": 103, "title": "Ёжик в тумане. Том 2", "rating_avg": 3, "rating_count": 10}]""";
 
@@ -220,6 +225,24 @@ class LibraryApiTest {
         // Five stars from one reader are less than 4.8 from five thousand.
         assertEquals(List.of("101", "102", "103"), ids(owner("GET", BOOKS + "?sort=rating", null)));
         assertEquals(400, owner("GET", BOOKS + "?sort=price", null).status());
+    }
+
+    @Test
+    void riversAndHistoricalEventsAreFoundAndShown() {
+        describeBooks();
+        for (String q : List.of("place=Дунай", "place=alma", "q=Дуная", "event=Севастополь", "event=world war ii", "q=вторая мировая",
+            "q=siege of sevastopol", "q=Крымская война Альма")) {
+            assertEquals(List.of("102"), ids(owner("GET", BOOKS + "?" + q, null)), q);
+        }
+        assertEquals(List.of(), ids(owner("GET", BOOKS + "?event=Полтавская битва", null)));
+        assertEquals(1, json(owner("GET", "/api/v1/suggestions", null)).get("events").get("Оборона Севастополя").asInt());
+        String page = owner("GET", "/books/102", null).body();
+        assertTrue(page.contains("<th>Rivers</th>") && page.contains(">Альма</a>"), page);
+        assertTrue(page.contains("<th>Events</th>") && page.contains("title=\"1941–1942\""), page);
+        assertFalse(page.contains("Дунай") || page.contains("Крымская война") || page.contains("<th>Mountains</th>"),
+            "what is only mentioned is for the search");
+        assertTrue(owner("GET", "/?event=Оборона Севастополя", null).body().contains("class=\"event\""));
+        assertEquals(400, owner("PATCH", BOOKS + "/102", "{\"events\": [{\"names\": [\"x\"]}]}").status());
     }
 
     @Test

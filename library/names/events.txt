@@ -1,0 +1,348 @@
+# Historical events: scripts/count-names.py looks for their names in the texts, scripts/tag-names.py puts them on the books.
+# id|kind|from|to|within: a part of this event|where|names, the first one is shown|regular expression that names it in any
+# book|more, separated by |: they count only in a book that describes those years (and one of the places in "where")
+trojan-war|war|-1250|-1180|||Троянская война;Trojan War|Троянск\w+ войн\w+|
+greco-persian-wars|war|-499|-449|||Греко-персидские войны;Greco-Persian Wars|[Гг]реко-персидск\w+ войн\w*|
+punic-wars|war|-264|-146|||Пунические войны;Punic Wars|Пуническ\w+ войн\w*|
+gallic-wars|war|-58|-50|||Галльская война;Gallic Wars|Галльск\w+ войн\w*|осад\w* Алезии
+teutoburg-forest|battle|9|9|||Битва в Тевтобургском лесу;Battle of the Teutoburg Forest|Тевтобургск\w+|
+crisis-of-the-third-century|crisis|235|284|||Кризис III века;Crisis of the Third Century||
+fall-of-western-rome|collapse|476|476|||Падение Западной Римской империи;Fall of the Western Roman Empire||
+rise-of-islam|religion|610|750|||Возникновение ислама;Rise of Islam||
+siege-of-paris-845|battle|845|845||france|Осада Парижа викингами;Siege of Paris (845)||осад\w+ Парижа
+great-heathen-army|war|865|878|||Великая языческая армия;Great Heathen Army|Велик\w+ языческ\w+ арми\w+|
+calling-of-the-varangians|politics|862|862|||Призвание варягов;Calling of the Varangians|[Пп]ризвани\w+ варягов|
+khazar-campaign|war|965|965|||Хазарский поход Святослава;Sviatoslav's campaign against Khazaria||поход\w* на [Хх]азар\w+
+christianization-of-rus|religion|988|988|||Крещение Руси;Christianization of Rus|[Кк]рещени\w+ Руси|
+norman-conquest|war|1066|1071|||Нормандское завоевание;Нормандское завоевание Англии;Norman Conquest|[Нн]ормандск\w+ завоевани\w+|
+hastings|battle|1066|1066|norman-conquest||Битва при Гастингсе;Battle of Hastings|при Гастингсе|
+clontarf|battle|1014|1014|||Битва при Клонтарфе;Battle of Clontarf|при Клонтарфе|
+crusades|war|1095|1291|||Крестовые походы;Crusades|[Кк]рестов\w+ поход\w*|
+first-crusade|war|1096|1099|crusades||Первый крестовый поход;First Crusade|[Пп]ерв\w+ [Кк]рестов\w+ поход\w*|взяти\w+ Иерусалима
+the-anarchy|war|1135|1153|||Английская анархия;The Anarchy||
+anglo-norman-invasion-of-ireland|war|1169|1175|||Англо-нормандское вторжение в Ирландию;Anglo-Norman invasion of Ireland||
+mongol-conquests|war|1206|1300|||Монгольские завоевания;Mongol conquests|[Мм]онгольск\w+ завоевани\w+|
+mongol-invasion-of-rus|war|1237|1242|mongol-conquests||Монгольское нашествие на Русь;Нашествие Батыя;Mongol invasion of Rus|(?:[Мм]онгол|[Тт]атар)\w*(?:-\w+)? нашестви\w+|[Нн]ашестви\w+ Батыя
+kalka|battle|1223|1223|mongol-conquests||Битва на Калке;Battle of the Kalka River|на (?:реке )?Калке|
+battle-of-the-neva|battle|1240|1240|||Невская битва;Battle of the Neva|Невск\w+ битв\w+|
+battle-on-the-ice|battle|1242|1242|||Ледовое побоище;Battle on the Ice|[Лл]едов\w+ побоищ\w+|
+kulikovo|battle|1380|1380|||Куликовская битва;Мамаево побоище;Battle of Kulikovo|Куликовск\w+ битв\w+|Куликов\w+ пол\w+|Мамаев\w+ побоищ\w+
+ugra-stand|battle|1480|1480|||Стояние на Угре;Stand on the Ugra River|[Сс]тояни\w+ на Угре|
+hundred-years-war|war|1337|1453|||Столетняя война;Hundred Years' War|Столетн\w+ войн\w*|
+crecy|battle|1346|1346|hundred-years-war||Битва при Креси;Battle of Crécy|при Креси|
+agincourt|battle|1415|1415|hundred-years-war||Битва при Азенкуре;Battle of Agincourt|при Азенкуре|
+black-death|disaster|1346|1353||europe|Чёрная смерть;Эпидемия чумы 1346–1353 годов;Black Death||[Чч][её]рн\w+ смерт\w+
+thirteen-years-war|war|1454|1466|||Тринадцатилетняя война;Thirteen Years' War|Тринадцатилетн\w+ войн\w*|
+fall-of-constantinople|battle|1453|1453|||Падение Константинополя;Fall of Constantinople|(?:[Пп]адени|[Вв]зяти)\w+ Константинополя|
+wars-of-the-roses|war|1455|1487|||Война Алой и Белой розы;Wars of the Roses|Ал\w+ и Бел\w+ [Рр]оз\w*|
+muscovite-novgorod-wars|war|1471|1478|||Присоединение Новгорода к Москве;Annexation of Novgorod||на Шелони
+shelon|battle|1471|1471|muscovite-novgorod-wars||Битва на Шелони;Battle of Shelon||на (?:реке )?Шелони
+age-of-discovery-conquest|war|1492|1572|||Испанское завоевание Америки;Конкиста;Spanish conquest of the Americas|[Кк]онкист\w+|
+conquest-of-mexico|war|1519|1521|age-of-discovery-conquest||Завоевание Мексики;Conquest of Mexico|завоевани\w+ Мексики|
+sekigahara|battle|1600|1600|||Битва при Сэкигахаре;Battle of Sekigahara|Сэкигахар\w+|
+siege-of-kazan|battle|1552|1552|||Взятие Казани;Siege of Kazan|(?:[Вв]зяти\w+|[Оо]сад\w+|[Шш]турм\w*|[Пп]окорени\w+) Казани|
+livonian-war|war|1558|1583|||Ливонская война;Livonian War|Ливонск\w+ войн\w*|
+oprichnina|politics|1565|1572|||Опричнина;Oprichnina|[Оо]причнин\w+|[Оо]причник\w*
+fire-of-moscow-1571|disaster|1571|1571|||Пожар Москвы 1571 года;Fire of Moscow (1571)||
+molodi|battle|1572|1572|||Битва при Молодях;Battle of Molodi|при Молодях|
+lepanto|battle|1571|1571|||Битва при Лепанто;Battle of Lepanto|при Лепанто|
+bartholomew-massacre|massacre|1572|1572|||Варфоломеевская ночь;St Bartholomew's Day massacre|Варфоломеевск\w+ ноч\w+|
+conquest-of-siberia|war|1581|1700||russia,ussr,russian-empire,ukraine,belarus,baltics,caucasus,central-asia|Покорение Сибири;Russian conquest of Siberia|(?:[Пп]окорени|[Зз]авоевани|[Оо]своени)\w+ Сибири|
+spanish-armada|war|1588|1588|||Непобедимая армада;Spanish Armada|Непобедим\w+ [Аа]рмад\w+|
+time-of-troubles|crisis|1598|1613|||Смутное время;Смута;Time of Troubles|[Сс]мутн\w+ врем\w+|\bСмут[аыеу]\b
+siege-of-smolensk-1609|battle|1609|1611|time-of-troubles||Осада Смоленска (1609–1611);Siege of Smolensk (1609–1611)||осад\w+ Смоленска
+gunpowder-plot|politics|1605|1605|||Пороховой заговор;Gunpowder Plot|[Пп]орохов\w+ заговор\w*|
+thirty-years-war|war|1618|1648|||Тридцатилетняя война;Thirty Years' War|Тридцатилетн\w+ войн\w*|
+siege-of-azov-1637|battle|1637|1642|||Азовское осадное сидение;Siege of Azov (1637–1642)|Азовск\w+ (?:осадн\w+ )?сидени\w+|
+english-civil-war|war|1642|1651|||Английская революция;Гражданская война в Англии;English Civil War|Английск\w+ революци\w+|
+cromwellian-conquest|war|1649|1653|||Завоевание Ирландии Кромвелем;Cromwellian conquest of Ireland||
+khmelnytsky-uprising|uprising|1648|1657|||Восстание Хмельницкого;Khmelnytsky Uprising|(?:[Вв]осстани|[Мм]ятеж)\w* (?:Богдана )?Хмельницкого|
+pereiaslav-council|politics|1654|1654|||Переяславская рада;Pereiaslav Council|Переяславск\w+ [Рр]ад\w+|
+salt-riot|uprising|1648|1648|||Соляной бунт;Salt Riot|[Сс]олян\w+ бунт\w*|
+copper-riot|uprising|1662|1662|||Медный бунт;Copper Riot|[Мм]едн\w+ бунт\w*|
+fronde|uprising|1648|1653||france|Фронда;Fronde||[Фф]ронд[аыеу]\b
+raskol|religion|1653|1667||russia,ussr,russian-empire,ukraine,belarus,baltics,caucasus,central-asia|Церковный раскол;Raskol|[Цц]ерковн\w+ [Рр]аскол\w*|
+great-plague-of-london|disaster|1665|1666||england|Великая чума в Лондоне;Great Plague of London||[Вв]елик\w+ чум\w+
+great-fire-of-london|disaster|1666|1666|||Великий лондонский пожар;Great Fire of London|Велик\w+ (?:[Лл]ондонск\w+ )?пожар\w*|
+anglo-dutch-wars|war|1652|1674|||Англо-голландские войны;Anglo-Dutch Wars|[Аа]нгло-голландск\w+ войн\w*|
+razin-rebellion|uprising|1670|1671|||Восстание Степана Разина;Stenka Razin's rebellion|(?:[Вв]осстани|[Бб]унт)\w* (?:Степана |Стеньки )?Разина|
+battle-of-vienna|battle|1683|1683|||Венская битва;Battle of Vienna||осад\w+ Вены
+crimean-campaigns|war|1687|1689|||Крымские походы Голицына;Crimean campaigns||Крымск\w+ поход\w*
+glorious-revolution|revolution|1688|1689|||Славная революция;Glorious Revolution|Славн\w+ революци\w+|
+salem-witch-trials|trial|1692|1693|||Салемские ведьмы;Salem witch trials|[Сс]алемск\w+ ведьм\w*|
+azov-campaigns|war|1695|1696|||Азовские походы Петра I;Azov campaigns||Азовск\w+ поход\w*|взяти\w+ Азова
+grand-embassy|politics|1697|1698|||Великое посольство;Grand Embassy||[Вв]елик\w+ посольств\w+
+streltsy-uprising|uprising|1698|1698|||Стрелецкий бунт;Streltsy uprising|[Сс]трелецк\w+ бунт\w*|
+great-northern-war|war|1700|1721|||Северная война;Great Northern War|Северн\w+ войн[аыеуо]\w*|
+narva-1700|battle|1700|1700|great-northern-war||Битва под Нарвой;Battle of Narva||под Нарвой
+poltava|battle|1709|1709|great-northern-war||Полтавская битва;Battle of Poltava|Полтавск\w+ (?:битв|сражени|викто)\w+|под Полтавой
+pruth-campaign|war|1711|1711|||Прутский поход;Pruth River Campaign|Прутск\w+ поход\w*|
+war-of-spanish-succession|war|1701|1714|||Война за испанское наследство;War of the Spanish Succession|за [Ии]спанское наследство|
+palace-coups|politics|1725|1762|||Дворцовые перевороты в России;Russian palace coups|эпох\w+ дворцовых переворотов|
+seven-years-war|war|1756|1763|||Семилетняя война;Seven Years' War|Семилетн\w+ войн\w*|
+french-and-indian-war|war|1754|1763|seven-years-war||Франко-индейская война;French and Indian War|[Фф]ранко-индейск\w+ войн\w*|
+plassey|battle|1757|1757|seven-years-war||Битва при Плесси;Battle of Plassey|при Плесси|
+bengal-famine-1770|disaster|1769|1773|||Голод в Бенгалии;Great Bengal famine||
+legislative-commission|politics|1767|1768|||Уложенная комиссия;Legislative Commission|[Уу]ложенн\w+ комисси\w+|
+russo-turkish-wars|war|1568|1918|||Русско-турецкие войны;Russo-Turkish wars|[Рр]усско-турецк\w+ войн\w*|
+russo-turkish-1768|war|1768|1774|russo-turkish-wars||Русско-турецкая война 1768–1774;Russo-Turkish War (1768–1774)||[Рр]усско-турецк\w+ войн\w*|[Тт]урецк\w+ войн\w*|[Вв]ойн\w+ с (?:турками|Турцией|турком)
+chesma|battle|1770|1770|russo-turkish-1768||Чесменское сражение;Чесма;Battle of Chesma|Чесменск\w+|при Чесме
+kagul|battle|1770|1770|russo-turkish-1768||Битва при Кагуле;Battle of Kagul|при Кагуле|
+kozludzha|battle|1774|1774|russo-turkish-1768||Битва при Козлудже;Battle of Kozludzha|при Козлудже|
+siege-of-bender-1770|battle|1770|1770|russo-turkish-1768||Осада Бендер;Siege of Bender||(?:[Оо]сад|[Вв]зяти|[Шш]турм)\w* Бендер
+kucuk-kaynarca|treaty|1774|1774|russo-turkish-1768||Кючук-Кайнарджийский мир;Treaty of Küçük Kaynarca|Кючук-Кайнардж\w+|
+pugachev-rebellion|uprising|1773|1775|||Восстание Пугачёва;Пугачёвщина;Pugachev's Rebellion|(?:[Вв]осстани|[Бб]унт|[Мм]ятеж)\w* (?:Емельяна |Емельки )?Пугач[её]ва|[Пп]угач[её]вск\w+ (?:бунт|восстани|мятеж)\w*|[Пп]угач[её]вщин\w+|Пугач[её]в\w*
+american-revolution|war|1775|1783||usa|Война за независимость США;American Revolutionary War|[Вв]ойн\w+ за [Нн]езависимость (?:США|Америк\w+|Соедин\w+)|[Аа]мериканск\w+ революци\w+|[Вв]ойн\w+ за [Нн]езависимость
+annexation-of-crimea-1783|politics|1783|1783|||Присоединение Крыма (1783);Annexation of Crimea (1783)||[Пп]рисоединени\w+ Крыма
+russo-turkish-1787|war|1787|1792|russo-turkish-wars||Русско-турецкая война 1787–1791;Russo-Turkish War (1787–1792)||[Рр]усско-турецк\w+ войн\w*|[Тт]урецк\w+ войн\w*|[Вв]ойн\w+ с (?:турками|Турцией|турком)
+kinburn|battle|1787|1787|russo-turkish-1787||Кинбурнское сражение;Battle of Kinburn|Кинбурн\w+|
+ochakov|battle|1788|1788|russo-turkish-1787|russia,ussr,russian-empire,ukraine,belarus,baltics,caucasus,central-asia,turkey|Осада Очакова;Siege of Ochakov|(?:[Вв]зяти|[Оо]сад|[Шш]турм)\w* Очакова|Очаков\w*
+focsani|battle|1789|1789|russo-turkish-1787||Битва при Фокшанах;Battle of Focșani|при Фокшанах|
+rymnik|battle|1789|1789|russo-turkish-1787||Битва при Рымнике;Battle of Rymnik|при (?:реке )?Рымнике|
+izmail|battle|1790|1790|russo-turkish-1787||Взятие Измаила;Штурм Измаила;Siege of Izmail|(?:[Вв]зяти|[Оо]сад|[Шш]турм)\w* Измаила|
+machin|battle|1791|1791|russo-turkish-1787||Битва при Мачине;Battle of Măcin|при Мачине|
+jassy-treaty|treaty|1792|1792|russo-turkish-1787||Ясский мир;Treaty of Jassy|Ясск\w+ мир\w*|
+french-revolution|revolution|1789|1799|||Великая французская революция;French Revolution|[Фф]ранцузск\w+ революци\w+|[Вв]зяти\w+ Бастилии
+reign-of-terror|repression|1793|1794|french-revolution||Якобинский террор;Reign of Terror|[Яя]кобинск\w+ террор\w*|
+partitions-of-poland|politics|1772|1795|||Разделы Польши;Partitions of Poland|[Рр]аздел\w* Польши|
+kosciuszko-uprising|uprising|1794|1794|||Восстание Костюшко;Kościuszko Uprising|[Вв]осстани\w+ (?:Тадеуша )?Костюшко|Костюшко
+praga-1794|battle|1794|1794|kosciuszko-uprising||Штурм Праги;Battle of Praga||[Шш]турм\w* Праги
+irish-rebellion-1798|uprising|1798|1798|||Ирландское восстание 1798 года;Irish Rebellion of 1798||
+suvorov-italian-campaign|war|1799|1799|||Итальянский поход Суворова;Швейцарский поход Суворова;Suvorov's Italian and Swiss campaign||(?:[Ии]тальянск|[Шш]вейцарск)\w+ поход\w*|(?:через|переход\w*) Альпы
+murder-of-paul-i|assassination|1801|1801|||Убийство Павла I;Murder of Paul I|[Уу]бийств\w+ (?:императора )?Павла|
+napoleonic-wars|war|1803|1815|||Наполеоновские войны;Napoleonic Wars|[Нн]аполеоновск\w+ войн\w*|Наполеон\w*|Бонапарт\w*
+austerlitz|battle|1805|1805|napoleonic-wars||Битва при Аустерлице;Battle of Austerlitz|Аустерлиц\w*|
+trafalgar|battle|1805|1805|napoleonic-wars||Трафальгарская битва;Battle of Trafalgar|Трафальгарск\w+ (?:битв|сражени)\w+|при Трафальгаре|
+eylau|battle|1807|1807|napoleonic-wars||Битва при Прейсиш-Эйлау;Battle of Eylau|Эйлау|
+wagram|battle|1809|1809|napoleonic-wars||Битва при Ваграме;Battle of Wagram|(?:при|под) Ваграм\w*|
+peninsular-war|war|1807|1814|napoleonic-wars||Пиренейская война;Peninsular War|Пиренейск\w+ войн\w*|
+patriotic-war-1812|war|1812|1812|napoleonic-wars||Отечественная война 1812 года;French invasion of Russia;Patriotic War of 1812|[Оо]течественн\w+ войн\w* (?:1812|двенадцатого)\w*|войн\w+ (?:1812|двенадцатого) года|[Оо]течественн\w+ войн\w*|Наполеон\w*|Бонапарт\w*
+borodino-battle|battle|1812|1812|patriotic-war-1812||Бородинское сражение;Бородино;Battle of Borodino|Бородинск\w+ (?:битв|сражени|пол)\w+|(?:под|при) Бородино?м?\b|Бородин[оеау]\w?\b
+berezina|battle|1812|1812|patriotic-war-1812|russia,ussr,russian-empire,ukraine,belarus,baltics,caucasus,central-asia,france|Сражение на Березине;Березина;Battle of Berezina||Березин\w+
+fire-of-moscow-1812|disaster|1812|1812|patriotic-war-1812||Пожар Москвы 1812 года;Fire of Moscow (1812)||[Пп]ожар\w* Москвы|[Мм]осковск\w+ пожар\w*
+leipzig|battle|1813|1813|napoleonic-wars||Битва народов под Лейпцигом;Battle of Leipzig|[Бб]итв\w+ [Нн]ародов|под Лейпцигом
+hundred-days|war|1815|1815|napoleonic-wars||Сто дней Наполеона;Hundred Days|[Сс]т[оа] дн[ейя]\w* Наполеона|
+waterloo-battle|battle|1815|1815|hundred-days||Битва при Ватерлоо;Battle of Waterloo|(?:при|под) Ватерлоо|Ватерлоо
+congress-of-vienna|politics|1814|1815|||Венский конгресс;Congress of Vienna|Венск\w+ конгресс\w*|
+great-game|politics|1813|1907||central-asia,iran,india,afghanistan|Большая игра;The Great Game||Больш\w+ [Ии]гр\w+
+caucasian-war|war|1817|1864|||Кавказская война;Caucasian War|[Кк]авказск\w+ войн\w*|[Шш]амил[яьюе]\w*
+decembrist-revolt|uprising|1825|1825|||Восстание декабристов;Decembrist revolt|[Вв]осстани\w+ декабристов|[Дд]екабрист\w*
+navarino|battle|1827|1827|||Наваринское сражение;Battle of Navarino|Наваринск\w+|
+turkmenchay|treaty|1828|1828|||Туркманчайский мир;Treaty of Turkmenchay|Туркманчайск\w+|
+russo-persian-war-1826|war|1826|1828|||Русско-персидская война 1826–1828;Russo-Persian War (1826–1828)||[Рр]усско-персидск\w+ войн\w*|войн\w+ с (?:персами|Персией)
+russo-turkish-1828|war|1828|1829|russo-turkish-wars||Русско-турецкая война 1828–1829;Russo-Turkish War (1828–1829)||[Рр]усско-турецк\w+ войн\w*|[Тт]урецк\w+ войн\w*|[Вв]ойн\w+ с (?:турками|Турцией)
+july-revolution|revolution|1830|1830|||Июльская революция;July Revolution|Июльск\w+ революци\w+|
+november-uprising|uprising|1830|1831|||Польское восстание 1830–1831 годов;November Uprising||[Пп]ольск\w+ (?:восстани|мятеж|бунт)\w*
+opium-wars|war|1839|1860|||Опиумные войны;Opium Wars|[Оо]пиумн\w+ войн\w*|
+first-opium-war|war|1839|1842|opium-wars||Первая опиумная война;First Opium War||[Оо]пиумн\w+ войн\w*
+franklin-expedition|expedition|1845|1848|||Экспедиция Франклина;Franklin's lost expedition|[Ээ]кспедици\w+ (?:Джона |сэра Джона )?Франклина|
+great-famine-ireland|disaster|1845|1852||ireland|Великий голод в Ирландии;Great Famine||[Вв]елик\w+ голод\w*
+mexican-american-war|war|1846|1848||usa,mexico|Американо-мексиканская война;Mexican–American War|(?:[Аа]мерикано-мексиканск|[Мм]ексикано-американск)\w+ войн\w*|[Мм]ексиканск\w+ войн\w*
+donner-party|expedition|1846|1847|||Отряд Доннера;Donner Party|(?:[Оо]тряд|[Гг]рупп|[Пп]арти)\w* Доннера|
+revolutions-1848|revolution|1848|1849|||Революции 1848–1849 годов;Revolutions of 1848|революци\w+ 1848|
+crimean-war|war|1853|1856|||Крымская война;Восточная война;Crimean War|[Кк]рымск\w+ (?:войн|кампани)\w*|[Вв]осточн\w+ войн\w*
+siege-of-sevastopol-1854|battle|1854|1855|crimean-war||Оборона Севастополя (1854–1855);Siege of Sevastopol (1854–1855)|Малахов\w* курган\w*|(?:[Оо]борон|[Оо]сад|[Шш]турм)\w* Севастополя
+balaclava|battle|1854|1854|crimean-war||Балаклавское сражение;Battle of Balaclava|под Балаклавой|[Бб]алаклавск\w+ (?:бо|сражени)\w+
+alma|battle|1854|1854|crimean-war||Сражение на Альме;Battle of the Alma||на (?:реке )?Альме
+sinop|battle|1853|1853|crimean-war||Синопское сражение;Battle of Sinop|Синопск\w+ (?:бо|битв|сражени)\w+|при Синопе
+indian-rebellion-1857|uprising|1857|1859|||Восстание сипаев;Indian Rebellion of 1857|[Вв]осстани\w+ сипаев|сипа[йяюев]\w*
+abolition-of-serfdom|politics|1861|1861|||Отмена крепостного права;Abolition of serfdom in Russia|[Оо]тмен\w+ крепостного|
+american-civil-war|war|1861|1865||usa|Гражданская война в США;American Civil War|[Гг]ражданск\w+ войн\w* в (?:США|Америке|Соедин\w+)|войн\w+ (?:[Сс]евера (?:и|с|против) [Юю]г|между Севером и Югом)\w*|[Гг]ражданск\w+ войн\w*
+gettysburg|battle|1863|1863|american-civil-war||Битва при Геттисберге;Battle of Gettysburg|Геттисберг\w*|
+risorgimento|war|1848|1871|||Рисорджименто;Risorgimento|Рисорджименто|
+january-uprising|uprising|1863|1864|||Польское восстание 1863–1864 годов;January Uprising||[Пп]ольск\w+ (?:восстани|мятеж|бунт)\w*
+judicial-reform-1864|politics|1864|1866||russia,ussr,russian-empire,ukraine,belarus,baltics,caucasus,central-asia|Судебная реформа 1864 года;Judicial Reform of 1864||[Сс]удебн\w+ реформ\w+
+karakozov|assassination|1866|1866|||Покушение Каракозова;Karakozov's attempt|Каракозов\w*|
+conquest-of-central-asia|war|1864|1895|||Покорение Средней Азии;Russian conquest of Central Asia|(?:[Пп]окорени|[Зз]авоевани)\w+ (?:Средней Азии|Туркестан\w*)|
+khiva-campaign|war|1873|1873|conquest-of-central-asia||Хивинский поход;Khiva campaign|[Хх]ивинск\w+ поход\w*|
+geok-tepe|battle|1880|1881|conquest-of-central-asia||Осада Геок-Тепе;Ахал-текинская экспедиция;Siege of Geok Tepe|Геок-[Тт]епе|
+franco-prussian-war|war|1870|1871|||Франко-прусская война;Franco-Prussian War|[Фф]ранко-прусск\w+ войн\w*|
+paris-commune|uprising|1871|1871|||Парижская коммуна;Paris Commune|Парижск\w+ [Кк]оммун\w+|
+russo-turkish-1877|war|1877|1878|russo-turkish-wars||Русско-турецкая война 1877–1878;Russo-Turkish War (1877–1878)||[Рр]усско-турецк\w+ войн\w*|[Тт]урецк\w+ войн\w*|[Вв]ойн\w+ с (?:турками|Турцией)
+plevna|battle|1877|1877|russo-turkish-1877||Осада Плевны;Siege of Plevna|(?:[Вв]зяти|[Оо]сад|[Шш]турм)\w* Плевны|под Плевной|Плевн\w+
+shipka|battle|1877|1878|russo-turkish-1877||Оборона Шипки;Battle of Shipka Pass|Шипк[аиеу]\w*\b|
+anglo-zulu-war|war|1879|1879|||Англо-зулусская война;Anglo-Zulu War|(?:[Аа]нгло-)?[Зз]улусск\w+ войн\w*|
+second-anglo-afghan-war|war|1878|1880||afghanistan,india|Вторая англо-афганская война;Second Anglo-Afghan War||(?:[Аа]нгло-)?[Аа]фганск\w+ войн\w*
+assassination-of-alexander-ii|assassination|1881|1881|||Убийство Александра II;Assassination of Alexander II|[Уу]бийств\w+ (?:царя |императора |государя )?Александра (?:II|Второго|Освободителя)|(?:1|[Пп]ервого) марта
+borki|disaster|1888|1888|||Крушение царского поезда у станции Борки;Borki train disaster|[Кк]рушени\w+ (?:императорского|царского) поезда|в Борках
+dreyfus-affair|trial|1894|1906|||Дело Дрейфуса;Dreyfus affair|Дрейфус\w*|
+khodynka|disaster|1896|1896|||Ходынская катастрофа;Ходынка;Khodynka Tragedy|[Хх]одынк\w+ давк\w*|[Нн]а Ходынке|Ходынк\w+|[Хх]одынск\w+
+spanish-american-war|war|1898|1898|||Испано-американская война;Spanish–American War|[Ии]спано-американск\w+ войн\w*|
+boxer-rebellion|uprising|1899|1901||china|Ихэтуаньское восстание;Боксёрское восстание;Boxer Rebellion|(?:[Бб]окс[её]рск|[Ии]хэтуаньск)\w+ восстани\w+|ихэтуан\w+|бокс[её]р\w*
+boer-war|war|1899|1902|||Англо-бурская война;Second Boer War|(?:[Аа]нгло-)?[Бб]урск\w+ войн\w*|\bбур(?:ы|ов|ами|ам|ах)\b
+gold-rush-witwatersrand|economy|1886|1899||africa|Витватерсрандская золотая лихорадка;Witwatersrand Gold Rush||[Зз]олот\w+ лихорадк\w+
+rand-rebellion|uprising|1922|1922|||Восстание Рэнда;Rand Rebellion||
+russo-japanese-war|war|1904|1905|||Русско-японская война;Russo-Japanese War|[Рр]усско-японск\w+ (?:войн|кампани)\w*|[Яя]понск\w+ (?:войн|кампани)\w*|[Вв]ойн\w+ с (?:японцами|Японией|японцем)
+chemulpo|battle|1904|1904|russo-japanese-war||Бой у Чемульпо;Battle of Chemulpo Bay|Чемульпо|
+port-arthur|battle|1904|1905|russo-japanese-war||Оборона Порт-Артура;Siege of Port Arthur|(?:[Оо]борон|[Оо]сад|[Сс]дач|[Пп]адени)\w* Порт-Артура|Порт-Артур\w*
+mukden|battle|1905|1905|russo-japanese-war||Мукденское сражение;Battle of Mukden|[Мм]укденск\w+ (?:битв|сражени)\w+|под Мукденом|Мукден\w*
+tsushima-battle|battle|1905|1905|russo-japanese-war||Цусимское сражение;Цусима;Battle of Tsushima|[Цц]усимск\w+ (?:бо|битв|сражени|катастроф)\w+|(?:при|под) Цусим\w+|Цусим\w+
+revolution-1905|revolution|1905|1907||russia,ussr,russian-empire,ukraine,belarus,baltics,caucasus,central-asia|Первая русская революция;Революция 1905 года;Russian Revolution of 1905|революци\w+ (?:1905|пятого) \w+|[Пп]ерв\w+ русск\w+ революци\w+|[Рр]еволюци\w+
+bloody-sunday-1905|massacre|1905|1905|revolution-1905||Кровавое воскресенье;Bloody Sunday (1905)|[Кк]ровав\w+ воскресень\w+|
+potemkin|uprising|1905|1905|revolution-1905||Восстание на броненосце «Потёмкин»;Mutiny on the Potemkin|«Пот[её]мкин\w*|
+tunguska|disaster|1908|1908|||Тунгусский метеорит;Tunguska event|[Тт]унгусск\w+ (?:метеорит|болид|феномен|катастроф|взрыв|див)\w*|
+stolypin-assassination|assassination|1911|1911|||Убийство Столыпина;Assassination of Stolypin|[Уу]бийств\w+ (?:премьера |Петра )?(?:Аркадьевича )?Столыпина|
+titanic|disaster|1912|1912|||Гибель «Титаника»;Sinking of the Titanic|«Титаник\w*|
+balkan-wars|war|1912|1913|||Балканские войны;Balkan Wars|[Бб]алканск\w+ войн\w*|
+romanov-tercentenary|politics|1913|1913|||300-летие дома Романовых;Romanov Tercentenary|(?:300-лети|[Тт]р[её]хсотлети)\w+ (?:[Дд]ома|[Дд]инастии|[Цц]арствовани\w+)|
+world-war-1|war|1914|1918|||Первая мировая война;World War I;World War 1;First World War;WW1|[Пп]ерв\w+ [Мм]иров\w+|(?:[Гг]ерманск|[Ии]мпериалистическ|[Мм]иров|[Вв]елик)\w+ войн\w*
+great-retreat-1915|battle|1915|1915|world-war-1||Великое отступление 1915 года;Great Retreat (1915)||[Вв]елик\w+ отступлени\w+
+gallipoli|battle|1915|1916|world-war-1||Дарданелльская операция;Галлиполи;Gallipoli campaign|[Дд]арданелльск\w+ операци\w+|Галлиполи
+verdun|battle|1916|1916|world-war-1||Верденское сражение;Battle of Verdun|[Вв]ерденск\w+ (?:битв|сражени|мясорубк)\w+|(?:под|при) Верден\w+|Верден\w*
+somme-battle|battle|1916|1916|world-war-1||Битва на Сомме;Battle of the Somme|(?:на|при|под) Сомм[еой]+\b|
+marne-battle|battle|1914|1918|world-war-1||Битва на Марне;Battle of the Marne|(?:на|при) Марне|
+ypres|battle|1914|1918|world-war-1||Битвы при Ипре;Battles of Ypres|(?:под|при) Ипр[еом]+\b|
+brusilov-offensive|battle|1916|1916|world-war-1||Брусиловский прорыв;Brusilov offensive|[Бб]русиловск\w+ (?:прорыв|наступлени)\w*|
+moonsund|battle|1917|1917|world-war-1||Моонзундское сражение;Операция «Альбион»;Battle of Moon Sound||Моонзунд\w*
+armenian-genocide|massacre|1915|1923|||Геноцид армян;Armenian genocide|[Гг]еноцид\w* армян|[Рр]езн\w+ армян
+rasputin-murder|assassination|1916|1916|||Убийство Распутина;Murder of Rasputin|[Уу]бийств\w+ (?:Григория |Гришки )?Распутина|
+easter-rising|uprising|1916|1916|||Пасхальное восстание;Easter Rising|[Пп]асхальн\w+ восстани\w+|
+russian-revolution-1917|revolution|1917|1917||russia,ussr,russian-empire,ukraine,belarus,baltics,caucasus,central-asia|Революция 1917 года;Русская революция;Russian Revolution|революци\w+ (?:1917|семнадцатого) \w+|[Рр]еволюци\w+
+february-revolution|revolution|1917|1917|russian-revolution-1917|russia,ussr,russian-empire,ukraine,belarus,baltics,caucasus,central-asia|Февральская революция;February Revolution|[Фф]евральск\w+ революци\w+|отречени\w+ (?:царя|императора|государя|Николая)|[Вв]ременн\w+ правительств\w+
+kornilov-affair|uprising|1917|1917|russian-revolution-1917||Корниловский мятеж;Kornilov affair|[Кк]орниловск\w+ мятеж\w*|
+october-revolution|revolution|1917|1917|russian-revolution-1917|russia,ussr,russian-empire,ukraine,belarus,baltics,caucasus,central-asia|Октябрьская революция;Октябрьский переворот;October Revolution|[Оо]ктябрьск\w+ (?:революци|переворот)\w*|[Шш]турм\w* Зимнего|[Бб]ольшевик\w*
+russian-civil-war|war|1917|1922||russia,ussr,russian-empire,ukraine,belarus,baltics,caucasus,central-asia|Гражданская война в России;Russian Civil War|[Гг]ражданск\w+ войн\w* в России|[Гг]ражданск\w+(?: войн\w*)?\b|[Дд]еникин\w*|[Кк]олчак\w*|[Вв]рангел\w*|белогвардей\w+|[Бб]елочех\w*
+ice-march|war|1918|1918|russian-civil-war||Ледяной поход;Ice March|[Лл]едян\w+ поход\w*|
+red-terror|repression|1918|1922|russian-civil-war||Красный террор;Red Terror|[Кк]расн\w+ террор\w*|
+lockhart-plot|politics|1918|1918|russian-civil-war||Заговор послов;Дело Локкарта;Lockhart plot|[Зз]аговор\w* послов|Локкарт\w*
+romanov-execution|assassination|1918|1918|russian-civil-war||Расстрел царской семьи;Murder of the Romanov family|(?:[Рр]асстрел|[Уу]бийств|[Гг]ибел)\w* (?:царской|императорской|царя|Романовых|последнего)\w*|Ипатьевск\w+
+izhevsk-uprising|uprising|1918|1918|russian-civil-war||Ижевско-Воткинское восстание;Izhevsk–Votkinsk Uprising|Ижевск\w+(?:-Воткинск\w+)? восстани\w+|
+crimea-evacuation-1920|war|1920|1920|russian-civil-war|crimea|Эвакуация из Крыма;Evacuation of Crimea|[Шш]турм\w* Перекопа|[Ээ]вакуаци\w+|[Пп]ерекоп\w*
+polish-soviet-war|war|1919|1921|||Советско-польская война;Polish–Soviet War|(?:[Сс]оветско-польск|[Пп]ольско-советск)\w+ войн\w*|
+tambov-rebellion|uprising|1920|1922|russian-civil-war||Антоновское восстание;Тамбовское восстание;Tambov Rebellion|[Аа]нтоновск\w+ (?:мятеж|восстани)\w*|[Аа]нтоновщин\w+|
+kronstadt-rebellion|uprising|1921|1921|russian-civil-war||Кронштадтское восстание;Kronstadt rebellion|[Кк]ронштадтск\w+ (?:мятеж|восстани)\w*|
+versailles-treaty|treaty|1919|1919|||Версальский договор;Treaty of Versailles|[Вв]ерсальск\w+ (?:договор|мир)\w*|
+kanto-earthquake|disaster|1923|1923||japan|Великое землетрясение Канто;Great Kantō earthquake|[Зз]емлетрясени\w+ Канто|землетрясени\w+
+wall-street-crash|economy|1929|1929|||Крах Уолл-стрит 1929 года;Wall Street Crash|[Кк]рах\w* (?:1929|на Уолл-стрит)|
+great-depression|economy|1929|1939|||Великая депрессия;Great Depression|[Вв]елик\w+ [Дд]епресси\w+|
+collectivization|politics|1928|1937|||Коллективизация;Collectivization in the USSR|[Кк]оллективизаци\w+|[Рр]аскулачива\w+
+great-terror|repression|1936|1938||russia,ussr,russian-empire,ukraine,belarus,baltics,caucasus,central-asia|Большой террор;Great Purge|[Бб]ольш\w+ [Тт]еррор\w*|(?:тридцать седьм|тридцать восьм|ежовщин)\w*
+spanish-civil-war|war|1936|1939||spain|Гражданская война в Испании;Spanish Civil War|[Гг]ражданск\w+ войн\w* в Испании|[Ии]спанск\w+ (?:войн|республик)\w*
+nazi-seizure-of-power|politics|1933|1933|||Приход Гитлера к власти;Nazi seizure of power|приход\w* (?:Гитлера|нацистов|фашистов) к власти|
+munich-agreement|treaty|1938|1938|||Мюнхенское соглашение;Мюнхенский сговор;Munich Agreement|[Мм]юнхенск\w+ (?:соглашени|сговор|договор)\w*|
+khasan-battles|battle|1938|1938|||Бои у озера Хасан;Battle of Lake Khasan|(?:озер\w+|на) Хасан\w*|
+khalkhin-gol|battle|1939|1939|||Бои на Халхин-Голе;Battles of Khalkhin Gol|Халхин-Гол\w*|
+winter-war|war|1939|1940|world-war-2||Советско-финская война;Зимняя война;Winter War|(?:[Сс]оветско-)?[Фф]инск\w+ (?:войн|кампани)\w*|линии Маннергейма
+world-war-2|war|1939|1945|||Вторая мировая война;World War II;World War 2;Second World War;WW2|[Вв]тор\w+ [Мм]иров\w+|[Гг]итлер\w*|[Вв]ермахт\w*|[Фф]ашист\w*|[Нн]ацист\w*|эсэсов\w+
+occupation-of-norway|war|1940|1945|world-war-2||Оккупация Норвегии;German occupation of Norway|оккупаци\w+ Норвегии|
+occupation-of-france|war|1940|1944|world-war-2||Оккупация Франции;German occupation of France|оккупаци\w+ (?:Франции|Парижа)|
+dunkirk|battle|1940|1940|world-war-2||Дюнкеркская операция;Dunkirk evacuation|(?:под|из|в) Дюнкерк\w+|
+battle-of-britain|battle|1940|1940|world-war-2||Битва за Британию;Битва за Англию;Battle of Britain|[Бб]итв\w+ за (?:Британию|Англию)|
+blitz|battle|1940|1941|world-war-2||Лондонский блиц;The Blitz||\bБлиц\w*|бомб[её]ж\w+ Лондона
+sea-lion|operation|1940|1940|world-war-2||Операция «Морской лев»;Operation Sea Lion|[Мм]орск\w+ [Лл]ев\w*[»"]|
+balkans-campaign-1941|war|1941|1941|world-war-2||Балканская кампания 1941 года;Balkans campaign (1941)||
+battle-of-the-atlantic|battle|1939|1945|world-war-2||Битва за Атлантику;Battle of the Atlantic|[Бб]итв\w+ за Атлантику|
+arctic-convoys|war|1941|1945|world-war-2||Арктические конвои;Arctic convoys|[Аа]рктическ\w+ конво\w+|[Сс]еверн\w+ конво\w+|PQ-?17|конвой PQ|[Кк]онво[йяеи]\w* PQ\w*
+pearl-harbor|battle|1941|1941|world-war-2||Атака на Пёрл-Харбор;Перл-Харбор;Attack on Pearl Harbor|П[её]рл-Харбор\w*|
+midway|battle|1942|1942|world-war-2||Битва за Мидуэй;Battle of Midway|Мидуэ\w+|
+iwo-jima|battle|1945|1945|world-war-2||Битва за Иводзиму;Battle of Iwo Jima|Иводзим\w+|Иво-Джим\w+
+holocaust|massacre|1941|1945|world-war-2||Холокост;Holocaust|[Хх]олокост\w*|Освенцим\w*|Треблинк\w+|[Гг]етто
+warsaw-ghetto|uprising|1940|1943|holocaust||Варшавское гетто;Warsaw Ghetto|[Вв]аршавск\w+ гетто|
+great-patriotic-war|war|1941|1945|world-war-2||Великая Отечественная война;Great Patriotic War|[Вв]елик\w+ [Оо]течественн\w+|[Оо]течественн\w+ войн\w*|[Кк]расноарме\w+|[Сс]овинформбюро|[Пп]олиц(?:ай|аи|ая|аев)\w*|[Пп]артизан\w*
+barbarossa|operation|1941|1941|great-patriotic-war||Операция «Барбаросса»;Начало Великой Отечественной войны;22 июня 1941 года;Operation Barbarossa|[Пп]лан\w* [«"]?Барбаросса|[Оо]пераци\w+ [«"]?Барбаросса|22 июня 1941|[Дд]вадцать второго июня|[Дд]вадцать втор\w+ июня|22 июня
+brest-fortress|battle|1941|1941|great-patriotic-war||Оборона Брестской крепости;Defence of Brest Fortress|[Бб]рестск\w+ крепост\w+|
+smolensk-1941|battle|1941|1941|great-patriotic-war||Смоленское сражение 1941 года;Battle of Smolensk (1941)||[Сс]моленск\w+ сражени\w+|под Смоленском
+kiev-1941|battle|1941|1941|great-patriotic-war||Киевский котёл;Оборона Киева;Battle of Kyiv (1941)||[Кк]иевск\w+ (?:кот[её]л|котл|окружени)\w*|под Киевом
+defence-of-odessa|battle|1941|1941|great-patriotic-war||Оборона Одессы;Siege of Odesa|[Оо]борон\w+ Одессы|
+yelnya|battle|1941|1941|great-patriotic-war||Ельнинская операция;Yelnya offensive|[Ее]льнинск\w+ (?:операци|выступ|дуг)\w*|под Ельней
+vyazma-pocket|battle|1941|1941|great-patriotic-war||Вяземский котёл;Vyazma pocket|[Вв]яземск\w+ кот\w+|под Вязьмой
+moscow-battle|battle|1941|1942|great-patriotic-war||Битва за Москву;Московская битва;Battle of Moscow|[Бб]итв\w+ (?:за Москву|под Москвой)|[Оо]борон\w+ Москвы|[Мм]осковск\w+ битв\w+|под Москвой
+leningrad|battle|1941|1944|great-patriotic-war|russia,ussr,russian-empire,ukraine,belarus,baltics,caucasus,central-asia|Блокада Ленинграда;Siege of Leningrad|[Бб]локад\w+ Ленинграда|[Бб]локадн\w+|[Бб]локад[аыеуо]\w*
+sevastopol-1941|battle|1941|1942|great-patriotic-war||Оборона Севастополя (1941–1942);Siege of Sevastopol (1941–1942)||(?:[Оо]борон|[Оо]сад|[Шш]турм)\w* Севастополя|под Севастополем
+rzhev|battle|1942|1943|great-patriotic-war||Ржевская битва;Battles of Rzhev|[Рр]жевск\w+ (?:битв|мясорубк|выступ)\w*|(?:под|подо) Ржевом|Ржев\w*
+caucasus-battle|battle|1942|1943|great-patriotic-war||Битва за Кавказ;Battle of the Caucasus|[Бб]итв\w+ за Кавказ|[Оо]борон\w+ Кавказа|[Ээ]дельвейс\w*
+stalingrad|battle|1942|1943|great-patriotic-war||Сталинградская битва;Сталинград;Battle of Stalingrad|[Сс]талинградск\w+ (?:битв|сражени|кот)\w+|(?:[Оо]борон\w+ Сталинграда|(?:под|за) Сталинград\w*)|Сталинград\w*
+kharkov-1943|battle|1942|1943|great-patriotic-war||Битвы за Харьков;Battles of Kharkov|[Бб]итв\w+ за Харьков|под Харьковом
+leningrad-breakthrough|battle|1943|1943|leningrad||Прорыв блокады Ленинграда;Операция «Искра»;Breaking of the Siege of Leningrad|[Пп]рорыв\w* блокады|
+kursk|battle|1943|1943|great-patriotic-war||Курская битва;Курская дуга;Battle of Kursk|[Кк]урск\w+ (?:дуг|битв|сражени)\w+|Прохоровк\w+|[Цц]итадель[»"]
+dnieper-battle|battle|1943|1943|great-patriotic-war||Битва за Днепр;Battle of the Dnieper|[Бб]итв\w+ за Днепр|(?:[Фф]орсировани|[Пп]ереправ)\w+ (?:через )?Днепра?
+bagration|battle|1944|1944|great-patriotic-war||Операция «Багратион»;Освобождение Белоруссии;Operation Bagration|[«"]Багратион[»"]|освобождени\w+ (?:Белоруссии|Минска)
+lvov-sandomierz|battle|1944|1944|great-patriotic-war||Львовско-Сандомирская операция;Lvov–Sandomierz offensive|[Лл]ьвовско-[Сс]андомирск\w+|
+crimea-1944|battle|1944|1944|great-patriotic-war||Освобождение Крыма;Crimean offensive (1944)||[Оо]свобождени\w+ (?:Крыма|Севастополя)
+warsaw-uprising|uprising|1944|1944|world-war-2||Варшавское восстание;Warsaw Uprising|[Вв]аршавск\w+ восстани\w+|
+slovak-uprising|uprising|1944|1944|world-war-2||Словацкое национальное восстание;Slovak National Uprising|[Сс]ловацк\w+ (?:национальн\w+ )?восстани\w+|
+normandy-landings|battle|1944|1944|world-war-2||Высадка в Нормандии;Операция «Оверлорд»;Normandy landings;D-Day|[Вв]ысадк\w+ (?:союзников )?в Нормандии|Оверлорд\w*|День «?Д\b|[Оо]ткрыти\w+ второго фронта
+ardennes-1944|battle|1944|1945|world-war-2||Арденнская операция;Battle of the Bulge|[Аа]рденнск\w+ (?:операци|наступлени)\w+|в Арденнах
+july-20-plot|assassination|1944|1944|world-war-2||Заговор 20 июля против Гитлера;Операция «Валькирия»;20 July plot|Штауффенберг\w*|[«"]Валькири\w+[»"]
+yalta-conference|politics|1945|1945|world-war-2||Ялтинская конференция;Yalta Conference|[Яя]лтинск\w+ конференци\w+|
+tehran-conference|politics|1943|1943|world-war-2||Тегеранская конференция;Tehran Conference|[Тт]егеранск\w+ конференци\w+|
+vistula-oder|battle|1945|1945|great-patriotic-war||Висло-Одерская операция;Vistula–Oder offensive|[Вв]исло-[Оо]дерск\w+|
+east-prussia-1945|battle|1945|1945|great-patriotic-war||Восточно-Прусская операция;Штурм Кёнигсберга;East Prussian offensive|[Вв]осточно-[Пп]русск\w+ операци\w+|[Шш]турм\w* К[её]нигсберга
+berlin|battle|1945|1945|great-patriotic-war||Битва за Берлин;Взятие Берлина;Battle of Berlin|(?:[Шш]турм\w*|[Вв]зяти\w+|[Бб]итв\w+ за) Берлина?|штурм\w* [Рр]ейхстага|[Рр]ейхстаг\w*
+prague-1945|battle|1945|1945|great-patriotic-war||Пражская операция;Prague offensive|[Пп]ражск\w+ операци\w+|
+hiroshima|battle|1945|1945|world-war-2||Бомбардировка Хиросимы и Нагасаки;Atomic bombing of Hiroshima and Nagasaki|Хиросим\w+|
+soviet-japanese-war|war|1945|1945|world-war-2||Советско-японская война;Soviet–Japanese War|[Сс]оветско-японск\w+ войн\w*|[Кк]вантунск\w+
+nuremberg-trials|trial|1945|1946|||Нюрнбергский процесс;Нюрнбергский трибунал;Nuremberg trials|[Нн]юрнбергск\w+ (?:процесс|трибунал)\w*|
+ukrainian-insurgency|war|1943|1956|||Борьба с бандеровцами;УПА;Ukrainian insurgency||[Бб]андеров\w+|\bУПА\b|\bОУН\b
+partition-of-india|politics|1947|1947|||Раздел Индии;Partition of India|[Рр]аздел\w* Индии|
+cold-war|politics|1947|1991|||Холодная война;Cold War|[Хх]олодн\w+ войн\w*|
+chinese-civil-war|war|1927|1950||china|Гражданская война в Китае;Chinese Civil War|[Гг]ражданск\w+ войн\w* в Китае|[Гг]оминьдан\w*
+korean-war|war|1950|1953|cold-war||Корейская война;Korean War|[Кк]орейск\w+ войн\w*|[Вв]ойн\w+ в Корее
+stalin-death|politics|1953|1953|||Смерть Сталина;Death of Stalin|[Сс]мерт\w+ (?:Иосифа )?Сталина|
+hungarian-revolution|uprising|1956|1956|cold-war||Венгерское восстание 1956 года;Hungarian Revolution of 1956||[Вв]енгерск\w+ (?:восстани|революци|событи|мятеж)\w*
+suez-crisis|war|1956|1957|arab-israeli-conflict||Суэцкий кризис;Suez Crisis|[Сс]уэцк\w+ кризис\w*|
+algerian-war|war|1954|1962|||Алжирская война;Algerian War|[Аа]лжирск\w+ войн\w*|[Вв]ойн\w+ в Алжире|
+space-race|science|1957|1975|cold-war||Космическая гонка;Space Race|[Кк]осмическ\w+ гонк\w*|
+congo-crisis|war|1960|1965|cold-war|africa|Конголезский кризис;Congo Crisis|[Кк]онголезск\w+ кризис\w*|Лумумб\w+
+bay-of-pigs|battle|1961|1961|cold-war||Операция в заливе Свиней;Bay of Pigs Invasion|[Зз]алив\w* Свиней|Плайя-Хирон|
+cuban-missile-crisis|crisis|1962|1962|cold-war||Карибский кризис;Cuban Missile Crisis|[Кк]арибск\w+ кризис\w*|
+kennedy-assassination|assassination|1963|1963|||Убийство Кеннеди;Assassination of John F. Kennedy|[Уу]бийств\w+ (?:президента |Джона )?Кеннеди|
+vietnam-war|war|1955|1975|cold-war||Вьетнамская война;Vietnam War|[Вв]ьетнамск\w+ войн\w*|[Вв]ойн\w+ во Вьетнаме|[Вв]ьетконг\w*
+rhodesian-bush-war|war|1964|1979|||Война в Родезии;Rhodesian Bush War||[Рр]одези\w+
+tashkent-earthquake|disaster|1966|1966||uzbekistan|Ташкентское землетрясение;Tashkent earthquake|[Тт]ашкентск\w+ землетрясени\w+|землетрясени\w+
+cultural-revolution|politics|1966|1976|||Культурная революция в Китае;Cultural Revolution|[Кк]ультурн\w+ революци\w+|[Хх]унвэйбин\w+
+arab-israeli-conflict|war|1948|2026|||Арабо-израильский конфликт;Arab–Israeli conflict|[Аа]рабо-израильск\w+|
+six-day-war|war|1967|1967|arab-israeli-conflict||Шестидневная война;Six-Day War|[Шш]естидневн\w+ войн\w*|
+war-of-attrition|war|1967|1970|arab-israeli-conflict||Война на истощение;War of Attrition||[Вв]ойн\w+ на истощение
+yom-kippur-war|war|1973|1973|arab-israeli-conflict||Война Судного дня;Yom Kippur War|[Вв]ойн\w+ Судного дня|
+prague-spring|uprising|1968|1968|cold-war||Пражская весна;Prague Spring|[Пп]ражск\w+ весн\w+|
+damansky|battle|1969|1969|cold-war||Конфликт на острове Даманский;Sino-Soviet border conflict|Даманск\w+|
+apollo-11|science|1969|1969|space-race||Высадка на Луну;Moon landing|[Вв]ысадк\w+ (?:американцев |человека )?на Лун[уе]|
+munich-massacre|terror|1972|1972|arab-israeli-conflict||Теракт на Олимпиаде в Мюнхене;Munich massacre|[Чч][её]рн\w+ [Сс]ентябр\w+|
+watergate|politics|1972|1974|||Уотергейт;Watergate scandal|Уотергейт\w*|
+chilean-coup|politics|1973|1973|||Военный переворот в Чили;1973 Chilean coup|Пиночет\w*|
+dirty-war|repression|1976|1983|||Грязная война в Аргентине;Dirty War|[Гг]рязн\w+ войн\w*|
+moscow-bombings-1977|terror|1977|1977|||Теракты в Москве 1977 года;1977 Moscow bombings||
+iranian-revolution|revolution|1978|1979|||Исламская революция в Иране;Iranian Revolution|[Ии]сламск\w+ революци\w+|[Хх]омейни
+soviet-afghan-war|war|1979|1989|cold-war|afghanistan|Афганская война;Soviet–Afghan War||[Аа]фганск\w+ войн\w*|[Мм]оджахед\w*|[Дд]ушман\w*|[Дд]ух(?:и|ов|ами)\b|Афган\b\w*
+storm-333|operation|1979|1979|soviet-afghan-war||Штурм дворца Амина;Operation Storm-333|дворц\w+ Амина|«?Шторм-?333
+moscow-olympics|sport|1980|1980||russia,ussr,russian-empire,ukraine,belarus,baltics,caucasus,central-asia|Олимпиада-80;Moscow Olympics|Олимпиад\w+-80|[Мм]осковск\w+ [Оо]лимпиад\w+|[Оо]лимпиад\w+
+falklands-war|war|1982|1982|||Фолклендская война;Falklands War|[Фф]олклендск\w+ (?:войн|конфликт)\w*|Фолкленд\w+
+able-archer|crisis|1983|1983|cold-war||Учения Able Archer 83;Able Archer 83|Able Archer|
+chernobyl|disaster|1986|1986|||Чернобыльская катастрофа;Чернобыль;Chernobyl disaster|[Чч]ернобыльск\w+|Чернобыл\w+|
+jeltoqsan|uprising|1986|1986|||Декабрьские события в Алма-Ате;Jeltoqsan||
+armenian-earthquake|disaster|1988|1988|||Землетрясение в Армении;Спитакское землетрясение;1988 Armenian earthquake|Спитак\w*|
+lockerbie|terror|1988|1988|||Взрыв над Локерби;Lockerbie bombing|Локерби|
+karabakh-conflict|war|1988|2023|||Карабахский конфликт;Nagorno-Karabakh conflict|[Кк]арабахск\w+ (?:конфликт|войн)\w*|Карабах\w*
+fall-of-berlin-wall|politics|1989|1989|cold-war||Падение Берлинской стены;Fall of the Berlin Wall|[Пп]адени\w+ (?:[Бб]ерлинской )?[Сс]тены|
+ceausescu-fall|revolution|1989|1989|cold-war||Румынская революция;Падение Чаушеску;Romanian Revolution||Чаушеску
+ussr-collapse|collapse|1989|1991|cold-war||Распад СССР;Dissolution of the Soviet Union|(?:[Рр]аспад|[Рр]азвал|[Кк]рах|[Кк]рушени)\w* (?:СССР|Советского Союза|Союза)|
+august-coup|politics|1991|1991|ussr-collapse||Августовский путч;ГКЧП;1991 Soviet coup attempt|ГКЧП|[Пп]утч\w*
+gulf-war|war|1990|1991|||Война в Персидском заливе;Буря в пустыне;Gulf War|[Бб]ур\w+ в (?:[Пп]устыне|стакане пустыни)|[Вв]ойн\w+ в (?:[Пп]ерсидском )?[Зз]аливе|
+yugoslav-wars|war|1991|2001|||Югославские войны;Yugoslav Wars|[Вв]ойн\w+ в (?:Югославии|Хорватии|Боснии)|(?:[Юю]гославск|[Бб]оснийск)\w+ войн\w*|
+croatian-war|war|1991|1995|yugoslav-wars||Война в Хорватии;Croatian War of Independence|[Вв]ойн\w+ в Хорватии|
+vukovar|battle|1991|1991|croatian-war||Битва за Вуковар;Battle of Vukovar|Вуковар\w*|
+russian-crisis-1993|politics|1993|1993|||Октябрь 1993 года в Москве;1993 Russian constitutional crisis|[Рр]асстрел\w* Белого дома|[Шш]турм\w* Белого дома
+rwanda-genocide|massacre|1994|1994|||Геноцид в Руанде;Rwandan genocide|[Гг]еноцид\w* (?:в Руанде|тутси)|
+chechen-wars|war|1994|2009|||Чеченские войны;Chechen Wars|[Чч]еченск\w+ (?:войн|кампани)\w*|[Вв]ойн\w+ в Чечне|
+first-chechen-war|war|1994|1996|chechen-wars||Первая чеченская война;First Chechen War|[Пп]ерв\w+ [Чч]еченск\w+|
+second-chechen-war|war|1999|2009|chechen-wars||Вторая чеченская война;Second Chechen War|[Вв]тор\w+ [Чч]еченск\w+|
+second-congo-war|war|1998|2003|||Вторая конголезская война;Second Congo War||
+asian-crisis-1997|economy|1997|1998|||Азиатский финансовый кризис;Asian financial crisis|[Аа]зиатск\w+ (?:финансов\w+ )?кризис\w*|
+russian-default-1998|economy|1998|1998|||Дефолт 1998 года;1998 Russian financial crisis||[Дд]ефолт\w*
+september-11|terror|2001|2001|||Теракты 11 сентября 2001 года;September 11 attacks|(?:11|[Оо]диннадцат\w+) сентября|[Бб]ашн\w+[- ][Бб]лизнец\w+|
+war-in-afghanistan-2001|war|2001|2021|||Война в Афганистане (2001–2021);War in Afghanistan (2001–2021)||[Вв]ойн\w+ в Афганистане|[Тт]алиб\w*
+iraq-war|war|2003|2011|||Война в Ираке;Iraq War|[Ии]ракск\w+ (?:войн|кампани)\w*|[Вв]ойн\w+ в Ираке
+fallujah|battle|2004|2004|iraq-war||Битва за Фаллуджу;Second Battle of Fallujah|[Фф]алл?удж\w+|
+nord-ost|terror|2002|2002|||Теракт на Дубровке;«Норд-Ост»;Moscow theater hostage crisis|[«"]Норд-Ост\w*|
+beslan|terror|2004|2004|||Теракт в Беслане;Beslan school siege|Беслан\w*|
+orange-revolution|revolution|2004|2005|||Оранжевая революция;Orange Revolution|[Оо]ранжев\w+ революци\w+|
+tsunami-2004|disaster|2004|2004|||Цунами в Индийском океане 2004 года;2004 Indian Ocean tsunami||
+financial-crisis-2008|economy|2007|2009|||Финансовый кризис 2008 года;2008 financial crisis|[Кк]ризис\w* (?:2008|восьмого)|(?:[Фф]инансов|[Ээ]кономическ)\w+ кризис\w*
+russo-georgian-war|war|2008|2008|||Война в Южной Осетии;Russo-Georgian War||[Вв]ойн\w+ с Грузией|Цхинвал\w*
+arab-spring|revolution|2010|2012|||Арабская весна;Arab Spring|[Аа]рабск\w+ весн\w+|
+syrian-war|war|2011|2024|||Гражданская война в Сирии;Syrian civil war|[Вв]ойн\w+ в Сирии|[Сс]ирийск\w+ войн\w*|ИГИЛ\w*
+euromaidan|revolution|2013|2014|||Евромайдан;Euromaidan|[Ее]вромайдан\w*|Майдан\w*
+crimea-2014|politics|2014|2014|||Присоединение Крыма к России (2014);Annexation of Crimea (2014)|[Кк]рымск\w+ весн\w+|[Вв]ежлив\w+ люд\w+
+donbas-war|war|2014|2022|||Война в Донбассе;War in Donbas|[Вв]ойн\w+ (?:в|на) Донбассе|ополченц\w+
+covid-19|disaster|2019|2023|||Пандемия COVID-19;COVID-19 pandemic|[Кк]оронавирус\w*|COVID\w*|[Кк]овид\w*|[Пп]андеми\w+|[Лл]окдаун\w*

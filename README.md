@@ -29,7 +29,7 @@ without a review, and the marks of sent books (`Library.OWNER_ONLY`). The owner 
 
 | Request | Answer |
 |---|---|
-| `GET /api/v1/books` | Books. `q` searches the context (below). Filters: `title`, `author`, `genre`, `series`, `place`, `year` (bought in) and `status` (both only for the owner), `format`, `language`, and years from and to: `epoch_from`/`epoch_to` (described in the book), `written_from`/`_to`, `published_from`/`_to`. Order: `sort` = `bought`, `rating`, `written`, `published`, `title`; without it the best matches of a search come first, otherwise the newest purchases, for visitors too (they never see the dates). Pages: `limit` (1-200, default 50), `offset` |
+| `GET /api/v1/books` | Books. `q` searches the context (below). Filters: `title`, `author`, `genre`, `series`, `place` (also a river, mountains, a sea or a lake), `event` (a war, a battle, a revolution), `year` (bought in) and `status` (both only for the owner), `format`, `language`, and years from and to: `epoch_from`/`epoch_to` (described in the book), `written_from`/`_to`, `published_from`/`_to`. Order: `sort` = `bought`, `rating`, `written`, `published`, `title`; without it the best matches of a search come first, otherwise the newest purchases, for visitors too (they never see the dates). Pages: `limit` (1-200, default 50), `offset` |
 | `GET /api/v1/books/search?title=&author=` | "Do I have this book?" One of the two is enough |
 | `GET /api/v1/books/{id}` | One book; the id is the litres id |
 | `POST /api/v1/books` | Adds a book (`title` is required); 409 if the id is taken |
@@ -88,7 +88,8 @@ nothing is written per request.
 | `my_review`, `my_reviewed_at` | The owner's own review, below the one of the AI model on the page of the book, and when it was written. Everybody sees them, with `my_rating`; an import without them keeps them |
 | `sent` | To whom the owner has sent the book: a list of `{to, date, by}`, a short name, a date and optionally the way, such as `email`. Shown only to the owner; an import without it keeps it |
 | `gist`, `review_ru`, `review_en` | One sentence and a review, written by an AI model |
-| `places`, `periods`, `people`, `keywords`, `setting` | What the book describes: where, when, who, and which events. Years BCE are negative |
+| `places`, `periods`, `people`, `keywords`, `setting` | What the book describes: where, when and who. Years BCE are negative. The `kind` of a place tells a city from a `river`, `mountains`, a `sea` or a `lake` |
+| `events` | Historical events in the book: a list of `{id, names, kind, from, to, within, role}`. `within` names the larger events, so a search for the Second World War also finds the books about Stalingrad. `role` is `main`, `episode` or `mentioned` (found by a search, not shown) |
 | `index_basis`, `indexed_on`, `indexed_by` | What the model worked from (`full_text`, `text_names` or `description`), when, and which model |
 | `description` | The publisher's text; searched, but shown only to the owner |
 | `is_public` | Visible to everybody; false unless set |
@@ -140,6 +141,10 @@ scripts/import.sh <url> litres-library.json    # load the books with the years o
 # places, periods, people, reviews and ratings
 scripts/details.sh library/index.json ratings.json library/reviews.json > details.json
 scripts/import.sh <url> details.json
+
+# rivers, mountains and historical events, counted in the texts of the books: only for new books or new names
+scripts/count-names.py <folder with *.txt.zip> > counts.json
+scripts/tag-names.py counts.json               # writes them into library/index.json; then build the details as above
 
 # the owner's own reviews at litres: they are only in the table, not in this repository
 scripts/my-reviews.sh my-reviews.json > mine.json

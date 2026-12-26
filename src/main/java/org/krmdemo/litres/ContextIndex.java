@@ -27,7 +27,8 @@ final class ContextIndex {
     /** Where a word was found and how much that tells, most telling first. */
     enum Field {
         TITLE(10, "title"), AUTHOR(9, "author"), SERIES(7, "series"), PLACE(6, "place"), PERSON(6, "character"),
-        KEYWORD(5, "topic"), PERIOD(4, "period"), MINOR_PLACE(3, "place"), MINOR_PERSON(3, "character"),
+        EVENT(6, "event"),         KEYWORD(5, "topic"), PERIOD(4, "period"), MINOR_PLACE(3, "place"), MINOR_PERSON(3, "character"),
+        MINOR_EVENT(3, "event"), LARGER_EVENT(4, "event"),
         GENRE(3, "genre"), GIST(3, "summary"), AREA(2, "place"), EVENT_PERIOD(2, "period"), REVIEW(2, "review"), DESCRIPTION(1, "description");
 
         final float weight;
@@ -105,7 +106,7 @@ final class ContextIndex {
     /** Collects the books one after another; their numbers are 0, 1, 2... */
     static final class Builder {
 
-        private static final int FIELD_BITS = 4;
+        private static final int FIELD_BITS = 5;
 
         private final TreeMap<String, Set<Integer>> words = new TreeMap<>();
         private final List<List<Dated>> years = new ArrayList<>();

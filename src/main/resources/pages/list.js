@@ -62,9 +62,9 @@
     loading ??= fetch('/api/v1/suggestions').then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => {
       const many = (o, kind) => Object.entries(o).sort((a, b) => b[1] - a[1])
         .map(([text, n]) => ({text, key: ' ' + plain(text), hint: kind + ', ' + n + (n === 1 ? ' book' : ' books')}));
-      names = [many(d.authors, 'author'), many(d.places, 'place'), many(d.series, 'series'), many(d.people, 'character'),
+      names = [many(d.authors, 'author'), many(d.places, 'place'), many(d.events, 'event'), many(d.series, 'series'), many(d.people, 'character'),
         d.books.map(([id, text, by]) => ({text, key: ' ' + plain(text), hint: by, id}))];
-      for (const [i, id] of [[0, 'authors'], [1, 'places'], [2, 'series']]) {
+      for (const [i, id] of [[0, 'authors'], [1, 'places'], [2, 'events'], [3, 'series']]) {
         document.getElementById(id).append(...names[i].map(n => new Option('', n.text)));
       }
       complete();
@@ -79,7 +79,7 @@
       const hits = [];
       for (const n of group) {
         // The start of a word, wherever it is in the name.
-        if (n.key.includes(' ' + typed) && plain(n.text) !== typed && hits.push(n) === (i === 4 ? 3 : 2)) break;
+        if (n.key.includes(' ' + typed) && plain(n.text) !== typed && hits.push(n) === (i === 5 ? 3 : 2)) break;
       }
       return hits;
     });

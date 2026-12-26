@@ -34,7 +34,7 @@ public final class LibraryApi {
     private static final String API = "/api/v1";
     /** Scalar draws the page /docs; pages/docs.html also pins the hash of this file. */
     private static final String SCALAR = "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.89.0/dist/browser/standalone.js";
-    private static final Set<String> FILTERS = Set.of("q", "title", "author", "genre", "series", "place", "year", "status",
+    private static final Set<String> FILTERS = Set.of("q", "title", "author", "genre", "series", "place", "event", "year", "status",
         "format", "language", "written_from", "written_to", "published_from", "published_to", "epoch_from", "epoch_to", "sort",
         "offset", "limit");
 
@@ -294,7 +294,7 @@ public final class LibraryApi {
         Integer limit = number(q, "limit");
         return library.list(caller,
             new Library.Filter(value(q, "q"), value(q, "title"), value(q, "author"), value(q, "genre"),
-                value(q, "series"), value(q, "place"), number(q, "year"), value(q, "status"), value(q, "format"),
+                value(q, "series"), value(q, "place"), value(q, "event"), number(q, "year"), value(q, "status"), value(q, "format"),
                 value(q, "language"), range(q, "written"), range(q, "published"), range(q, "epoch"), value(q, "sort")),
             offset == null ? 0 : offset, limit == null ? Library.DEFAULT_LIMIT : limit);
     }
