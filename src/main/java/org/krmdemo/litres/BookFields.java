@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 public final class BookFields {
 
     enum Type { ID, TEXT, DATE, DATE_TIME, NUMBER, PERCENT, FLAG, TEXTS, LINK, DOWNLOADS, STATUS, FORMAT, LONG_TEXT, RATING, STARS,
-        BASIS, PLACES, PERIODS, PEOPLE, KEYWORDS, SENT }
+        BASIS, PLACES, PERIODS, PEOPLE, KEYWORDS, SENT, PICTURE }
 
     static final Set<String> STATUSES = Set.of("unread", "reading", "finished", "abandoned");
     static final Set<String> FORMATS = Set.of("ebook", "audiobook", "paper");
@@ -32,6 +32,10 @@ public final class BookFields {
     /** Query parameters that carry a login: a stored link must work only with the reader's own sign-in. */
     private static final Pattern SECRET_PARAM = Pattern.compile(
         "(?i)(^|&)(sid|session|sessionid|session_id|token|access_token|auth|key|password|pwd)=");
+
+    /** Where a picture is, without the width and ".webp" at the end: the kind, the id and the start of its SHA-256. */
+    private static final Pattern PICTURE_PATH = Pattern.compile("/pictures/[a-z]+/[A-Za-z0-9][A-Za-z0-9._-]{0,63}/[0-9a-f]{12}");
+    private static final int MAX_PIXELS = 20_000;
 
     /** All fields, in the order the API writes them. */
     static final Map<String, Type> TYPES = types();
@@ -67,6 +71,7 @@ public final class BookFields {
         t.put("art_type", Type.NUMBER);
         t.put("url", Type.LINK);
         t.put("download_links", Type.DOWNLOADS);
+        t.put("cover", Type.PICTURE);
         t.put("rating_avg", Type.RATING);
         t.put("rating_count", Type.NUMBER);
         t.put("my_rating", Type.STARS);
@@ -200,7 +205,40 @@ public final class BookFields {
                     "places", Part.TEXTS));
             case SENT -> objects(name, v, Set.of("to", "date"),
                 Map.of("to", Part.TEXT, "date", Part.DATE, "by", Part.TEXT));
+            case PICTURE -> picture(name, v);
         };
+    }
+
+    /** A picture that scripts/pictures.py made in several widths; {@code width} and {@code height} are those of the original. */
+    private static Map<String, Object> picture(String name, Object v) {
+        if (!(v instanceof Map<?, ?> m) || !m.keySet().equals(Set.of("path", "widths", "width", "height"))) {
+            throw new Refusal(400, name + " must be {\"path\", \"widths\", \"width\", \"height\"}");
+        }
+        String path = text(name + ".path", m.get("path"));
+        if (!PICTURE_PATH.matcher(path).matches()) {
+            throw new Refusal(400, name + ".path must be like /pictures/covers/101/0123456789ab");
+        }
+        List<Object> widths = new ArrayList<>();
+        for (Object w : list(name + ".widths", m.get("widths"))) {
+            widths.add(pixels(name + ".widths", w));
+        }
+        if (widths.isEmpty()) {
+            throw new Refusal(400, name + ".widths must not be empty");
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("path", path);
+        out.put("widths", widths);
+        out.put("width", pixels(name + ".width", m.get("width")));
+        out.put("height", pixels(name + ".height", m.get("height")));
+        return out;
+    }
+
+    private static long pixels(String name, Object v) {
+        long n = number(name, v);
+        if (n < 1 || n > MAX_PIXELS) {
+            throw new Refusal(400, name + " must be from 1 to " + MAX_PIXELS + ", got: " + n);
+        }
+        return n;
     }
 
     /** The parts of a review by a reader; {@code litres.ru} shows them, only the name is replaced by a number. */

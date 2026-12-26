@@ -48,7 +48,9 @@
 <p class="note" th:if="${total == 0}"><span th:text="${asked ? 'No book matches.' : 'No books to show yet.'}"></span> <a th:if="${asked}" href="/">Clear the search</a></p>
 <p class="note" th:if="${similar}">Nothing matches exactly. These are similar.</p>
 <ol class="books" th:if="${total > 0}">
-  <li th:each="b : ${books}">
+  <li th:each="b : ${books}" th:class="${b.cover != null ? 'has-cover' : null}">
+    <a class="cover" th:if="${b.cover != null}" th:href="${'/books/' + b.id}" tabindex="-1" aria-hidden="true"><img alt="" loading="lazy" decoding="async" sizes="(max-width:40rem) 72px, 96px" th:src="${fmt.picture(b.cover, 160)}" th:srcset="${fmt.pictures(b.cover)}" th:width="${b.cover.width}" th:height="${b.cover.height}"></a>
+    <div>
     <h2><a th:href="${'/books/' + b.id}" th:text="${b.title}"></a></h2>
     <p class="soft"><span th:text="${b.authors == null ? 'author unknown' : #strings.listJoin(b.authors, ', ')}"></span><span th:if="${b.date_written_at != null}" th:text="${' · ' + fmt.year(b.date_written_at)}"></span><span th:if="${b.rating_avg != null}"> · <span class="star" th:title="${fmt.count(b.rating_count) + ' readers on litres'}" th:text="${'★ ' + fmt.rating(b)}"></span></span><span th:if="${b.status == 'finished' or b.status == 'reading'}" th:text="${' · ' + b.status + (b.status == 'reading' and b.read_percent != null ? ' ' + b.read_percent + '%' : '')}"></span></p>
     <p class="my" th:if="${b.my_rating != null or b.my_review != null}"><a th:href="${'/books/' + b.id}"><span th:text="${b.my_review != null ? 'My review' : 'My rating'}"></span><span class="stars" th:if="${b.my_rating != null}" role="img" th:aria-label="${b.my_rating + ' of 5'}">★★★★★<span th:style="${'width:' + fmt.percent(b.my_rating) + '%'}">★★★★★</span></span></a></p>
@@ -59,6 +61,7 @@
     </ul>
     <p th:if="${b.url != null}"><a th:href="${b.url}" target="_blank" rel="noopener noreferrer">Open on litres ↗</a></p>
     <p class="soft" th:if="${found.containsKey(b.id)}" th:text="${'Found in: ' + #strings.listJoin(found.get(b.id), ', ')}"></p>
+    </div>
   </li>
 </ol>
 <nav class="pages" aria-label="Pages" th:if="${total > 0}">

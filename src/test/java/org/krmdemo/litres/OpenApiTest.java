@@ -89,6 +89,7 @@ class OpenApiTest {
                 case FLAG -> "boolean";
                 case RATING -> "number";
                 case TEXTS, DOWNLOADS, PLACES, PERIODS, PEOPLE, KEYWORDS, SENT -> "array";
+                case PICTURE -> "object";
                 default -> "string";
             };
             assertTrue(types(field).contains(expected), name + " is " + type);
@@ -212,11 +213,11 @@ class OpenApiTest {
         };
         assertTrue(!schema.has("type") || types(schema).contains(type), where + " is " + value);
         assertTrue(!schema.has("enum") || value.isNull() || enumOf(schema).contains(value.asText()), where + " is " + value);
-        schema.path("required").forEach(name -> assertTrue(value.has(name.asText()), where + " has no " + name));
         if (value.isArray()) {
             value.forEach(item -> matches(schema.get("items"), item, where + "[]"));
         }
         if (value.isObject()) {
+            schema.path("required").forEach(name -> assertTrue(value.has(name.asText()), where + " has no " + name));
             value.properties().forEach(field -> {
                 JsonNode described = schema.path("properties").path(field.getKey());
                 described = described.isMissingNode() ? schema.path("additionalProperties") : described;

@@ -13,6 +13,7 @@
 <!--HEADER-->
 <main>
 <div class="book-head">
+<a class="cover" th:if="${b.cover != null}" th:href="${fmt.picture(b.cover, 1280)}"><img th:alt="${'Cover of ' + b.title}" sizes="(max-width:40rem) 144px, 200px" th:src="${fmt.picture(b.cover, 320)}" th:srcset="${fmt.pictures(b.cover)}" th:width="${b.cover.width}" th:height="${b.cover.height}"></a>
 <div>
 <h1 th:text="${b.title}"></h1>
 <p class="soft" th:if="${b.title_alt != null}" th:text="${b.title_alt}"></p>

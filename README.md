@@ -83,6 +83,7 @@ nothing is written per request.
 | `read_percent`, `is_finished` | Reading progress at litres |
 | `format`, `source`, `language`, `isbn`, `rightholder`, `length_raw`, `art_type` | `format` is `ebook`, `audiobook` or `paper` |
 | `url`, `download_links` | The litres page, and a list of `{format, url}` that work only with the owner's own litres sign-in. Links with a session token are refused; `download_links` are shown only to the owner |
+| `cover` | The cover: `{path, widths, width, height}`. A file is `<path>-<width>.webp` on this host; `width` and `height` are those of the original |
 | `rating_avg`, `rating_count`, `my_rating` | The readers' rating at litres, and the owner's one |
 | `my_review`, `my_reviewed_at` | The owner's own review, below the one of the AI model on the page of the book, and when it was written. Everybody sees them, with `my_rating`; an import without them keeps them |
 | `sent` | To whom the owner has sent the book: a list of `{to, date, by}`, a short name, a date and optionally the way, such as `email`. Shown only to the owner; an import without it keeps it |
@@ -128,7 +129,7 @@ scripts/local.sh         # the whole service on http://localhost:8080, the key i
 
 ## Deploy (AWS account owner)
 
-[infra/library-api.yaml](infra/library-api.yaml) (us-east-1) has everything: the two tables, the Lambda with SnapStart and
+[infra/library-api.yaml](infra/library-api.yaml) (us-east-1) has everything: the two tables, the bucket of pictures, the Lambda with SnapStart and
 its function URL. The tables survive the deletion of the stack.
 Who may do what to whom, component by component: [system-design.md](system-design.md).
 
@@ -149,6 +150,15 @@ scripts/reader-reviews.py reviews.jsonl.gz readers.json <new directory>
 scripts/import-reviews.sh <url> <that directory>
 ```
 
+The covers of the books, in several sizes, go to the bucket of pictures first and to the books after that:
+
+```bash
+pip install Pillow
+scripts/covers.sh litres-library.json <folder>     # downloads the covers from litres and makes the sizes; safe to repeat
+scripts/upload-pictures.sh <folder>                # new files only
+scripts/import.sh <url> <folder>/covers-import.json
+```
+
 The first run makes the owner's key in `~/.config/ai-litres/key`; AWS gets only its SHA-256. `MAX_CONCURRENCY=5
 scripts/deploy.sh` also limits the requests served at once, where the account allows it. `REQUESTS_PER_IP=1000` changes how many requests
 one address may send in 5 minutes; the search while typing needs several a word.
@@ -163,6 +173,15 @@ The visit counter must know the address once: in a clone of ai-sites-visits,
 `scripts/add-site.sh books.krm-demo.org America/New_York https://books.krm-demo.org`.
 
 This uses CloudFront's Free plan, which accounts on the AWS Free Tier cannot have.
+
+### Pictures
+
+`https://books.krm-demo.org/pictures/...` comes from the bucket `ai-litres-pictures-<account>` through CloudFront, past the
+Lambda. The bucket itself is closed; CloudFront shows its files to everybody who knows an address, also the cover of a hidden
+book. The key of a file is its address: `pictures/<kind>/<id>/<hash>-<width>.webp`, where the kind is `covers` or
+`authors`, and the hash is the start of the SHA-256 of the original. The widths are 160, 320, 640 and 1280 pixels, never
+more than the original has. Another picture gets another name, so browsers and CloudFront keep a file for a year.
+[scripts/pictures.py](scripts/pictures.py) makes the files. `PICTURES=<folder> scripts/local.sh` shows them locally.
 
 ### The book files
 

@@ -10,6 +10,7 @@
 litres-*.json
 my-reviews.json
 mine.json
+covers.json
 readers.json
 *.jsonl.gz
 *.mobi

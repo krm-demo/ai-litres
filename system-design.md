@@ -19,13 +19,14 @@ Everything here comes from one file, [infra/library-api.yaml](infra/library-api.
 | Log | `/aws/lambda/ai-litres-api` | No | The same: `FunctionRole` says that the Lambda may write |
 | Bucket with the jar | `ai-litres-artifacts-<account>` | No | Your own AWS user, when `scripts/deploy.sh` runs |
 | Bucket and table of the book files | `ai-litres-files-<account>`, `ai-litres-files` | No | Your own AWS user, when `scripts/upload-books.py` runs. `FunctionRole` does not name them, so the Lambda cannot reach them |
+| Bucket of the pictures | `ai-litres-pictures-<account>` | No | Its guest list: only our CloudFront may read `pictures/*`. Your own AWS user fills it |
 | You and other visitors | | No, visitors are never known to AWS | |
 
 There are only two kinds of permission here:
 
 - **A role** answers "what may **I** do?" It belongs to the one who calls. Ours is `FunctionRole`.
 - **A guest list** (AWS calls it a *resource-based policy*) answers "who may call **me**?" It belongs to the one who is
-  called. Ours is on the Lambda.
+  called. Ours are on the Lambda and on the bucket of pictures.
 
 A component needs a role only if it calls other AWS services. In this project only the Lambda does.
 
@@ -85,6 +86,8 @@ as itself, and the guest list of the Lambda names it. The setting that makes it 
   function copies yours to `x-viewer-authorization`. You keep sending `Authorization: Bearer <key>`.
 - **A request with a body** also needs its SHA-256 in the header `x-amz-content-sha256`, or AWS answers `403`;
   `scripts/import.sh` sends it.
+- **Pictures** (`/pictures/*`) go another way: CloudFront takes them from their closed bucket, keeps them for up to a year and
+  never asks the Lambda. The firewall counts them apart: 10,000 in 5 minutes for one address.
 - **The Free plan** covers CloudFront and the firewall together. If you ever cancel it, remove the firewall too:
   without the plan it costs about $6 a month.
 

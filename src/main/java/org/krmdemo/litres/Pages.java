@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 import org.krmdemo.thtool.ThymeleafTool;
 
@@ -215,6 +216,25 @@ final class Pages {
         public String bar(Map<String, Object> stars, Object number) {
             double most = stars.values().stream().mapToDouble(n -> ((Number) n).doubleValue()).max().orElse(1);
             return String.format(Locale.ROOT, "%.1f", ((Number) number).doubleValue() * 100 / Math.max(1, most));
+        }
+
+        /** The smallest file of a picture that is at least so wide, else the widest one. */
+        public String picture(Map<String, Object> picture, int width) {
+            List<Long> widths = widths(picture);
+            return file(picture, widths.stream().filter(w -> w >= width).findFirst().orElse(widths.getLast()));
+        }
+
+        /** All files of a picture for {@code srcset}: the browser takes the one that fits its screen. */
+        public String pictures(Map<String, Object> picture) {
+            return widths(picture).stream().map(w -> file(picture, w) + " " + w + "w").collect(Collectors.joining(", "));
+        }
+
+        private static List<Long> widths(Map<String, Object> picture) {
+            return ((List<?>) picture.get("widths")).stream().map(w -> ((Number) w).longValue()).sorted().toList();
+        }
+
+        private static String file(Map<String, Object> picture, long width) {
+            return picture.get("path") + "-" + width + ".webp";
         }
 
         public String count(Object number) {

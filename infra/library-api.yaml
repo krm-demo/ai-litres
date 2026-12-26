@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   ai-litres: a personal book library (https://github.com/krm-demo/ai-litres).
-  Two DynamoDB tables (books, reviews) and one Java 21 Lambda (SnapStart) behind its own function URL or, with DomainName, behind
+  Two DynamoDB tables (books, reviews), a bucket of pictures and one Java 21 Lambda (SnapStart) behind its own function URL or, with DomainName, behind
   CloudFront. Deploy in us-east-1 (CloudFront needs its certificate and firewall there). Use scripts/deploy.sh.
 
 Parameters:
@@ -86,6 +86,22 @@ Resources:
       KeySchema:
         - { AttributeName: id, KeyType: HASH }
         - { AttributeName: page, KeyType: RANGE }
+
+  # Covers of books and photos of authors, made and named by scripts/pictures.py: pictures/<kind>/<id>/<hash>-<width>.webp.
+  # Closed: only our CloudFront reads it and shows it under /pictures/ of the domain.
+  PicturesBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub 'ai-litres-pictures-${AWS::AccountId}'
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
 
   Logs:
     Type: AWS::Logs::LogGroup
@@ -218,6 +234,32 @@ Resources:
         SigningBehavior: always
         SigningProtocol: sigv4
 
+  PicturesAccess:
+    Type: AWS::CloudFront::OriginAccessControl
+    Condition: HasDomain
+    Properties:
+      OriginAccessControlConfig:
+        Name: ai-litres-pictures
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+  PicturesPolicy:
+    Type: AWS::S3::BucketPolicy
+    Condition: HasDomain
+    Properties:
+      Bucket: !Ref PicturesBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: OurCloudFrontReads
+            Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub '${PicturesBucket.Arn}/pictures/*'
+            Condition:
+              StringEquals:
+                aws:SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}'
+
   # CloudFront puts its own signature into Authorization, so the visitor's one travels under another name.
   KeepAuthorization:
     Type: AWS::CloudFront::Function
@@ -252,7 +294,18 @@ Resources:
           Priority: 0
           Action: { Block: {} }
           Statement:
-            RateBasedStatement: { Limit: !Ref RequestsPerIp, AggregateKeyType: IP }
+            RateBasedStatement:
+              Limit: !Ref RequestsPerIp
+              AggregateKeyType: IP
+              # A page of the list has up to 200 covers, so pictures are counted apart.
+              ScopeDownStatement:
+                NotStatement:
+                  Statement:
+                    ByteMatchStatement:
+                      FieldToMatch: { UriPath: {} }
+                      PositionalConstraint: STARTS_WITH
+                      SearchString: /pictures/
+                      TextTransformations: [{ Priority: 0, Type: NONE }]
           VisibilityConfig: { SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: ai-litres-rate }
         - Name: known-bad-addresses
           Priority: 1
@@ -260,6 +313,20 @@ Resources:
           Statement:
             ManagedRuleGroupStatement: { VendorName: AWS, Name: AWSManagedRulesAmazonIpReputationList }
           VisibilityConfig: { SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: ai-litres-reputation }
+        - Name: too-many-pictures
+          Priority: 2
+          Action: { Block: {} }
+          Statement:
+            RateBasedStatement:
+              Limit: 10000
+              AggregateKeyType: IP
+              ScopeDownStatement:
+                ByteMatchStatement:
+                  FieldToMatch: { UriPath: {} }
+                  PositionalConstraint: STARTS_WITH
+                  SearchString: /pictures/
+                  TextTransformations: [{ Priority: 0, Type: NONE }]
+          VisibilityConfig: { SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: ai-litres-pictures }
 
   Certificate:
     Type: AWS::CertificateManager::Certificate
@@ -289,6 +356,18 @@ Resources:
             CustomOriginConfig:
               OriginProtocolPolicy: https-only
               OriginSSLProtocols: [TLSv1.2]
+          - Id: pictures
+            DomainName: !GetAtt PicturesBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt PicturesAccess.Id
+            S3OriginConfig: {}
+        CacheBehaviors:
+          - PathPattern: /pictures/*
+            TargetOriginId: pictures
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD]
+            CachedMethods: [GET, HEAD]
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6            # Managed-CachingOptimized
+            ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03  # Managed-SecurityHeadersPolicy
         DefaultCacheBehavior:
           TargetOriginId: api
           ViewerProtocolPolicy: redirect-to-https
@@ -341,3 +420,5 @@ Outputs:
     Value: !If [HasDomain, !Sub 'https://${DomainName}/', !GetAtt FunctionUrl.FunctionUrl]
   Table:
     Value: !Ref Table
+  PicturesBucket:
+    Value: !Ref PicturesBucket

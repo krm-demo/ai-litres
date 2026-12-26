@@ -426,6 +426,7 @@ components:
                 url: https://www.litres.ru/book/example-101/
                 download_links:
                   - {format: epub, url: "https://www.litres.ru/example/101.epub"}
+                cover: {path: /pictures/covers/101/0123456789ab, widths: [160, 320, 600], width: 600, height: 920}
                 rating_avg: 4.8
                 rating_count: 5210
                 my_rating: 5
@@ -476,6 +477,7 @@ components:
             url: https://www.litres.ru/book/example-101/
             download_links:
               - {format: epub, url: "https://www.litres.ru/example/101.epub"}
+            cover: {path: /pictures/covers/101/0123456789ab, widths: [160, 320, 600], width: 600, height: 920}
             rating_avg: 4.8
             rating_count: 5210
             my_rating: 5
@@ -586,6 +588,15 @@ components:
           maxItems: 100
           description: Links that work only with the owner's own litres sign-in; one with a session token is refused
           items: {$ref: "#/components/schemas/DownloadLink"}
+        cover:
+          type: [object, "null"]
+          description: "The cover in several widths; a file is `<path>-<width>.webp` on this host, such as `/pictures/covers/101/0123456789ab-320.webp`"
+          required: [path, widths, width, height]
+          properties:
+            path: {type: string, description: "The address without the width; another picture gets another one"}
+            widths: {type: array, items: {type: integer}, description: "The widths there are, in pixels"}
+            width: {type: integer, minimum: 1, maximum: 20000, description: "The width of the original"}
+            height: {type: integer, minimum: 1, maximum: 20000, description: "The height of the original"}
         rating_avg: {type: [number, integer, "null"], minimum: 0, maximum: 5, description: The average rating of the readers at litres}
         rating_count: {type: [integer, "null"], minimum: 0}
         my_rating: {type: [integer, "null"], minimum: 1, maximum: 5, description: "The rating of the owner; everybody sees it beside `my_review`, else only the owner"}

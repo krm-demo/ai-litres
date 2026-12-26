@@ -518,6 +518,33 @@ class LibraryApiTest {
     }
 
     @Test
+    void aCoverIsShownInTheWidthThatFits() {
+        String cover = "{\"path\": \"/pictures/covers/101/0123456789ab\", \"widths\": [160, 320, 600], \"width\": 600, \"height\": 920}";
+        assertFalse(anonymous("/books/101").body().contains("class=\"cover\""));
+        assertEquals(200, owner("PATCH", BOOKS + "/101", "{\"cover\": " + cover + "}").status());
+        assertEquals(json(anonymous(BOOKS + "/101")).get("cover"), json(anonymous(BOOKS)).get("books").get(0).get("cover"));
+        assertEquals(920, json(anonymous(BOOKS + "/101")).get("cover").get("height").asInt());
+        for (String page : List.of("/", "/books/101")) {
+            String html = anonymous(page).body();
+            assertTrue(html.contains("srcset=\"/pictures/covers/101/0123456789ab-160.webp 160w, /pictures/covers/101/0123456789ab-320.webp 320w,"
+                + " /pictures/covers/101/0123456789ab-600.webp 600w\""), html);
+            assertTrue(html.contains("width=\"600\" height=\"920\""), html);
+        }
+        assertTrue(anonymous("/").body().contains(" src=\"/pictures/covers/101/0123456789ab-160.webp\""));
+        assertTrue(anonymous("/books/101").body().contains("href=\"/pictures/covers/101/0123456789ab-600.webp\""), "the widest there is");
+
+        // An import without a cover keeps it.
+        owner("POST", BOOKS + "/import", "[" + MASTER + "]");
+        assertFalse(json(anonymous(BOOKS + "/101")).get("cover").isNull());
+        for (String wrong : List.of("\"x\"", "{}", cover.replace("/pictures", "https://example.com/pictures"), cover.replace("covers/101", ".."),
+            cover.replace("[160, 320, 600]", "[]"), cover.replace("[160", "[0"), cover.replace("920", "-1"))) {
+            assertEquals(400, owner("PATCH", BOOKS + "/101", "{\"cover\": " + wrong + "}").status(), wrong);
+        }
+        assertEquals(200, owner("PATCH", BOOKS + "/101", "{\"cover\": null}").status());
+        assertFalse(anonymous("/").body().contains("class=\"cover\""));
+    }
+
+    @Test
     void theStartPageShowsTheBestBooksAndRunsOnlyItsOwnScript() {
         describeBooks();
         var r = owner("GET", "/", null);
