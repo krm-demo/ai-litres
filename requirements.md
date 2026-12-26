@@ -54,17 +54,17 @@ Books bought after the last export from litres are missing until the next export
 | # | Requirement | Status |
 |---|---|---|
 | 2.1 | The book list is public: a visitor sees it and searches it without signing in | live |
-| 2.2 | The start page shows a short list of 10 to 20 books: the newest in the library first (decided on 26 Dec 2026; before that, visitors saw the best rated first) | next |
+| 2.2 | The start page shows a short list of 10 to 20 books: the newest in the library first (decided on 26 Dec 2026; before that, visitors saw the best rated first) | live |
 | 2.3 | Search by author, title, year written, year published and the epoch the book describes, and the context search of section 3 | live |
 | 2.4 | The main result of a search is the link to the book's page at litres. A user signed in there can download the book they bought, in the format they like | live |
 | 2.5 | Every book has a short readable review, written by the AI as its own summary | live |
 | 2.6 | The API page can be reached from the site | live |
 | 2.7 | The header has the bigger logo `[( krm-demo / books )]`; the small one stays | live |
 | 2.8 | The review is in Russian and in English, and the page shows one language at a time | live |
-| 2.9 | Books are in the order of purchase, newest first, wherever the reader has not chosen another order. A search by words still puts the best match first (proposed) | next |
+| 2.9 | Books are in the order of purchase, newest first, wherever the reader has not chosen another order. A search by words still puts the best match first (proposed) | live |
 | 2.10 | Other orders to choose: year written, year published, readers' rating | live |
-| 2.11 | Show the cover of the book, in several sizes | next |
-| 2.12 | The covers are in a public S3 bucket, so that any page can refer to them and CloudFront caches them. It is not the closed bucket of the book files (5.2) | next |
+| 2.11 | Show the cover of the book, in several sizes | live |
+| 2.12 | The covers are in S3 and have public addresses, so that any page can refer to them and CloudFront caches them. The bucket itself is read only by CloudFront (proposed). It is not the closed bucket of the book files (5.2) | live |
 | 2.13 | Tell about the author in several sentences, compiled from what litres and Wikipedia say and not copied from them | next |
 | 2.14 | Show that an author is known enough to have an article in Wikipedia, with a link to it (the link is proposed) | next |
 | 2.15 | Show a photo of the author where a good one exists. An author without one is shown without it | next |
@@ -85,9 +85,9 @@ They win over litres: the priority of litres in 1.12 is about the content of a b
 | 3.5 | Suggest places and names while the user types, as fast as auto-completion | live |
 | 3.6 | Accept other names of the same place, in Russian and English: Бомбей, Мумбаи, Bombay (proposed) | live |
 | 3.7 | Say for each found book why it matched (proposed) | live |
-| 3.8 | Rivers (Volga, Lena, Amazon) and mountains (Caucasus, Carpathians, Alps) are attributes of a Book, and can be searched like cities and countries | next |
-| 3.9 | Historical events are attributes of a Book, and can be searched: the Second World War, the Napoleonic Wars, the Crimean War | next |
-| 3.10 | A well-known battle may be a part of a larger event: Stalingrad belongs to the Second World War. A search for the war also finds the books about the battle (the last part is proposed) | next |
+| 3.8 | Rivers (Volga, Lena, Amazon) and mountains (Caucasus, Carpathians, Alps) are attributes of a Book, and can be searched like cities and countries | live |
+| 3.9 | Historical events are attributes of a Book, and can be searched: the Second World War, the Napoleonic Wars, the Crimean War | live |
+| 3.10 | A well-known battle may be a part of a larger event: Stalingrad belongs to the Second World War. A search for the war also finds the books about the battle (the last part is proposed) | live |
 
 For fantasy and science fiction the place and the period may stay unknown. Unknown is empty, never guessed.
 
