@@ -12,11 +12,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Every rule of the closed shelf: which books are on it, who sees which, and the mark of the last download. It reads the
- * books and never changes them.
+ * Every rule of the closed shelf: which books are on it, who sees which, the history of the downloads, and the mark that
+ * comes from it. It reads the books and never changes them.
  */
 final class Shelf {
 
@@ -64,13 +65,14 @@ final class Shelf {
      */
     Contents contents(boolean owner) {
         Map<String, Map<String, Object>> known = books();
-        Map<String, String> downloads = shelf.downloads();
+        Map<String, List<Map<String, Object>>> downloads = shelf.downloads().stream()
+            .collect(Collectors.groupingBy(d -> text(d, "bookId")));
         Map<String, Map<String, Object>> onShelf = new LinkedHashMap<>();
         List<Map<String, Object>> unknown = new ArrayList<>();
         for (Map<String, Object> file : shelf.files().stream().sorted(NEWEST).toList()) {
             Map<String, Object> book = known.get(text(file, "litresId"));
             if (book != null && (owner || isPublic(book))) {
-                onShelf.computeIfAbsent(text(book, "id"), id -> view(book, downloads.get(id)));
+                onShelf.computeIfAbsent(text(book, "id"), id -> view(book, downloads.getOrDefault(id, List.of())));
             } else if (book == null && owner) {
                 unknown.add(file);
             }
@@ -85,7 +87,14 @@ final class Shelf {
         return view.get("takenAt") != null;
     }
 
-    private static Map<String, Object> view(Map<String, Object> book, String downloadedAt) {
+    /** A download makes the mark when it came from a computer and the owner has not reset it. */
+    private static boolean counts(Map<String, Object> download) {
+        return Boolean.TRUE.equals(download.get("computer")) && download.get("resetAt") == null;
+    }
+
+    private static Map<String, Object> view(Map<String, Object> book, List<Map<String, Object>> downloads) {
+        String downloadedAt = downloads.stream().filter(Shelf::counts).map(d -> text(d, "downloadedAt"))
+            .max(Comparator.naturalOrder()).orElse(null);
         Map<String, Object> out = new HashMap<>();
         for (String field : List.of("id", "title", "authors", "cover")) {
             out.put(field, book.get(field));
@@ -96,6 +105,7 @@ final class Shelf {
         out.put("sent", sent == null ? null : DAY.format(LocalDate.parse(sent)));
         // Both begin with the date, year first, so the later one is the greater text. An emailed book counts as downloaded.
         out.put("takenAt", Stream.of(sent, downloadedAt).filter(Objects::nonNull).max(Comparator.naturalOrder()).orElse(null));
+        out.put("history", !downloads.isEmpty());
         out.put("downloadedAt", downloadedAt);
         out.put("downloaded", downloadedAt == null ? null : TIME.format(Instant.parse(downloadedAt)));
         return out;
@@ -109,17 +119,19 @@ final class Shelf {
     }
 
     /**
-     * The file of a book; a book that the caller may not see answers like one that does not exist.
+     * The file of a book; a book that the caller may not see answers like one that does not exist. Every download gets into the
+     * history.
      *
-     * @param counts whether to remember this download, in place of the one before
+     * @param computer whether it makes the mark: from a computer the file goes to the Kindle
+     * @param from     who asks and from where: {@code email}, {@code googleId}, {@code ip}, {@code userAgent}
      */
-    BookFile download(boolean owner, String bookId, boolean counts) {
+    BookFile download(boolean owner, String bookId, boolean computer, Map<String, String> from) {
         Map<String, Object> file = shelf.files().stream().filter(f -> bookId.equals(f.get("litresId"))).min(NEWEST)
             .filter(f -> store.get(bookId).filter(b -> owner || isPublic(b)).isPresent())
             .orElseThrow(Shelf::noSuchBook);
-        if (counts) {
-            shelf.downloaded(bookId, clock.get());
-        }
+        Map<String, Object> more = new HashMap<>(from);
+        more.put("computer", computer);
+        shelf.downloaded(bookId, clock.get(), more);
         return new BookFile(text(file, "s3Key"), name(file));
     }
 
@@ -129,7 +141,23 @@ final class Shelf {
             .map(f -> new BookFile(text(f, "s3Key"), name(f))).orElseThrow(Shelf::noSuchBook);
     }
 
-    /** Forgets the download of a book, as if it had never happened. */
+    /** The history of one book for the owner: its title, and its downloads with the last one first. */
+    Map<String, Object> history(boolean owner, String bookId) {
+        Map<String, Object> book = owner && !bookId.isEmpty() ? store.get(bookId).orElseThrow(Shelf::noSuchBook) : null;
+        if (book == null) {
+            throw noSuchBook();
+        }
+        List<Map<String, Object>> downloads = new ArrayList<>();
+        for (Map<String, Object> d : shelf.downloads(bookId)) {
+            Map<String, Object> row = new HashMap<>(d);
+            row.put("time", TIME.format(Instant.parse(text(d, "downloadedAt"))));
+            row.put("reset", d.get("resetAt") == null ? null : TIME.format(Instant.parse(text(d, "resetAt"))));
+            downloads.add(row);
+        }
+        return Map.of("title", text(book, "title"), "downloads", downloads);
+    }
+
+    /** Takes the mark of a book away, as if it had never been downloaded; the history keeps the downloads. */
     void reset(boolean owner, String bookId) {
         if (!owner) {
             throw new Refusal(403, "Сбросить отметку может только владелец полки.");
@@ -137,7 +165,8 @@ final class Shelf {
         if (bookId.isEmpty()) {
             throw noSuchBook();
         }
-        shelf.reset(bookId);
+        Instant now = clock.get();
+        shelf.downloads(bookId).stream().filter(Shelf::counts).forEach(d -> shelf.reset(bookId, text(d, "downloadedAt"), now));
     }
 
     private static Refusal noSuchBook() {

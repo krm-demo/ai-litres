@@ -33,6 +33,7 @@
       <span class="done" th:if="${b.downloadedAt != null}">✓ Скачана <time th:datetime="${b.downloadedAt}" th:text="${b.downloaded}"></time></span>
       <a class="again" th:if="${quiet}" th:href="${'/download/' + b.id}" th:aria-label="${'Скачать ещё раз: ' + b.title}">Скачать ещё раз</a>
       <button type="button" class="reset" th:if="${owner and b.downloadedAt != null}" th:data-id="${b.id}" th:aria-label="${'Сбросить отметку: ' + b.title}">Сбросить</button>
+      <a class="soft" th:if="${owner and b.history}" th:href="${'/history/' + b.id}" th:aria-label="${'История скачиваний: ' + b.title}">История</a>
       <span class="soft" th:if="${b.sent != null}" th:text="${'Отправлена по почте ' + b.sent}"></span>
       <span class="soft" th:if="${b.hidden}">Скрытая книга, её видите только вы</span>
     </div>

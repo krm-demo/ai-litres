@@ -27,12 +27,13 @@ final class ShelfSite {
     /** Lives while the visitor is at Google, and ties the answer of Google to this browser. */
     static final String SIGN_IN_COOKIE = "__Host-shelf-sign-in";
     private static final Duration SIGN_IN = Duration.ofMinutes(10);
+    private static final int LONGEST_BROWSER = 500;
     private static final Pattern SKIN = Pattern.compile("light|dark|scientific|pulp");
     private static final Pattern NO_COMPUTER = Pattern.compile("android|iphone|ipad|ipod|mobile|tablet|kindle|silk");
     private static final Pattern COMPUTER = Pattern.compile("windows|macintosh|linux|cros");
 
     /** Somebody who signed in and is on the list. */
-    private record Visitor(String email, boolean owner, ShelfConfig config) {
+    private record Visitor(ShelfSession.Account account, boolean owner, ShelfConfig config) {
     }
 
     private final Shelf shelf;
@@ -94,7 +95,7 @@ final class ShelfSite {
         Visitor v = signedIn.get();
         if (path.equals("/")) {
             only(r, "GET");
-            return html(200, pages.list(skin(r), v.config().heading(), v.email(), v.owner(), computer(r.headers()),
+            return html(200, pages.list(skin(r), v.config().heading(), v.account().email(), v.owner(), computer(r.headers()),
                 shelf.contents(v.owner())));
         }
         if (path.startsWith("/download/file/")) {
@@ -109,7 +110,12 @@ final class ShelfSite {
                 return redirect("/", null);
             }
             return redirect(links.apply(shelf.download(v.owner(), path.substring("/download/".length()),
-                computer(r.headers()))), null);
+                computer(r.headers()), from(r, v))), null);
+        }
+        if (path.startsWith("/history/")) {
+            only(r, "GET");
+            return html(200, pages.history(skin(r), v.account().email(),
+                shelf.history(v.owner(), path.substring("/history/".length()))));
         }
         if (path.startsWith("/reset/")) {
             only(r, "POST");
@@ -131,22 +137,35 @@ final class ShelfSite {
             return message(r, 400, "Закрытая полка", TRY_AGAIN, "Войти через Google", "/login");
         }
         ShelfSecrets s = secrets.get();
-        String email = google.email(s, code, once);
+        ShelfSession.Account account = google.account(s, code, once);
+        String email = account.email();
         if (config.get().role(email).isEmpty()) {
             return message(r, 403, "Доступа нет", "Вы вошли как " + email + ", а этого адреса нет в списке читателей полки. "
                 + "Попробуйте другой аккаунт Google или попросите владельца полки добавить этот адрес.", "Выбрать другой аккаунт", "/login");
         }
-        return redirect("/", ShelfSession.signIn(email, s.cookieKey(), clock.get()));
+        return redirect("/", ShelfSession.signIn(account, s.cookieKey(), clock.get()));
     }
 
     private Optional<Visitor> visitor(Request r) {
         if (ShelfSession.read(r.headers(), ShelfSession.COOKIE).isEmpty()) {
             return Optional.empty();
         }
-        return ShelfSession.email(r.headers(), secrets.get().cookieKey(), clock.get()).flatMap(email -> {
+        return ShelfSession.account(r.headers(), secrets.get().cookieKey(), clock.get()).flatMap(account -> {
             ShelfConfig c = config.get();
-            return c.role(email).map(role -> new Visitor(email, role == ShelfConfig.Role.OWNER, c));
+            return c.role(account.email()).map(role -> new Visitor(account, role == ShelfConfig.Role.OWNER, c));
         });
+    }
+
+    /** What the history keeps about a download: who asks, and what the request says about the browser. */
+    private static Map<String, String> from(Request r, Visitor v) {
+        Map<String, String> from = new LinkedHashMap<>();
+        from.put("email", v.account().email());
+        from.put("googleId", v.account().googleId());
+        // Written by our CloudFront (infra/bookshelf.yaml), whatever the browser sent under this name.
+        from.put("ip", r.headers().get("x-viewer-ip"));
+        String browser = r.headers().get("user-agent");
+        from.put("userAgent", browser == null ? null : browser.substring(0, Math.min(browser.length(), LONGEST_BROWSER)));
+        return from;
     }
 
     /**

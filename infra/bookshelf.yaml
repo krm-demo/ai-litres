@@ -33,18 +33,20 @@ Parameters:
     Description: Name (not the value) of the SSM parameter with the key that signs the cookies
 
 Resources:
-  # The last download of a book: bookId and downloadedAt. A reset deletes the item.
+  # The history: one item for every download, with who took the file and from where. Its fields are in README.md.
   Table:
     Type: AWS::DynamoDB::Table
     DeletionPolicy: RetainExceptOnCreate   # a failed first deployment leaves no table in the way of the next try
     UpdateReplacePolicy: Retain
     Properties:
-      TableName: ai-litres-bookshelf
+      TableName: ai-litres-bookshelf-downloads
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
         - { AttributeName: bookId, AttributeType: S }
+        - { AttributeName: downloadedAt, AttributeType: S }
       KeySchema:
         - { AttributeName: bookId, KeyType: HASH }
+        - { AttributeName: downloadedAt, KeyType: RANGE }
 
   Logs:
     Type: AWS::Logs::LogGroup
@@ -76,7 +78,7 @@ Resources:
                 Action: dynamodb:Scan
                 Resource: !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/ai-litres-files
               - Effect: Allow
-                Action: [dynamodb:Scan, dynamodb:PutItem, dynamodb:DeleteItem]
+                Action: [dynamodb:Scan, dynamodb:Query, dynamodb:PutItem, dynamodb:UpdateItem]
                 Resource: !GetAtt Table.Arn
               - Effect: Allow
                 Action: s3:GetObject
@@ -168,6 +170,21 @@ Resources:
         SigningBehavior: always
         SigningProtocol: sigv4
 
+  # Behind CloudFront the Lambda sees only the address of CloudFront. This says whose request it is, whatever the browser sent.
+  ViewerIp:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: ai-litres-bookshelf-viewer-ip
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Writes the IP address of the visitor into x-viewer-ip
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          event.request.headers['x-viewer-ip'] = { value: event.viewer.ip };
+          return event.request;
+        }
+
   Certificate:
     Type: AWS::CertificateManager::Certificate
     Properties:
@@ -202,6 +219,8 @@ Resources:
           Compress: true
           CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad          # Managed-CachingDisabled
           OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac  # Managed-AllViewerExceptHostHeader
+          FunctionAssociations:
+            - { EventType: viewer-request, FunctionARN: !GetAtt ViewerIp.FunctionARN }
         ViewerCertificate:
           AcmCertificateArn: !Ref Certificate
           SslSupportMethod: sni-only

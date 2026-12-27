@@ -16,10 +16,14 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * The cookie of somebody who signed in with Google: their address, the end of the session and a signature. It only says
+ * The cookie of somebody who signed in with Google: their account, the end of the session and a signature. It only says
  * who they are; whether they may come in is asked of {@link ShelfConfig} on every request.
  */
 final class ShelfSession {
+
+    /** An account of Google: the address, and the id that stays the same when the address changes. */
+    record Account(String email, String googleId) {
+    }
 
     static final Duration LASTS = Duration.ofDays(90);
     /** The prefix {@code __Host-} makes browsers accept a cookie only over HTTPS, and only for this very host. */
@@ -29,8 +33,9 @@ final class ShelfSession {
     private ShelfSession() {
     }
 
-    static String signIn(String email, String key, Instant now) {
-        String who = Base64.getUrlEncoder().withoutPadding().encodeToString(email.getBytes(StandardCharsets.UTF_8))
+    static String signIn(Account account, String key, Instant now) {
+        String who = Base64.getUrlEncoder().withoutPadding().encodeToString(
+            (account.googleId() + " " + account.email()).getBytes(StandardCharsets.UTF_8))
             + "." + now.plus(LASTS).getEpochSecond();
         return cookie(COOKIE, who + "." + signature(key, who), LASTS);
     }
@@ -39,8 +44,8 @@ final class ShelfSession {
         return cookie(COOKIE, "", Duration.ZERO);
     }
 
-    /** The address in the cookie; empty without a cookie, after its end, or with a wrong signature. */
-    static Optional<String> email(Map<String, String> headers, String key, Instant now) {
+    /** The account in the cookie; empty without a cookie, after its end, or with a wrong signature. */
+    static Optional<Account> account(Map<String, String> headers, String key, Instant now) {
         Matcher m = VALUE.matcher(read(headers, COOKIE));
         if (!m.matches()) {
             return Optional.empty();
@@ -50,7 +55,9 @@ final class ShelfSession {
             || now.getEpochSecond() >= Long.parseLong(m.group(2))) {
             return Optional.empty();
         }
-        return Optional.of(new String(Base64.getUrlDecoder().decode(m.group(1)), StandardCharsets.UTF_8));
+        String[] who = new String(Base64.getUrlDecoder().decode(m.group(1)), StandardCharsets.UTF_8).split(" ", 2);
+        // The cookies of the first day had only the address: those people sign in once more.
+        return who.length == 2 ? Optional.of(new Account(who[1], who[0])) : Optional.empty();
     }
 
     static String cookie(String name, String value, Duration lasts) {

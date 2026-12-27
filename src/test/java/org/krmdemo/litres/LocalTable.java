@@ -41,8 +41,9 @@ final class LocalTable implements AutoCloseable {
             .attributeDefinitions(a -> a.attributeName("sha256").attributeType(ScalarAttributeType.S))
             .keySchema(k -> k.attributeName("sha256").keyType(KeyType.HASH)));
         db.createTable(t -> t.tableName("bookshelf").billingMode(BillingMode.PAY_PER_REQUEST)
-            .attributeDefinitions(a -> a.attributeName("bookId").attributeType(ScalarAttributeType.S))
-            .keySchema(k -> k.attributeName("bookId").keyType(KeyType.HASH)));
+            .attributeDefinitions(a -> a.attributeName("bookId").attributeType(ScalarAttributeType.S),
+                a -> a.attributeName("downloadedAt").attributeType(ScalarAttributeType.S))
+            .keySchema(k -> k.attributeName("bookId").keyType(KeyType.HASH), k -> k.attributeName("downloadedAt").keyType(KeyType.RANGE)));
         shelf = new ShelfStore(db, "files", "bookshelf");
     }
 
