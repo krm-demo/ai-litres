@@ -14,9 +14,9 @@
 <!--HEADER-->
 <main>
 <p class="soft who"><span th:text="${email}"></span> · <a href="/logout">{{Выйти|Sign out}}</a></p>
-<p><a href="/">← {{На полку|To the shelf}}</a><th:block th:if="${one}"> · <a href="/history">{{История всей полки|History of the whole shelf}}</a></th:block></p>
+<p><a href="/">← {{На полку|To the shelf}}</a><th:block th:if="${one}"> · <a href="/history">{{Все скачивания|All downloads}}</a></th:block></p>
 <div id="history">
-<h1 th:text="${one ? books[0].title : '{{История скачиваний|History of the downloads}}'}"></h1>
+<h1 th:text="${one ? books[0].title : '{{Скачивания|Downloads}}'}"></h1>
 <p class="soft" th:unless="${one}" th:text="${'{{Всего на полке|All on the shelf}}: ' + all + ' · {{рекомендовано|recommended}}: ' + recommended + (sent == null ? '' : ' · {{отправлено по почте|sent by email}}: ' + mailed + ', {{последняя|the last one on}} ' + when.day(sent))}"></p>
 <p class="note" th:if="${empty}" th:text="${one ? '{{Эту книгу ещё не скачивали.|Nobody has downloaded this book yet.}}' : '{{С полки ещё ничего не скачивали. Здесь появится, кто, когда и какую книгу скачал.|Nothing was downloaded from the shelf yet. Here you will see who downloaded which book and when.}}'}"></p>
 <ol class="past">

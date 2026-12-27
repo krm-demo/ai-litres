@@ -708,7 +708,7 @@ class LibraryApiTest {
         for (String page : List.of("/", "/books/101", "/stats", "/nothing")) {
             var r = anonymous(page);
             assertEquals(page.equals("/") ? 3 : 2, runsOnlyItsScripts(r), page);
-            assertTrue(r.body().contains("<nav class=\"top\" aria-label=\"Site\"><a href=\"/stats\">Totals</a>"
+            assertTrue(r.body().replaceAll("<svg viewBox.*?</svg>", "").contains("<nav class=\"top\" aria-label=\"Site\"><a href=\"/stats\">Statistics</a>"
                 + "<a href=\"https://bookshelf.krm-demo.org/\">Bookshelf</a></nav>"), page);
             assertTrue(r.body().contains("<p id=\"build\"><a href=\"/docs\">API</a> · <a href=\"https://github.com/krm-demo/ai-litres\""), page);
             assertTrue(r.body().contains("<p class=\"tip-line\" id=\"tip\"><a referrerpolicy=\"no-referrer-when-downgrade\""
@@ -762,7 +762,7 @@ class LibraryApiTest {
                     Map.of("cookie", "lang=" + lang + "; skin=pulp", "authorization", "Bearer " + KEY), q, null));
                 assertTrue(r.body().contains("<html lang=\"" + lang + "\" data-skin=\"pulp\">"), path);
                 assertTrue(r.body().contains("https://krm-demo.org/tips." + lang + ".html?from=books") || path.equals("/docs"), path);
-                assertTrue(r.body().contains(language == 0 ? ">Итоги</a>" : ">Totals</a>"), path);
+                assertTrue(r.body().contains(language == 0 ? ">Статистика</a>" : ">Statistics</a>"), path);
                 assertFalse(r.body().contains("{{"), path);
                 for (int i = 0; i < texts.size(); i++) {
                     assertEquals(i % 2 == language, r.body().contains(texts.get(i)), lang + " " + path + ": " + texts.get(i));
