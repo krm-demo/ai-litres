@@ -291,6 +291,30 @@ class ShelfSiteTest {
     }
 
     @Test
+    void theHeadingSpeaksTheLanguageOfThePage() {
+        // Without an English heading the page has the only one there is.
+        assertEquals(List.of(HEADING, HEADING), headings("; lang=en"));
+        for (String blank : List.of("\"  \"", "null", "7")) {
+            config = CONFIG.replace("\"people\"", "\"heading_en\": " + blank + ", \"people\"");
+            assertEquals(List.of(HEADING, HEADING), headings("; lang=en"));
+        }
+        config = CONFIG.replace("\"people\"", "\"heading_en\": \"Hidden words\", \"people\"");
+        assertEquals(List.of("Hidden words", "Hidden words"), headings("; lang=en"));
+        assertEquals(List.of(HEADING, HEADING), headings("; lang=ru"));
+        assertEquals(List.of(HEADING, HEADING), headings(""));
+        for (String language : List.of("lang=en", "lang=ru")) {
+            String signIn = call("GET", "/", COMPUTER, language, Map.of()).body();
+            assertFalse(signIn.contains("Hidden words") || signIn.contains(HEADING));
+        }
+    }
+
+    /** The name of the tab and the heading of the list. */
+    private List<String> headings(String language) {
+        String page = call("GET", "/", COMPUTER, session(READER) + language, Map.of()).body();
+        return Pattern.compile("<(title|h1)>(.*?)</\\1>").matcher(page).results().map(m -> m.group(2)).toList();
+    }
+
+    @Test
     void aBrokenConfigurationLetsNobodyInAndTellsNothing() {
         config = "{\"heading\": \"Secret heading\", \"people\": [{\"email\": \"owner@example.com\"}]}";
         Response r = get("/", OWNER);

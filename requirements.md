@@ -147,7 +147,7 @@ the shelf and tells nothing about it.
 | 7.5 | The owner can clear the history of a book: its downloads are deleted, as if there had been none | live |
 | 7.6 | A book that was sent by email before (`sent`) says when, but not to whom, and counts as downloaded. A download never changes `sent` | live |
 | 7.7 | The owner also sees the hidden books, and the files that match no book | live |
-| 7.8 | There is one shelf with one page. Its heading is in the configuration file and not in this repository | live |
+| 7.8 | There is one shelf with one page. Its heading, one in Russian and one in English, is in the configuration file and not in this repository | live |
 | 7.9 | A book is recommended or not (`recommended`); only the owner changes it, on the shelf or through the API. At the start those bought within the last year are recommended; later a book does not lose it by age, and a new book is recommended until the owner says no | live |
 | 7.10 | The whole history of every book: each download with its time, the account of Google (address and id), the IP address and the browser, also from a phone. The readers see of it only when and who; the account, the device and the IP address are for the owner | live |
 | 7.11 | The loud button «Скачать» stands only at the books that are recommended and not downloaded. The quiet ones are «Скачать ещё раз» at a downloaded book and «Всё равно скачать» at one that is not recommended | live |
