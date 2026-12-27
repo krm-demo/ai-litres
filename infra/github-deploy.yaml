@@ -168,6 +168,7 @@ Resources:
                   - s3:PutBucketVersioning
                   - s3:PutEncryptionConfiguration
                   - s3:PutLifecycleConfiguration
+                  - s3:TagResource
                 Resource: !Sub arn:aws:s3:::ai-litres-pictures-${AWS::AccountId}
               - Sid: Logs
                 Effect: Allow
@@ -197,7 +198,8 @@ Resources:
                 Action: [wafv2:GetWebACL, wafv2:ListTagsForResource, wafv2:TagResource, wafv2:UpdateWebACL]
                 Resource:
                   - !Sub arn:aws:wafv2:us-east-1:${AWS::AccountId}:global/webacl/ai-litres/*
-                  - arn:aws:wafv2:us-east-1:aws:global/managedruleset/*
+                  # The rules that AWS maintains: it asks for them under the number of our account.
+                  - !Sub arn:aws:wafv2:us-east-1:${AWS::AccountId}:global/managedruleset/*
               # AWS has no names for these, so "*": reading, and the keys with which CloudFront opens a source (AWS refuses
               # to delete one that is in use).
               - Sid: WithoutNames
