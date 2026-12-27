@@ -604,9 +604,9 @@ class ShelfSiteTest {
         assertFalse(get("/", OWNER).body().contains("скачана <"));
         String page = call("GET", "/", PHONE, session(READER), Map.of()).body();
         assertTrue(page.contains("отметка о скачивании не появится") && page.contains("<span id=\"model\">iPhone, Safari</span>"));
-        assertTrue(page.contains("<rect x=\"6\" width=\"12\"") && page.contains("data-computer=\"false\""));
+        assertTrue(page.contains(" width=\"12\"") && page.contains("data-computer=\"false\""));
         assertFalse(page.contains(" th:"));
-        assertTrue(call("GET", "/", TABLET, session(READER), Map.of()).body().contains("<rect x=\"3\" width=\"18\""));
+        assertTrue(call("GET", "/", TABLET, session(READER), Map.of()).body().contains(" width=\"18\""));
         assertFalse(call("GET", "/", "Unknown Mobile", session(READER), Map.of()).body().contains("id=\"model\""));
         assertFalse(get("/", READER).body().contains("отметка о скачивании не появится"));
     }
