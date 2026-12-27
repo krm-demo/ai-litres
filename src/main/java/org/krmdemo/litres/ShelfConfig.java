@@ -12,7 +12,15 @@ import com.fasterxml.jackson.core.JsonProcessingException;
  * Who may open the closed shelf, and the heading of its page. It is a private file in the closed bucket; the shape is in
  * {@code infra/bookshelf.example.json}. An address that is not in it has no access.
  */
-record ShelfConfig(String heading, Map<String, Person> people) {
+record ShelfConfig(Heading heading, Map<String, Person> people) {
+
+    /** The heading in both languages of the page; the file may leave the English one out, then the other stands in both. */
+    record Heading(String russian, String english) {
+
+        String in(ShelfPages.Look look) {
+            return look.russian() ? russian : english;
+        }
+    }
 
     /** {@code name} is what the other readers see at a downloaded book; {@code null} when the file has none. */
     record Person(Role role, String name) {
@@ -39,7 +47,8 @@ record ShelfConfig(String heading, Map<String, Person> people) {
                 people.put(mailbox(email), new Person(Role.valueOf(role.toUpperCase(Locale.ROOT)),
                     person.get("name") instanceof String name && !name.isBlank() ? name.strip() : null));
             }
-            return new ShelfConfig(heading, Map.copyOf(people));
+            String english = file.get("heading_en") instanceof String en && !en.isBlank() ? en.strip() : heading;
+            return new ShelfConfig(new Heading(heading, english), Map.copyOf(people));
         } catch (JsonProcessingException e) {
             // Without the cause: its message quotes the file, and the file has addresses.
             throw new IllegalStateException("the configuration of the shelf is not valid JSON");

@@ -76,11 +76,11 @@ final class ShelfPages {
     }
 
     /** The page with the books. */
-    String list(Look look, String heading, String email, boolean owner, Device device, Shelf.Contents contents) {
+    String list(Look look, ShelfConfig.Heading heading, String email, boolean owner, Device device, Shelf.Contents contents) {
         Map<String, Object> vars = new HashMap<>();
         vars.put("skin", look.skin());
         vars.put("when", words(look).when());
-        vars.put("heading", heading);
+        vars.put("heading", heading.in(look));
         vars.put("email", email);
         vars.put("owner", owner);
         help(vars, device);

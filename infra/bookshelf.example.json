@@ -1,5 +1,6 @@
 {
-  "heading": "Books for the reader",
+  "heading": "Книги для читателя",
+  "heading_en": "Books for the reader",
   "people": [
     {"email": "owner@example.com", "role": "owner", "name": "Owner"},
     {"email": "reader@example.com", "role": "reader", "name": "Reader"}
