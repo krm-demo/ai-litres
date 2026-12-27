@@ -14,24 +14,26 @@
 <!--HEADER-->
 <main>
 <p class="soft who"><span th:text="${email}"></span> · <a href="/logout">{{Выйти|Sign out}}</a></p>
-<p><a href="/">← {{На полку|To the shelf}}</a></p>
-<h1 th:text="${title}"></h1>
-<p class="soft">{{Все скачивания, последнее сверху. Время Нью-Йорка. Эту страницу видите только вы.|All downloads, the last one first. The time is that of New York. Only you see this page.}}</p>
-<p class="note" th:if="${#lists.isEmpty(downloads)}">{{Эту книгу ещё не скачивали.|Nobody has downloaded this book yet.}}</p>
-<div class="wide" th:unless="${#lists.isEmpty(downloads)}">
-<table class="history">
-<thead><tr><th>{{Когда|When}}</th><th>{{Кто|Who}}</th><th>{{Откуда|From where}}</th><th>{{Браузер|Browser}}</th></tr></thead>
-<tbody>
-<tr th:each="d : ${downloads}">
-  <td><span th:text="${when.time(d.downloadedAt)}"></span><br><span class="soft" th:text="${d.computer ? '{{с компьютера|from a computer}}' : '{{с телефона или планшета, без отметки|from a phone or a tablet, without a mark}}'}"></span></td>
-  <td><th:block th:if="${d.name != null}"><span th:text="${d.name}"></span><br></th:block><span th:text="${d.email}"></span><br><span class="soft" th:text="${d.googleId}"></span></td>
-  <td th:text="${d.ip}"></td>
-  <td><span th:text="${d.device}"></span><br><span class="soft" th:text="${d.userAgent}"></span></td>
-</tr>
-</tbody>
-</table>
+<p><a href="/">← {{На полку|To the shelf}}</a><th:block th:if="${one}"> · <a href="/history">{{Все скачивания|All downloads}}</a></th:block></p>
+<div id="history">
+<h1 th:text="${one ? books[0].title : '{{Скачивания|Downloads}}'}"></h1>
+<p class="soft" th:unless="${one}" th:text="${'{{Всего на полке|All on the shelf}}: ' + all + ' · {{рекомендовано|recommended}}: ' + recommended + (sent == null ? '' : ' · {{отправлено по почте|sent by email}}: ' + mailed + ', {{последняя|the last one on}} ' + when.day(sent))}"></p>
+<p class="note" th:if="${empty}" th:text="${one ? '{{Эту книгу ещё не скачивали.|Nobody has downloaded this book yet.}}' : '{{С полки ещё ничего не скачивали. Здесь появится, кто, когда и какую книгу скачал.|Nothing was downloaded from the shelf yet. Here you will see who downloaded which book and when.}}'}"></p>
+<ol class="past">
+  <li th:each="b : ${books}">
+    <h2 th:unless="${one}"><a th:if="${owner}" th:href="${'/history/' + b.id}" th:text="${b.title}"></a><th:block th:unless="${owner}" th:text="${b.title}"></th:block></h2>
+    <ul>
+      <li th:each="d : ${b.downloads}"><time th:datetime="${d.downloadedAt}" th:text="${when.time(d.downloadedAt)}"></time><th:block th:if="${d.who != null}" th:text="${' · ' + d.who}"></th:block><span class="soft" th:unless="${d.marked}" th:text="${owner ? ' · {{с телефона или планшета, без отметки|from a phone or a tablet, without a mark}}' : ' · {{без отметки|without a mark}}'}"></span>
+        <small class="soft" th:if="${owner}" th:text="${(d.device == null ? '' : d.device + ' · ') + (d.ip == null ? '' : d.ip)}"></small>
+        <th:block th:if="${owner and one}"><small class="soft" th:text="${d.email + ' · ' + d.googleId}"></small><small class="soft" th:text="${d.userAgent}"></small></th:block></li>
+    </ul>
+    <p class="soft" th:if="${b.sent != null}" th:text="${'{{Отправлена по почте|Sent by email}} ' + when.day(b.sent)}"></p>
+    <th:block th:unless="${empty}"><!--CLEAR--></th:block>
+  </li>
+</ol>
 </div>
 </main>
 <script>/*COMMON*/</script>
+<script>/*SCRIPT*/</script>
 </body>
 </html>

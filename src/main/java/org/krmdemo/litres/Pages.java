@@ -243,12 +243,21 @@ final class Pages {
             return number(number, "читатель", "читателя", "читателей", "reader") + (russian ? " litres" : " on litres");
         }
 
+        /** What stands after the number on the closed shelf: "книга ждёт скачивания", "books to download"; shelf.js has the same. */
+        public String waiting(Object number) {
+            return word(number, "книга ждёт", "книги ждут", "книг ждут", "book") + (russian ? " скачивания" : " to download");
+        }
+
         /** The number with the word in the right form. */
         private String number(Object number, String one, String few, String many, String english) {
+            return Pages.count(number, russian) + " " + word(number, one, few, many, english);
+        }
+
+        private String word(Object number, String one, String few, String many, String english) {
             long n = ((Number) number).longValue();
             long tens = n % 100;
-            return Pages.count(number, russian) + " " + (!russian ? english + (n == 1 ? "" : "s") : n % 10 == 1 && tens != 11 ? one
-                : n % 10 >= 2 && n % 10 <= 4 && (tens < 12 || tens > 14) ? few : many);
+            return !russian ? english + (n == 1 ? "" : "s") : n % 10 == 1 && tens != 11 ? one
+                : n % 10 >= 2 && n % 10 <= 4 && (tens < 12 || tens > 14) ? few : many;
         }
 
         /** The year of a date. */

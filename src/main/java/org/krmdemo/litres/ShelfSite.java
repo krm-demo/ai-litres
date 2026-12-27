@@ -35,6 +35,7 @@ final class ShelfSite {
     private static final int LONGEST_BROWSER = 500;
     private static final Pattern SKIN = Pattern.compile("light|dark|scientific|pulp");
     private static final Pattern NO_COMPUTER = Pattern.compile("android|iphone|ipad|ipod|mobile|tablet|kindle|silk");
+    private static final Pattern TABLET = Pattern.compile("ipad|tablet|kindle|silk");
     private static final Pattern COMPUTER = Pattern.compile("windows|macintosh|linux|cros");
 
     /** What only the owner may do to a book. */
@@ -105,7 +106,7 @@ final class ShelfSite {
         Visitor v = signedIn.get();
         if (path.equals("/")) {
             only(r, "GET");
-            return html(200, pages.list(look(r), v.config().heading(), v.account().email(), v.owner(), computer(r.headers()),
+            return html(200, pages.list(look(r), v.config().heading(), v.account().email(), v.owner(), device(r.headers()),
                 shelf.contents(v.owner(), v.config()::name)));
         }
         if (path.startsWith("/download/file/")) {
@@ -123,9 +124,14 @@ final class ShelfSite {
             // The script of the page asks for the link itself: a second click must not break off the first download.
             return "application/json".equals(r.headers().get("accept")) ? json(Map.of("link", link)) : redirect(link, null);
         }
+        if (path.equals("/history")) {
+            only(r, "GET");
+            return html(200, pages.history(look(r), v.account().email(), v.owner(), shelf.history(v.owner(), v.config()::name),
+                shelf.contents(v.owner(), v.config()::name)));
+        }
         if (path.startsWith("/history/")) {
             only(r, "GET");
-            return html(200, pages.history(look(r), v.account().email(),
+            return html(200, pages.history(look(r), v.account().email(), v.owner(),
                 shelf.history(v.owner(), path.substring("/history/".length()), v.config()::name)));
         }
         Matcher change = CHANGE.matcher(path);
@@ -195,6 +201,15 @@ final class ShelfSite {
         return !"?1".equals(headers.get("sec-ch-ua-mobile"))
             && !headers.getOrDefault("sec-ch-ua-platform", "").toLowerCase(Locale.ROOT).contains("android")
             && !NO_COMPUTER.matcher(browser).find() && COMPUTER.matcher(browser).find();
+    }
+
+    /** For the icon on the page: a tablet with Android is one that does not call itself mobile. */
+    static ShelfPages.Device device(Map<String, String> headers) {
+        String browser = headers.getOrDefault("user-agent", "");
+        String lower = browser.toLowerCase(Locale.ROOT);
+        boolean computer = computer(headers);
+        boolean mobile = "?1".equals(headers.get("sec-ch-ua-mobile")) || lower.contains("mobile");
+        return new ShelfPages.Device(computer, !computer && (TABLET.matcher(lower).find() || !mobile), Shelf.device(browser));
     }
 
     // -------------------------------------------------------------------------------------------------------- answers

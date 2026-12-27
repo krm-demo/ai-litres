@@ -8,6 +8,9 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--text)}
 .krm-head .top{display:flex;gap:1.25rem;margin-left:auto;white-space:nowrap}
 .krm-head .top a:hover{text-decoration:underline}
+/* An icon says that a word is a page of the site and not a genre or a title; on a phone it stands above its word */
+.krm-head .top a{display:inline-flex;align-items:center;gap:.4em}
+.krm-head .top svg{flex:none;width:1.2em;height:1.2em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* The switch of krm-demo.org (its site.css): one swatch per skin, the current one shows its name */
 .krm-head .skin-switch{flex:none;display:flex;align-items:center;gap:.35rem}
 .krm-head .skin-switch button{display:inline-flex;align-items:center;gap:.4rem;padding:.2rem;border:1px solid transparent;border-radius:999px;background:none;color:inherit;font:inherit;font-size:.8rem;line-height:1;cursor:pointer}
@@ -27,6 +30,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--text)}
 .lang-switch button{padding:.2rem .45rem;border:1px solid transparent;border-radius:.3rem;background:none;color:inherit;font:inherit;font-size:.8rem;font-weight:700;letter-spacing:.06em;line-height:1.2;cursor:pointer}
 .lang-switch [aria-pressed=true]{border-color:currentColor}
 /* A narrow screen: the skins beside the wordmark, the links and the languages in a row of their own */
-@media(max-width:60rem){.krm-head-row{flex-wrap:wrap;row-gap:.35rem}.krm-head .skin-switch{margin-left:auto}.krm-head .top{order:1;flex:1 0 calc(100% - 6rem);margin:0}.krm-head .lang-switch{order:2}}
-@media(max-width:40rem){.krm-head .top{font-size:.9rem}.krm-head .krm-brand{font-size:min(1.45rem,5.8vw)}.krm-head .skin-switch{gap:.1rem}.krm-head .skin-switch button,.krm-head .skin-switch [aria-pressed=true]{padding:.15rem}.krm-head [aria-pressed=true] .skin-name{display:none}}
-@media(max-width:24rem){.krm-head .krm-brand{font-size:min(1.45rem,5vw)}}
+@media(max-width:60rem){.krm-head-row{flex-wrap:wrap;row-gap:.35rem}.krm-head .skin-switch{margin-left:auto}.krm-head .top{order:1;flex:1 0 calc(100% - 7rem);margin:0}.krm-head .lang-switch{order:2}}
+@media(max-width:40rem){.krm-head .top{gap:1.1rem}.krm-head .top a{flex-direction:column;gap:.1rem;font-size:.7rem;line-height:1.25}.krm-head .top svg{width:1.2rem;height:1.2rem}.krm-head .krm-brand{font-size:min(1.45rem,5.8vw)}.krm-head .skin-switch{gap:.1rem}.krm-head .skin-switch button,.krm-head .skin-switch [aria-pressed=true]{padding:.15rem}.krm-head [aria-pressed=true] .skin-name{display:none}}
+@media(max-width:24rem){.krm-head .krm-brand{font-size:min(1.45rem,5vw)}.krm-head .top{gap:.8rem}}

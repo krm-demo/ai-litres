@@ -1,4 +1,4 @@
-// The public site: the language of a single text, and the numbers of the page Totals.
+// The public site: the language of a single text, and the numbers of the page Statistics.
 
 // A review or a text about an author starts in the language of the page. Its own switch changes only this text, and nobody
 // keeps that choice: the next page starts in the language of the site again.
@@ -10,7 +10,7 @@ for (const review of document.querySelectorAll('.review')) {
   }
 }
 
-// Totals: the visits by span, country and page.
+// Statistics: the visits by span, country and page.
 (() => {
   const cells = document.querySelectorAll('#visits-row td');
   if (!cells.length) return;

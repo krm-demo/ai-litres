@@ -149,18 +149,23 @@ the shelf and tells nothing about it.
 | 7.7 | The owner also sees the hidden books, and the files that match no book | live |
 | 7.8 | There is one shelf with one page. Its heading is in the configuration file and not in this repository | live |
 | 7.9 | A book is recommended or not (`recommended`); only the owner changes it, on the shelf or through the API. At the start those bought within the last year are recommended; later a book does not lose it by age, and a new book is recommended until the owner says no | live |
-| 7.10 | The whole history of every book: each download with its time, the account of Google (address and id), the IP address and the browser, also from a phone. Only the owner sees it, on a page of its own | live |
+| 7.10 | The whole history of every book: each download with its time, the account of Google (address and id), the IP address and the browser, also from a phone. The readers see of it only when and who; the account, the device and the IP address are for the owner | live |
 | 7.11 | The loud button «Скачать» stands only at the books that are recommended and not downloaded. The quiet ones are «Скачать ещё раз» at a downloaded book and «Всё равно скачать» at one that is not recommended | live |
 | 7.12 | The order is that of the public site, whatever is recommended or downloaded: the last bought book first; of those bought together the last one on sale at litres, then the last written | live |
-| 7.13 | Two switches beside the search, both on at first: only recommended books, only those not downloaded. When nothing is left, the page says how many are downloaded already | live |
+| 7.13 | Two switches beside the search, both on at first: only recommended books, only those not downloaded. When nothing is left, the page says how many are downloaded or sent already | live |
 | 7.14 | A book downloaded within the last day stays on the page, marked as downloaded recently, whatever the second switch says. So one can take many books in a row and then copy all of them to the Kindle | live |
 | 7.15 | A link at every book to its page at litres, which opens in a new window, as on the public site | live |
 | 7.16 | At the bottom the visits of the shelf, from the visit counter of krm-demo.org, and a link to its tips page in a new window. The counter gets only that the list was opened, never a book, a search or a name | live |
 | 7.17 | The last line says when the site was updated: the number of the build, which leads to its run in GitHub, the time of the reader and how long ago that was. The same line is on every page of the public site, and on both it leads to the API reference and to this repository | live |
 | 7.18 | The skins and the languages, English and Russian, are switched in the header as on krm-demo.org, and a choice there or on the public site is the choice here. Until somebody chooses, the shelf speaks Russian | live |
-| 7.19 | The menu leads from the public site to the shelf and back. It has no items for what the wordmark does: `krm-demo` leads to krm-demo.org, the name after it to the start page of the site. The public site has no sign-in | live |
+| 7.19 | The menu leads from the public site to the shelf and back. It has no items for what the wordmark does: `krm-demo` leads to krm-demo.org, the name after it to the start page of the site. The public site has no sign-in. Every item has an icon beside its word, on a phone above it, so that nobody takes it for a genre or a title | live |
 | 7.20 | On a narrow screen each of the last lines stays one line: it gets shorter | live |
 | 7.21 | The public site speaks English and Russian too, switched in its header: everything but the texts of the books. A review and a text about an author have a switch of their own, which changes nothing else | live |
+| 7.22 | On a phone or a tablet a small icon stands before the address of the reader. A touch opens a window that says that a download from there makes no mark, and names the device and the browser, the model only if the browser tells it. The model is shown on the page only: it is neither sent nor kept. A download from there says beside its button that it makes no mark | live |
+| 7.23 | The most visible thing on the list is the number of books that are recommended and not downloaded. It does not depend on the search or the switches, and it changes at once after a download. One line below it says who downloaded last and when, and leads to the history; as long as nobody has, it says when the last book was sent by email | live |
+| 7.24 | When no recommended book is left to download, and the last ones were downloaded more than a day ago, a friendly message stands there instead of the number, with the last download below it | live |
+| 7.25 | «Скачивания» in the menu of the shelf: all downloads, book by book, the last downloaded book first, and how many books are on the shelf, recommended and sent by email. The history of one book opens over the list, so the place in the list stays. A download from a phone or a tablet is there too, with the remark that it made no mark. Of a hidden book only the owner sees it | live |
+| 7.26 | The owner clears the history of a book there too. The others have no such button, and the server refuses them | live |
 
 These rules are from the owner, 27 Dec 2026.
 
