@@ -41,11 +41,13 @@ Parameters:
     Type: String
     Default: ''
     Description: Route 53 hosted zone that holds DomainName; needed with it
-  RequestsPerIp:
+  RequestsPerAddress:
     Type: Number
-    Default: 1000
+    Default: 5000
     MinValue: 10
-    Description: With DomainName, an address that sends more requests than this in 5 minutes is blocked for a while
+    Description: >-
+      With DomainName, an address that sends more requests than this in 5 minutes is blocked for a while. Pictures count
+      too, and a page of the list has up to 200 covers
   LambdaLimit:
     Type: String
     Default: ''
@@ -355,18 +357,8 @@ Resources:
           Priority: 0
           Action: { Block: {} }
           Statement:
-            RateBasedStatement:
-              Limit: !Ref RequestsPerIp
-              AggregateKeyType: IP
-              # A page of the list has up to 200 covers, so pictures are counted apart.
-              ScopeDownStatement:
-                NotStatement:
-                  Statement:
-                    ByteMatchStatement:
-                      FieldToMatch: { UriPath: {} }
-                      PositionalConstraint: STARTS_WITH
-                      SearchString: /pictures/
-                      TextTransformations: [{ Priority: 0, Type: NONE }]
+            # The Free plan of CloudFront refuses to count some paths apart (ScopeDownStatement), so this is one limit for all.
+            RateBasedStatement: { Limit: !Ref RequestsPerAddress, AggregateKeyType: IP }
           VisibilityConfig: { SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: ai-litres-rate }
         - Name: known-bad-addresses
           Priority: 1
@@ -374,20 +366,6 @@ Resources:
           Statement:
             ManagedRuleGroupStatement: { VendorName: AWS, Name: AWSManagedRulesAmazonIpReputationList }
           VisibilityConfig: { SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: ai-litres-reputation }
-        - Name: too-many-pictures
-          Priority: 2
-          Action: { Block: {} }
-          Statement:
-            RateBasedStatement:
-              Limit: 10000
-              AggregateKeyType: IP
-              ScopeDownStatement:
-                ByteMatchStatement:
-                  FieldToMatch: { UriPath: {} }
-                  PositionalConstraint: STARTS_WITH
-                  SearchString: /pictures/
-                  TextTransformations: [{ Priority: 0, Type: NONE }]
-          VisibilityConfig: { SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: ai-litres-pictures }
 
   Certificate:
     Type: AWS::CertificateManager::Certificate

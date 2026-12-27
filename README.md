@@ -214,8 +214,8 @@ scripts/import-authors.sh <url>                    # sends library/authors.json;
 ```
 
 The first run makes the owner's key in `~/.config/ai-litres/key`; AWS gets only its SHA-256. `MAX_CONCURRENCY=5
-scripts/deploy.sh` also limits the requests served at once, where the account allows it. `REQUESTS_PER_IP=1000` changes how many requests
-one address may send in 5 minutes; the search while typing needs several a word.
+scripts/deploy.sh` also limits the requests served at once, where the account allows it. `REQUESTS_PER_IP=5000` changes how many requests
+one address may send in 5 minutes; pictures count too, and the search while typing needs several a word.
 
 With a domain, CloudFront and its firewall stand in front, and the function URL accepts only them:
 
