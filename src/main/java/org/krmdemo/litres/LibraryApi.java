@@ -51,7 +51,8 @@ public final class LibraryApi {
     private final Library library;
     private final OwnerKey ownerKey;
     private final LambdaCalls calls;
-    private final Pages pages = new Pages();
+    private final Pages russian = new Pages(true);
+    private final Pages english = new Pages(false);
     private final McpServer mcp;
 
     public LibraryApi(Library library, OwnerKey ownerKey, LambdaCalls calls) {
@@ -72,12 +73,12 @@ public final class LibraryApi {
             Caller caller = ownerKey.caller(r.headers());
             return api ? rest(caller, r, path) : skinned(r, html(caller, r, path));
         } catch (Refusal e) {
-            return skinned(r, failure(api, e.status(), e.getMessage()));
+            return skinned(r, failure(r, api, e.status(), e.getMessage()));
         } catch (RuntimeException e) {
             // Logged for CloudWatch; the caller learns nothing about the inside.
             System.err.println("ERROR " + r.method() + " " + path + ": " + e);
             e.printStackTrace();
-            return failure(api, 500, "internal error");
+            return skinned(r, failure(r, api, 500, "internal error"));
         }
     }
 
@@ -225,6 +226,7 @@ public final class LibraryApi {
         if (!"GET".equals(request.method()) && !"HEAD".equals(request.method())) {
             throw notAllowed(request.method(), "GET");
         }
+        Pages pages = pages(request);
         if (path.equals("/")) {
             Map<String, String> q = new LinkedHashMap<>(request.query());
             // An empty field of the form means that it was not filled in.
@@ -241,11 +243,11 @@ public final class LibraryApi {
             Integer page = number(request.query(), "reviews");
             Map<String, Object> book = library.get(caller, id);
             return html(200, pages.book(caller, book, library.authorsOf(caller, book), library.reviews(caller, id, page == null ? 1 : page),
-                page != null, language(request)));
+                page != null));
         }
         if (path.startsWith("/authors/")) {
             String id = path.substring("/authors/".length());
-            return html(200, pages.author(caller, library.author(caller, id), library.booksOf(caller, id), language(request)));
+            return html(200, pages.author(caller, library.author(caller, id), library.booksOf(caller, id)));
         }
         if (path.equals("/docs")) {
             return allow(html(200, pages.docs(caller)), SCALAR + " " + pages.docsScriptSource());
@@ -275,14 +277,14 @@ public final class LibraryApi {
     private static Response skinned(Request r, Response page) {
         Matcher m = SKIN.matcher(r.headers().getOrDefault("cookie", ""));
         return m.find() ? new Response(page.status(), page.headers(),
-            page.body().replaceFirst("<html lang=\"en\">", "<html lang=\"en\" data-skin=\"" + m.group(1) + "\">")) : page;
+            page.body().replaceFirst("<html lang=\"(en|ru)\">", "<html lang=\"$1\" data-skin=\"" + m.group(1) + "\">")) : page;
     }
 
-    /** The language chosen here or on krm-demo.org, otherwise the first one of the browser: Russian or English. */
-    private static String language(Request r) {
+    /** The pages in the language chosen here or on krm-demo.org, otherwise in the first one of the browser: Russian or English. */
+    private Pages pages(Request r) {
         Matcher m = LANG.matcher(r.headers().getOrDefault("cookie", ""));
-        return m.find() ? m.group(1)
-            : r.headers().getOrDefault("accept-language", "").toLowerCase(Locale.ROOT).startsWith("ru") ? "ru" : "en";
+        return (m.find() ? m.group(1) : r.headers().getOrDefault("accept-language", "").toLowerCase(Locale.ROOT)).startsWith("ru")
+            ? russian : english;
     }
 
     /** Calls of the Lambda today and in the last 7, 30 and 92 days; {@code null} if AWS does not tell: the page works without. */
@@ -309,7 +311,7 @@ public final class LibraryApi {
         Map<String, String> h = headers("text/html; charset=utf-8");
         h.put("content-security-policy",
             "default-src 'none'; style-src 'unsafe-inline'; font-src https://krm-demo.org; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; "
-                + "connect-src " + Pages.VISITS + "; script-src " + pages.siteScriptSources());
+                + "connect-src " + Pages.VISITS + "; script-src " + Pages.siteScriptSources());
         return new Response(status, h, body);
     }
 
@@ -369,8 +371,8 @@ public final class LibraryApi {
         return new Refusal(405, "method " + method + " is not allowed here (use " + allowed + ")");
     }
 
-    private Response failure(boolean api, int status, String message) {
-        Response r = api ? json(status, Map.of("error", message)) : html(status, pages.error(status, message));
+    private Response failure(Request request, boolean api, int status, String message) {
+        Response r = api ? json(status, Map.of("error", message)) : html(status, pages(request).error(status, message));
         if (status == 401) {
             r.headers().put("www-authenticate", "Bearer");
         }

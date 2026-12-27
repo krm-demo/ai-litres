@@ -13,11 +13,17 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.krmdemo.thtool.ThymeleafTool;
 
-/** The HTML pages: th-tool templates from {@code resources/pages}. {@code th:text} escapes every value of a book. */
+/**
+ * The HTML pages in one language: th-tool templates from {@code resources/pages}. {@code th:text} escapes every value of a
+ * book. Every text of ours stands in the templates in Russian and in English, as <code>{{Найти|Find}}</code>; what a book
+ * says stays as it is.
+ */
 final class Pages {
 
     /** The visit counter that krm-demo.org and its subdomains share: https://github.com/krm-demo/ai-sites-visits. */
@@ -31,20 +37,52 @@ final class Pages {
 
     private static final String SITE_SCRIPT = resource("common.js") + resource("site.js");
 
+    private static final Pattern BOTH = Pattern.compile("\\{\\{([^{}|]*)\\|([^{}|]*)}}");
+
+    /** Values and names of the data that the pages show to people. */
+    private static final Map<String, String> RUSSIAN = Map.ofEntries(Map.entry("unread", "не прочитана"), Map.entry("reading", "читаю"),
+        Map.entry("finished", "прочитана"), Map.entry("abandoned", "брошена"), Map.entry("ebook", "электронная книга"),
+        Map.entry("audiobook", "аудиокнига"), Map.entry("paper", "бумажная книга"),
+        // Where a search found its words: ContextIndex.Field
+        Map.entry("title", "названии"), Map.entry("author", "авторах"), Map.entry("series", "серии"), Map.entry("place", "местах"),
+        Map.entry("character", "героях"), Map.entry("event", "событиях"), Map.entry("topic", "темах"), Map.entry("period", "годах"),
+        Map.entry("genre", "жанрах"), Map.entry("summary", "кратком описании"), Map.entry("review", "рецензии"),
+        Map.entry("readers' words", "отзывах читателей"), Map.entry("description", "описании"));
+
     /** The fields of the search form. */
     private static final List<String> FIELDS = List.of("q", "title", "author", "genre", "series", "place", "event", "year", "status",
         "format", "written_from", "written_to", "published_from", "published_to", "epoch_from", "epoch_to", "sort");
 
-    private final String list = template("list");
-    private final String book = template("book");
-    private final String author = template("author");
-    private final String stats = template("stats");
-    private final String error = template("error");
-    private final String docs = template("docs");
+    private final boolean russian;
+    private final Format format;
+    private final String list;
+    private final String book;
+    private final String author;
+    private final String stats;
+    private final String error;
+    private final String docs;
     private final String docsScript = resource("docs.js");
-    private final String listScript = resource("list.js");
+    private final String listScript;
     private final String icon = resource("icon.svg");
     private final String openapi = resource("/openapi.yaml");
+
+    /** @param russian whether these pages are in Russian, otherwise they are in English */
+    Pages(boolean russian) {
+        this.russian = russian;
+        format = new Format(russian);
+        list = template("list");
+        book = template("book");
+        author = template("author");
+        stats = template("stats");
+        error = template("error");
+        docs = template("docs");
+        listScript = say(resource("list.js"), russian);
+    }
+
+    /** Leaves one language of a text that has both. */
+    static String say(String text, boolean russian) {
+        return BOTH.matcher(text).replaceAll(m -> Matcher.quoteReplacement(m.group(russian ? 1 : 2)));
+    }
 
     String list(Caller caller, Map<String, String> query, Library.Page page) {
         Map<String, Object> vars = new LinkedHashMap<>();
@@ -54,13 +92,13 @@ final class Pages {
         }
         vars.put("query", q);
         vars.put("asked", FIELDS.stream().anyMatch(f -> !f.equals("sort") && query.containsKey(f)));
-        vars.put("heading", switch (query.getOrDefault("sort", "")) {
-            case "rating" -> "Best rated books";
-            case "written" -> "Newest written books";
-            case "published" -> "Newest published books";
-            case "title" -> "Books by title";
-            default -> "Newest in my library";
-        });
+        vars.put("heading", say(switch (query.getOrDefault("sort", "")) {
+            case "rating" -> "{{Книги с лучшей оценкой|Best rated books}}";
+            case "written" -> "{{Недавно написанные книги|Newest written books}}";
+            case "published" -> "{{Недавно изданные книги|Newest published books}}";
+            case "title" -> "{{Книги по названию|Books by title}}";
+            default -> "{{Новое в моей библиотеке|Newest in my library}}";
+        }, russian));
         vars.put("filtered", FIELDS.stream().anyMatch(f -> !f.equals("sort") && !f.equals("q") && query.containsKey(f)));
         vars.put("books", page.books());
         vars.put("found", page.found());
@@ -71,33 +109,32 @@ final class Pages {
         vars.put("previous", page.offset() == 0 ? null : link(query, Math.max(0, page.offset() - page.limit())));
         vars.put("next", page.offset() + page.books().size() >= page.total() ? null
             : link(query, page.offset() + page.limit()));
-        return render(list, caller, vars).replace("/*SCRIPT*/", listScript);
+        return page(list, caller, vars).replace("/*SCRIPT*/", listScript);
     }
 
     /**
-     * {@code lang} is the language of the reader, {@code en} or {@code ru}: the review in it is shown first.
-     * {@code authors} is what is known about its authors, {@code readers} is one page of the reviews of the readers, {@code open} shows it unfolded.
+     * Of its two reviews the one in the language of the page is shown, or the only one there is. {@code authors} is what is known about its authors, {@code readers} is one page of the reviews of the readers, {@code open} shows it unfolded.
      */
-    String book(Caller caller, Map<String, Object> fields, List<Map<String, Object>> authors, Map<String, Object> readers, boolean open, String lang) {
+    String book(Caller caller, Map<String, Object> fields, List<Map<String, Object>> authors, Map<String, Object> readers, boolean open) {
         boolean ru = fields.get("review_ru") != null;
         boolean en = fields.get("review_en") != null;
         Map<String, Object> vars = new LinkedHashMap<>();
         vars.put("b", fields);
         vars.put("authors", authors);
-        vars.put("lang", lang);
+        vars.put("lang", russian ? "ru" : "en");
         vars.put("readers", readers);
         vars.put("open", open);
         long page = ((Number) readers.get("page")).longValue();
         vars.put("previous", page == 1 ? null : "/books/" + fields.get("id") + "?reviews=" + (page - 1) + "#reviews");
         vars.put("next", page == ((Number) readers.get("pages")).longValue() ? null
             : "/books/" + fields.get("id") + "?reviews=" + (page + 1) + "#reviews");
-        vars.put("review", ru && en ? lang : ru ? "ru" : en ? "en" : null);
-        return render(book, caller, vars);
+        vars.put("review", ru && (russian || !en) ? "ru" : en ? "en" : null);
+        return page(book, caller, vars);
     }
 
     /** An author with their books in this library. */
-    String author(Caller caller, Map<String, Object> fields, List<Map<String, Object>> books, String lang) {
-        return render(author, caller, Map.of("a", fields, "books", books, "lang", lang));
+    String author(Caller caller, Map<String, Object> fields, List<Map<String, Object>> books) {
+        return page(author, caller, Map.of("a", fields, "books", books, "lang", russian ? "ru" : "en"));
     }
 
     /** {@code calls} of the Lambda today and in the last 7, 30 and 92 days, or {@code null} when nobody knows. */
@@ -105,16 +142,16 @@ final class Pages {
         Map<String, Object> vars = new LinkedHashMap<>();
         vars.put("s", numbers);
         vars.put("calls", calls);
-        return render(stats, caller, vars);
+        return page(stats, caller, vars);
     }
 
     String error(int status, String message) {
-        return render(error, Caller.ANONYMOUS, Map.of("status", status, "message", message));
+        return page(error, Caller.ANONYMOUS, Map.of("status", status, "message", message));
     }
 
     /** The page to read and try the API: Scalar over {@link #openapi()}. */
     String docs(Caller caller) {
-        return render(docs, caller, Map.of()).replace("/*SCRIPT*/", docsScript);
+        return page(docs, caller, Map.of()).replace("/*SCRIPT*/", docsScript);
     }
 
     /** The OpenAPI description of the REST API. */
@@ -123,7 +160,7 @@ final class Pages {
     }
 
     /** The scripts that every page has, as sources for the Content-Security-Policy: its own one and the visit counter of krm-demo.org. */
-    String siteScriptSources() {
+    static String siteScriptSources() {
         return source(SITE_SCRIPT) + " " + VISITS + "/visits.js";
     }
 
@@ -137,18 +174,18 @@ final class Pages {
     }
 
     /** Years as people write them: 1941, 1941–1945, 44 BCE. */
-    private static String years(Map<String, Object> period) {
+    private static String years(Map<String, Object> period, boolean russian) {
         long from = ((Number) period.get("from")).longValue();
         long to = ((Number) period.get("to")).longValue();
         String sign = Boolean.TRUE.equals(period.get("approximate")) ? "≈ " : "";
         if (from == to) {
-            return sign + year(from);
+            return sign + year(from, russian);
         }
-        return sign + (from < 0 && to < 0 ? -from + "–" + year(to) : from < 0 ? year(from) + " – " + to : from + "–" + to);
+        return sign + (from < 0 && to < 0 ? -from + "–" + year(to, russian) : from < 0 ? year(from, russian) + " – " + to : from + "–" + to);
     }
 
-    private static String year(long y) {
-        return y < 0 ? -y + " BCE" : Long.toString(y);
+    private static String year(long y, boolean russian) {
+        return y < 0 ? -y + (russian ? " до н. э." : " BCE") : Long.toString(y);
     }
 
     private static String rating(Map<String, Object> book) {
@@ -160,16 +197,10 @@ final class Pages {
         return String.format(Locale.ROOT, "%.1f", ((Number) rating).doubleValue() * 20);
     }
 
-    /** "1 отзыв", "3 отзыва", "12 отзывов". */
-    private static String reviews(Object number) {
-        long n = ((Number) number).longValue();
-        long tens = n % 100;
-        String word = n % 10 == 1 && tens != 11 ? "отзыв" : n % 10 >= 2 && n % 10 <= 4 && (tens < 12 || tens > 14) ? "отзыва" : "отзывов";
-        return String.format(Locale.ROOT, "%,d", n).replace(',', '\u00a0') + " " + word;
-    }
-
-    private static String count(Object number) {
-        return String.format(Locale.ROOT, "%,d", ((Number) number).longValue());
+    /** 12,345 in English, 12 345 in Russian. */
+    private static String count(Object number, boolean russian) {
+        String n = String.format(Locale.ROOT, "%,d", ((Number) number).longValue());
+        return russian ? n.replace(',', '\u00a0') : n;
     }
 
     String docsScriptSource() {
@@ -180,16 +211,49 @@ final class Pages {
         return "'sha256-" + Base64.getEncoder().encodeToString(OwnerKey.hash(script)) + "'";
     }
 
-    /** Functions for the templates. */
+    /** Functions for the templates, in one language. */
     static final class Format {
 
+        private final boolean russian;
+
+        Format(boolean russian) {
+            this.russian = russian;
+        }
+
         public String years(Map<String, Object> period) {
-            return Pages.years(period);
+            return Pages.years(period, russian);
+        }
+
+        /** A value of the data in the language of the page, {@code прочитана} for {@code finished}. */
+        public String word(String value) {
+            return russian ? RUSSIAN.getOrDefault(value, value) : value;
+        }
+
+        public String words(List<String> values) {
+            return values.stream().map(this::word).collect(Collectors.joining(", "));
+        }
+
+        /** "1 книга", "3 книги", "12 книг"; "1 book", "12 books". */
+        public String books(Object number) {
+            return number(number, "книга", "книги", "книг", "book");
+        }
+
+        /** After "оценили" and "from": "1 читатель litres", "12 readers on litres". */
+        public String readers(Object number) {
+            return number(number, "читатель", "читателя", "читателей", "reader") + (russian ? " litres" : " on litres");
+        }
+
+        /** The number with the word in the right form. */
+        private String number(Object number, String one, String few, String many, String english) {
+            long n = ((Number) number).longValue();
+            long tens = n % 100;
+            return Pages.count(number, russian) + " " + (!russian ? english + (n == 1 ? "" : "s") : n % 10 == 1 && tens != 11 ? one
+                : n % 10 >= 2 && n % 10 <= 4 && (tens < 12 || tens > 14) ? few : many);
         }
 
         /** The year of a date. */
         public String year(String date) {
-            return Pages.year(Library.yearOf(date));
+            return Pages.year(Library.yearOf(date), russian);
         }
 
         /** A date as it is stored, or only the year before our era. */
@@ -206,7 +270,7 @@ final class Pages {
         }
 
         public String reviews(Object number) {
-            return Pages.reviews(number);
+            return number(number, "отзыв", "отзыва", "отзывов", "review");
         }
 
         /** Whether a reader wrote so many reviews in one day that they hardly read all those books. */
@@ -230,8 +294,8 @@ final class Pages {
             if (!(author.get("born") instanceof Number born)) {
                 return null;
             }
-            return author.get("died") == null ? Pages.year(born.longValue())
-                : Pages.years(Map.of("from", born, "to", author.get("died")));
+            return author.get("died") == null ? Pages.year(born.longValue(), russian)
+                : Pages.years(Map.of("from", born, "to", author.get("died")), russian);
         }
 
         /** The text about an author in this language, else in the other one; {@code null} when there is none. */
@@ -290,19 +354,21 @@ final class Pages {
         }
 
         public String count(Object number) {
-            return Pages.count(number);
+            return Pages.count(number, russian);
         }
     }
 
-    static final Format FORMAT = new Format();
+    private String page(String template, Caller caller, Map<String, Object> vars) {
+        return render(template, caller, format, vars).replace("/*SITE*/", SITE_SCRIPT);
+    }
 
-    static String render(String template, Caller caller, Map<String, Object> vars) {
+    static String render(String template, Caller caller, Format format, Map<String, Object> vars) {
         // A tool holds the variables of one page, so every page gets its own.
         return new ThymeleafTool(ctx -> {
             ctx.setVariable("owner", caller == Caller.OWNER);
-            ctx.setVariable("fmt", FORMAT);
+            ctx.setVariable("fmt", format);
             vars.forEach(ctx::setVariable);
-        }).processTemplateContent(template).replace("/*SITE*/", SITE_SCRIPT);
+        }).processTemplateContent(template);
     }
 
     private static String link(Map<String, String> query, int offset) {
@@ -314,14 +380,18 @@ final class Pages {
         return out.toString();
     }
 
-    private static String template(String name) {
+    private String template(String name) {
         // The page /docs takes only the frame: the rest would restyle the buttons and fields of Scalar.
-        return resource(name + ".html").replace("<!--HEADER-->", resource("header.html"))
-            .replace("<!--FOOTER-->", resource("footer.html")).replace("<!--BUILD-->", build("Build #", "updated")).replace("<!--ABOUT-->", resource("about.html")).replace("<!--SITE-->", resource("site.html"))
+        return say(resource(name + ".html").replace("<!--HEADER-->", resource("header.html"))
+                .replace("<!--FOOTER-->", resource("footer.html")).replace("<!--BUILD-->", build(BUILD, UPDATED))
+                .replace("<!--ABOUT-->", resource("about.html")).replace("<!--SITE-->", resource("site.html")), russian)
             .replace("/*STYLE*/", "/*FRAME*/\n" + resource("style.css"))
             .replace("/*LIST*/", name.equals("list") ? resource("list.css") : "")
             .replace("/*FRAME*/", resource("head.css") + resource("frame.css"));
     }
+
+    static final String BUILD = "{{Сборка|Build}} #";
+    static final String UPDATED = "{{обновлено|updated}}";
 
     /** The end of the last line, about the build that made this program, or nothing when it was made by hand. */
     static String build(String name, String updated) {

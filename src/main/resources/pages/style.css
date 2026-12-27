@@ -37,6 +37,7 @@ th{color:var(--soft);font-weight:500}
 .mine p{margin:0;font-size:1.15rem;white-space:pre-line;overflow-wrap:anywhere}
 .mine .soft{margin-top:.5rem;font-size:.9rem}
 .review{position:relative;margin-top:1.5rem}
+.review>.lang-switch{position:absolute;top:0;right:0}
 .review h2{margin:0 6rem .75rem 0}
 /* the reviews of the readers: small, and folded until asked for */
 .readers{margin:1.5rem 0;font-size:.85rem}
@@ -55,7 +56,8 @@ th{color:var(--soft);font-weight:500}
 .hasty .grade{border-style:dashed}
 .long summary{width:auto;margin:.1rem 0;color:inherit;font-size:inherit;overflow-wrap:anywhere}
 .long[open] summary span{display:none}
-.long[open] summary::after{content:"Свернуть";color:var(--link)}
+.long[open] summary::after{content:"Show less";color:var(--link)}
+[lang=ru] .long[open] summary::after{content:"Свернуть"}
 /* an author: after everything about the book, smaller than it */
 .author{display:flex;flex-wrap:wrap;gap:.75rem 1.25rem;margin:1.5rem 0}
 .author .about{flex:1 1 18rem;min-width:0;margin:0}
@@ -73,10 +75,6 @@ th{color:var(--soft);font-weight:500}
 .works caption{text-align:left;font-family:var(--head);font-size:1.2rem;font-weight:700;padding:.5rem 0}
 .works td:first-child{width:4.5rem;font-variant-numeric:tabular-nums}
 .works td:last-child{text-align:right;padding-right:0}
-/* The language switch of krm-demo.org: two-letter codes, the current one outlined */
-.lang-switch{position:absolute;top:0;right:0;display:flex;gap:.15rem}
-.lang-switch button{padding:.3rem .6rem;border:1px solid transparent;border-radius:.3rem;background:none;color:inherit;font-size:.85rem;font-weight:700;letter-spacing:.06em;line-height:1.2}
-.lang-switch [aria-pressed=true]{border-color:currentColor}
 /* places and years of a book */
 .tags{display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0 0;padding:0;list-style:none;font-size:.85rem}
 .tags a{display:block;padding:.05rem .55rem;border:1px solid var(--line);border-radius:99px;color:var(--ink);text-decoration:none;background:var(--mark)}

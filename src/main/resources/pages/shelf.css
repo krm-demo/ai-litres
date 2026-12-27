@@ -1,8 +1,5 @@
-/* The closed shelf: who is signed in, and the switch of the languages in the header, on a narrow screen beside the links */
+/* The closed shelf: who is signed in */
 .who{margin:0;text-align:right;font-size:.85rem;overflow-wrap:anywhere}
-.krm-head .lang-switch{position:static;flex:none}
-.krm-head .lang-switch button{padding:.2rem .45rem;font-size:.8rem}
-@media(max-width:64rem){.krm-head-row{flex-wrap:wrap;row-gap:.35rem}.krm-head .skin-switch{margin-left:auto}.krm-head .top{order:1;flex:1 0 calc(100% - 6rem);margin:0}.krm-head .lang-switch{order:2}}
 /* "bookshelf" is a longer name than "books" */
 @media(max-width:40rem){.krm-head .krm-brand{font-size:min(1.3rem,5.2vw)}}
 @media(max-width:24rem){.krm-head .krm-brand{font-size:4.4vw}}

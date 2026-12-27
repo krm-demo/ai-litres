@@ -92,13 +92,16 @@ tried; its viewer Scalar comes from the jsDelivr CDN, pinned by hash). No page s
 into the header `Authorization`. The menu also leads to [the closed shelf](#the-closed-shelf).
 
 The header is the [header kit](https://krm-demo.org/kit/v1/) of krm-demo.org. The skin is switched as there, with the same
-cookie, so a choice on one site is the choice on the other. So is the language, which a book page uses for its review: one
-language at a time, with `EN` and `RU` beside it. The tip link leads to the tips page of krm-demo.org
-and is the only link that names the page it stands on (`referrerpolicy`), so that the tips page can lead back to it.
+cookie, so a choice on one site is the choice on the other. So is the language, English or Russian: every text of ours stands
+in the templates in both, as `{{Найти|Find}}`, while titles, descriptions and names stay as the books have them. A review and a
+text about an author start in that language and have `EN` and `RU` of their own, which change only that text and are not kept.
 
-The last lines of a page follow that language too. The very last one leads to the API reference and to this repository, and says
-which build made the page and when: the number of the run of [build.yml](.github/workflows/build.yml), as a link to that run,
-and the time. A program that was built by hand names no build. On a narrow screen a line gets shorter until it fits.
+The tip link leads to the tips page of krm-demo.org and is the only link that names the page it stands on (`referrerpolicy`), so
+that the tips page can lead back to it.
+
+The last line leads to the API reference and to this repository, and says which build made the page and when: the number of the
+run of [build.yml](.github/workflows/build.yml), as a link to that run, and the time. A program that was built by hand names no
+build. On a narrow screen a line gets shorter until it fits.
 
 **The order** is the same here and on the closed shelf: the last bought book first; of those bought together the last one on sale at
 litres, then the last written.
@@ -297,8 +300,7 @@ Google and download [book files](#the-book-files) for a Kindle. What it does is 
 
 The stack `ai-litres-bookshelf` ([infra/bookshelf.yaml](infra/bookshelf.yaml)) has CloudFront with the certificate and the
 name, one Lambda with its own role and the table `ai-litres-bookshelf-downloads`. The Lambda runs the same jar as the site, from
-another entry point. It only reads the files, and of a book it changes only `recommended`. Every text of
-its pages stands in the templates in Russian and in English, as `{{Скачать|Download}}`. When a book has several files, the shelf gives the newest one.
+another entry point. It only reads the files, and of a book it changes only `recommended`. When a book has several files, the shelf gives the newest one.
 
 The table is the history of the downloads, one item for each. The two keys together make the history of one book a single quick
 query, already in the order of time.

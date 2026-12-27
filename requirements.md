@@ -160,6 +160,7 @@ the shelf and tells nothing about it.
 | 7.18 | The skins and the languages, English and Russian, are switched in the header as on krm-demo.org, and a choice there or on the public site is the choice here. Until somebody chooses, the shelf speaks Russian | live |
 | 7.19 | The menu leads from the public site to the shelf and back. It has no items for what the wordmark does: `krm-demo` leads to krm-demo.org, the name after it to the start page of the site. The public site has no sign-in | live |
 | 7.20 | On a narrow screen each of the last lines stays one line: it gets shorter | live |
+| 7.21 | The public site speaks English and Russian too, switched in its header: everything but the texts of the books. A review and a text about an author have a switch of their own, which changes nothing else | live |
 
 These rules are from the owner, 27 Dec 2026.
 

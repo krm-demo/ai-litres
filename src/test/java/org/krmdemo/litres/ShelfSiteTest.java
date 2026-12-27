@@ -350,7 +350,7 @@ class ShelfSiteTest {
             + " rel=\"noopener noreferrer\">Build #45</a> · updated <time datetime=\"2026-12-27T07:50:00Z\">2026-12-27T07:50:00Z</time>",
             Pages.build("{\"number\": \"45\", \"run\": \"123\", \"at\": \"2026-12-27T07:50:00Z\"}", "Build #", "updated"));
         // GitHub writes the file before the tests; a build by hand has none.
-        String line = Pages.build("Сборка #", "обновлено");
+        String line = Pages.say(Pages.build(Pages.BUILD, Pages.UPDATED), true);
         String last = "<p id=\"build\"><a href=\"https://books.krm-demo.org/docs\">API</a> · <a href=\"https://github.com/krm-demo/ai-litres\""
             + " target=\"_blank\" rel=\"noopener noreferrer\">GitHub</a>" + line + "</p>";
         assertTrue(get("/", READER).body().contains(last), last);
