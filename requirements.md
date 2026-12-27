@@ -3,7 +3,7 @@
 What the library service must do, seen from the outside. How it is built is in [PROJECT.md](PROJECT.md) and
 [system-design.md](system-design.md); how to call it is in [README.md](README.md).
 
-**Status** of a requirement: *live* on https://books.krm-demo.org, *next* (wanted now, not live yet), *on hold*, or
+**Status** of a requirement: *live* on https://books.krm-demo.org or on the closed shelf, *next* (wanted now, not live yet), *on hold*, or
 *later* (a TODO, nothing is built).
 **(proposed)** marks a detail that the owner has not asked for or confirmed. Everything else is the owner's wish.
 
@@ -29,6 +29,7 @@ wins; the old row is changed, not left beside it.
 |---|---|
 | The owner | See and change everything |
 | A visitor | See the book list, search it, read our reviews, and follow the link to litres. Never get a book from us |
+| A reader of the closed shelf | Whom the owner has put on a private list. Download book files for a Kindle after signing in (section 7) |
 
 ## 1. Facts about my books
 
@@ -118,20 +119,40 @@ Lambda. The search of [krm-demo.org](https://krm-demo.org) is the example to fol
 
 | # | Requirement | Status |
 |---|---|---|
-| 5.1 | Never give a book, or a part of its text, to anybody | live |
-| 5.2 | The book files are kept in a closed S3 bucket with versions, described in their own DynamoDB table and marked as not published. The site neither shows nor serves them, and they never go into this repository (decided on 26 Dec 2026) | live |
+| 5.1 | Never give a book, or a part of its text, to anybody except the readers whom the owner names in a private list, and to them only on the closed shelf (section 7; decided on 26 Dec 2026) | live |
+| 5.2 | The book files are kept in a closed S3 bucket with versions, described in their own DynamoDB table and marked as not published. The public site neither shows nor serves them; the closed shelf serves them after the sign-in. They never go into this repository (decided on 26 Dec 2026) | live |
 | 5.3 | Reviews written by other litres users are shown to everybody, without names: a random number stands for the reader (decided on 25 Dec 2026) | next |
 | 5.4 | Purchase dates and the owner's own stars are seen only by the owner, also when the book is public. The owner's own reviews, with their stars, are for everybody (decided on 25 Dec 2026). Visitors get the order of purchase (2.9), but never the dates (proposed) | live |
 | 5.5 | Which books the owner has read, and when, is seen only by the owner, except what a review of theirs tells (proposed) | live |
 | 5.6 | A single book can still be hidden. Visitors are not told that it exists, and no suggestion or count comes from it (proposed) | live |
-| 5.7 | This repository is public. Of the library data only [library/](library/README.md) is in it: never purchase dates, reading status, the owner's stars and reviews, whom a book was sent to, or texts from litres | live |
+| 5.7 | This repository is public. Of the library data only [library/](library/README.md) is in it: never purchase dates, reading status, the owner's stars and reviews, whom a book was sent to, or texts from litres. Nor the people of the closed shelf, their addresses, its heading and its secrets | live |
 
 ## 6. Cost
 
 The service should cost about $0 a month, without paid extras such as a separate firewall.
-The book files in S3 cost a few cents a month, and the covers should not cost more (proposed).
+The book files in S3 cost a few cents a month, and the covers should not cost more (proposed). The closed shelf adds about $0:
+no firewall, and all files together are about 1 GB.
 
-## 7. Later
+## 7. The closed shelf bookshelf.krm-demo.org
+
+One page where the people on a private list take book files for a Kindle. The public site stays as it is: it does not link to
+the shelf and tells nothing about it.
+
+| # | Requirement | Status |
+|---|---|---|
+| 7.1 | Sign in with Google, which is asked only for the email address. The owner keeps the list of addresses in a private configuration file; an address that is taken off it loses access at once. Everybody else sees only the sign-in page | next |
+| 7.2 | A list of the books that have a file, the newest file first, with title, author, a short review and the cover, and a search in this list | next |
+| 7.3 | Download the file of a book. The link to it works for one minute, and the bucket stays closed | next |
+| 7.4 | A mark with the date and time of the last download, without a history. Another download replaces it. Only a download from a desktop or a laptop counts, because from there the file goes to the Kindle | next |
+| 7.5 | The owner can reset a mark, as if the book had never been downloaded | next |
+| 7.6 | A book that was sent by email before (`sent`) says when, but not to whom. A download never changes `sent` | next |
+| 7.7 | The owner also sees the hidden books, and the files that match no book | next |
+| 7.8 | There is one shelf with one page. Its heading is in the configuration file and not in this repository | next |
+
+Nobody opens the shelf on the Kindle itself. What a browser says about itself is not always true: an iPad may call itself
+a Mac. The reset is for such cases.
+
+## 8. Later
 
 ### TODO: reviews at litres
 
@@ -146,27 +167,19 @@ To decide when the work starts:
 - Does litres let a review be edited and posted from outside its own site? This must be checked first.
 - How does it act for the owner at litres, when the service must not keep a litres password?
 
-### TODO: books sent to a family member's Kindle
+### TODO: the list of sent books
 
-The owner sends some books to the Kindle of a family member. The service must know which ones.
+The field `sent` of a book says to whom the owner sent it and when, and its page shows this to the owner. The marks of earlier
+books come from the emails that the owner sent; they are only in the table, never in this repository. New books are taken from
+the closed shelf (section 7).
 
-It should answer:
-
-- Did I already send this book? *Next:* the field `sent` of a book says to whom and when, and its page shows it.
-- Which books did I send, and when? *Next:* the same field; a list of only those books is still a TODO.
+- Which books did I send, and when? A list of only those books is still a TODO.
 - Which books have I read but not sent? (proposed)
-
-Nothing about this is shown to visitors, even for a public book (proposed). The marks of earlier books come from the
-emails that the owner sent; they are only in the table, never in this repository.
-
-To decide:
-
-- How is the next sent book recorded: by the service that sends it, or by hand on its page?
-- Is it useful to know whether they have read the book, and whether they liked it?
 
 ## Out of scope
 
-- Giving book files to anybody
+- Giving book files to anybody except the readers of the closed shelf (5.1)
+- Sending books to a Kindle automatically, and more than one shelf
 - Keeping a litres password in the service
 
 ## Open questions

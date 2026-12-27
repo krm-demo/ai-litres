@@ -186,7 +186,7 @@ final class Pages {
         return source(docsScript);
     }
 
-    private static String source(String script) {
+    static String source(String script) {
         return "'sha256-" + Base64.getEncoder().encodeToString(OwnerKey.hash(script)) + "'";
     }
 
@@ -304,9 +304,9 @@ final class Pages {
         }
     }
 
-    private static final Format FORMAT = new Format();
+    static final Format FORMAT = new Format();
 
-    private static String render(String template, Caller caller, Map<String, Object> vars) {
+    static String render(String template, Caller caller, Map<String, Object> vars) {
         // A tool holds the variables of one page, so every page gets its own.
         return new ThymeleafTool(ctx -> {
             ctx.setVariable("owner", caller == Caller.OWNER);
@@ -333,7 +333,7 @@ final class Pages {
             .replace("/*FRAME*/", resource("head.css") + resource("frame.css"));
     }
 
-    private static String resource(String name) {
+    static String resource(String name) {
         String path = name.startsWith("/") ? name : "/pages/" + name;
         try (InputStream in = Pages.class.getResourceAsStream(path)) {
             if (in == null) {

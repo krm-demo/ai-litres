@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ru" th:attr="data-skin=${skin}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>krm-demo / bookshelf</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,/*ICON*/">
+<style>
+/*STYLE*/
+</style>
+</head>
+<body>
+<!--HEADER-->
+<main>
+<h1 th:text="${title}"></h1>
+<p class="message" th:text="${message}"></p>
+<p><a class="open" th:href="${href}" th:text="${link}"></a></p>
+</main>
+</body>
+</html>

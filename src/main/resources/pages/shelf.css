@@ -1,0 +1,10 @@
+/* The closed shelf: the way to the file and the mark of the last download in one line under a book */
+.shelf>li[hidden]{display:none}
+.shelf .take{display:flex;flex-wrap:wrap;gap:.4rem .9rem;align-items:center;margin-top:.6rem;font-size:.9rem}
+.shelf .open{font-size:1rem}
+.done{padding:.1rem .6rem;border-radius:99px;background:#1e7b3a;color:#fff;font-weight:600}
+.reset{padding:.1rem .6rem;border-color:var(--line);background:none;color:var(--link);font-size:.85rem}
+.lost{padding-left:1.2rem;overflow-wrap:anywhere}
+.lost li{margin:.3rem 0}
+.message{max-width:40rem;overflow-wrap:anywhere}
+.krm-head .who{overflow:hidden;text-overflow:ellipsis;opacity:.8}

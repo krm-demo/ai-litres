@@ -14,7 +14,7 @@ It runs at https://books.krm-demo.org.
 
 The architecture, privacy rules and stages are in [PROJECT.md](PROJECT.md).
 
-The service stores only facts about books (title, author, dates, reading status). It never shares book files ([the owner's own](#the-book-files) are kept apart from it), and it never needs Litres credentials.
+The service stores only facts about books (title, author, dates, reading status). It never shares book files ([the owner's own](#the-book-files) are kept apart from it), and it never needs Litres credentials. The people on a private list take files from a separate [closed shelf](#the-closed-shelf).
 
 This is a personal project, not affiliated with Litres.
 
@@ -154,7 +154,10 @@ Package `org.krmdemo.litres`:
 | `LibraryApi`, `Pages`, `OwnerKey` | HTTP and JSON; th-tool templates in `src/main/resources/pages`; the owner's key |
 | `LambdaCalls`, `CloudWatchCalls` | How often the Lambda was called; asked from CloudWatch at most every 10 minutes |
 | `openapi.yaml` (resources) | The description of the REST API; `OpenApiTest` compares it with the code |
-| `LibraryHandler` | Lambda entry point (function URL, payload 2.0) |
+| `LibraryHandler`, `LambdaHttp` | Lambda entry point; HTTP as a function URL speaks it (payload 2.0) |
+| `Shelf`, `ShelfStore` | The rules of the [closed shelf](#the-closed-shelf); the files and the marks of downloads |
+| `ShelfSite`, `ShelfPages`, `GoogleSignIn`, `ShelfSession`, `ShelfConfig`, `ShelfSecrets` | Its HTTP and pages; the sign-in, the signed cookie, the list of people, the secrets |
+| `ShelfHandler`, `ShelfLinks` | The entry point of its own Lambda; the links of one minute to the files |
 
 Lists and searches work in memory. The books and their index are read once, when a version of the Lambda is published,
 and travel in its SnapStart snapshot. Every change counts up the item `_version` of the table; a running copy looks at
@@ -275,6 +278,45 @@ An object is `books/<SHA-256>.mobi`, so a duplicate is stored once. Its item in 
 | `fileNames` | list | Names of the file and its copies on the computer |
 | `published` | boolean | `false` until the owner decides otherwise |
 | `litresId` | string | `id` of the book in `ai-litres-books`; absent when no single book matches |
+
+### The closed shelf
+
+https://bookshelf.krm-demo.org is a page of its own, apart from the public site: the people on a private list sign in with
+Google and download [book files](#the-book-files) for a Kindle. What it does is in
+[requirements.md](requirements.md#7-the-closed-shelf-bookshelfkrm-demoorg).
+
+The stack `ai-litres-bookshelf` ([infra/bookshelf.yaml](infra/bookshelf.yaml)) has CloudFront with the certificate and the
+name, one Lambda with its own role and the table `ai-litres-bookshelf`: key `bookId`, field `downloadedAt` (UTC), one item for a
+downloaded book. The Lambda runs the same jar as the site, from another entry point. It only reads the books and the files.
+When a book has several files, the shelf gives the newest one.
+
+**Private parts**, never in this repository:
+
+| What | Where |
+|---|---|
+| The heading and the people, each with `email` and `role` (`owner` or `reader`) | `config/bookshelf.json` in the bucket `ai-litres-files-<account>`; the shape is in [bookshelf.example.json](infra/bookshelf.example.json). It is read on every request, so a change works at once |
+| The sign-in client of Google, and the key that signs the cookies | SSM Parameter Store, encrypted: `/ai-litres/bookshelf/google-client` and `/ai-litres/bookshelf/cookie-key` |
+
+**The first deployment**, by the owner:
+
+1. In the [Google Auth Platform](https://console.cloud.google.com/auth/clients) create a client of the type *Web application* with
+   the redirect address `https://bookshelf.krm-demo.org/callback`, and press *Download JSON*. The audience is *External*. The
+   shelf asks only for the address, so Google needs neither a review nor a list of test users.
+2. `scripts/bookshelf-secrets.sh` puts that file and a new cookie key into AWS.
+3. Put the list in place: `aws s3 cp bookshelf.json s3://ai-litres-files-<account>/config/bookshelf.json`
+4. Create the stack with a jar that the job `deploy` has uploaded:
+
+```bash
+aws cloudformation deploy --region us-east-1 --stack-name ai-litres-bookshelf --template-file infra/bookshelf.yaml \
+  --capabilities CAPABILITY_NAMED_IAM --parameter-overrides HostedZoneId=<id of the krm-demo.org zone> \
+  CodeBucket=ai-litres-artifacts-<account> CodeKey=lambda/ai-litres-<commit>-<hash>.jar
+```
+
+After that every merge into `main` puts the new code on the shelf: the job `deploy-bookshelf` of
+[build.yml](.github/workflows/build.yml). It may change only the Lambda; other changes of the template are deployed by hand, as in step 4.
+
+To let somebody in or out, copy the list from S3, change it and copy it back. To end all sessions, delete the parameter
+`cookie-key` and run `scripts/bookshelf-secrets.sh` again; the old key is forgotten within 5 minutes.
 
 ## License
 

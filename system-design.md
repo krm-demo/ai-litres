@@ -1,7 +1,8 @@
 # System design: which component needs which permission
 
 This is about the real parts of ai-litres, by the names they have in AWS (region `us-east-1`, stack `ai-litres`).
-Everything here comes from one file, [infra/library-api.yaml](infra/library-api.yaml).
+Everything here comes from one file, [infra/library-api.yaml](infra/library-api.yaml). The closed shelf is a stack of its own, with
+its own Lambda and role: [the last part](#the-closed-shelf-a-stack-of-its-own).
 
 **Live:** https://books.krm-demo.org with CloudFront, its firewall, the Lambda, the table, the log and the bucket.
 **Only an idea:** sign-in with GitHub.
@@ -19,7 +20,7 @@ Everything here comes from one file, [infra/library-api.yaml](infra/library-api.
 | Tables | `ai-litres-books`, `ai-litres-reviews`, `ai-litres-authors` | No, they never call anybody | Nothing on the tables themselves. `FunctionRole` says that the Lambda may |
 | Log | `/aws/lambda/ai-litres-api` | No | The same: `FunctionRole` says that the Lambda may write |
 | Bucket with the jar | `ai-litres-artifacts-<account>` | No | Your own AWS user, when `scripts/deploy.sh` runs |
-| Bucket and table of the book files | `ai-litres-files-<account>`, `ai-litres-files` | No | Your own AWS user, when `scripts/upload-books.py` runs. `FunctionRole` does not name them, so the Lambda cannot reach them |
+| Bucket and table of the book files | `ai-litres-files-<account>`, `ai-litres-files` | No | Your own AWS user, when `scripts/upload-books.py` runs. `FunctionRole` does not name them, so the Lambda cannot reach them. The Lambda of the closed shelf reads them |
 | Bucket of the pictures | `ai-litres-pictures-<account>` | No | Its guest list: only our CloudFront may read `pictures/*`. Your own AWS user fills it |
 | You and other visitors | | No, visitors are never known to AWS | |
 
@@ -161,6 +162,33 @@ A flood from very many addresses can still make the site slow or unavailable for
 
 **Sign-in with GitHub** would later replace the key in the browser. It changes only [part 5](#5-you-the-owner-and-other-visitors):
 our code would ask GitHub who the visitor is and compare the account with yours. No role and no guest list changes.
+
+## The closed shelf: a stack of its own
+
+`bookshelf.krm-demo.org` gives book files to the people on a private list. Everything of it is in
+[infra/bookshelf.yaml](infra/bookshelf.yaml), the stack `ai-litres-bookshelf`. The public site cannot do more than before because of it.
+
+```
+browser --> CloudFront --> the Lambda ai-litres-bookshelf --> 302 to a link of one minute --> the closed bucket
+                             who is this?  the cookie, signed by us after the sign-in with Google
+                             may they?     config/bookshelf.json, read on every request
+```
+
+| Its role allows | On what | Why |
+|---|---|---|
+| `dynamodb:GetItem`, `Scan` | `ai-litres-books` | Titles, authors, covers, and the mark of a sent book. It cannot change a book |
+| `dynamodb:Scan` | `ai-litres-files` | Which books have a file |
+| `dynamodb:Scan`, `PutItem`, `DeleteItem` | `ai-litres-bookshelf` | The marks of the downloads |
+| `s3:GetObject` | `books/*` and `config/bookshelf.json` of `ai-litres-files-<account>` | A link can only do what the one who signed it may do, so the Lambda itself needs this right. The list of people |
+| `ssm:GetParameters` | its two parameters | The client secret of Google and the key of the cookies |
+| `logs:CreateLogStream`, `logs:PutLogEvents` | its own log | Error messages, never an address |
+
+- **The marks are not a field of the book.** The Lambda would need the right to change the books, every download would make the public
+  site read all books again, and its API would have one more private field to hide.
+- **Google** tells the address and nothing else. The Lambda gets it straight from Google, not through the browser, and keeps no token.
+- **There is no firewall:** without the Free plan it would cost about $6 a month. At most 5 requests run at once, and a stranger gets the
+  sign-in page, which reads nothing.
+- **GitHub** updates it with the role `ai-litres-bookshelf-github-deploy`, only from `main`, and only the Lambda in it.
 
 ## See it yourself
 

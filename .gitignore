@@ -12,6 +12,8 @@ my-reviews.json
 mine.json
 covers.json
 readers.json
+bookshelf.json
+client_secret_*.json
 *.jsonl.gz
 *.mobi
 *.prc

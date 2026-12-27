@@ -20,7 +20,7 @@ Second goal: a small, complete example of one service exposed through both REST 
 
 ## Not in scope
 
-- Showing or giving book files to anybody. The owner's own files are in a closed S3 bucket, apart from the service: [README.md](README.md#the-book-files)
+- Showing or giving book files on the public site. The owner's own files are in a closed S3 bucket, apart from the service: [README.md](README.md#the-book-files). Only the readers on a private list get them, on the [closed shelf](README.md#the-closed-shelf)
 - Logging in to Litres from the server, or storing Litres credentials anywhere in this project
 - Changing data without the owner's key, or through MCP tools (read-only)
 

@@ -8,7 +8,10 @@ import software.amazon.awssdk.services.dynamodb.model.BillingMode;
 import software.amazon.awssdk.services.dynamodb.model.KeyType;
 import software.amazon.awssdk.services.dynamodb.model.ScalarAttributeType;
 
-/** DynamoDB Local in memory with empty tables of books, reviews and authors, the same as in {@code infra/library-api.yaml}. */
+/**
+ * DynamoDB Local in memory with empty tables of books, reviews and authors, the same as in {@code infra/library-api.yaml},
+ * and those of the closed shelf: the files of {@code infra/book-files.yaml} and the downloads of {@code infra/bookshelf.yaml}.
+ */
 final class LocalTable implements AutoCloseable {
 
     static final String NAME = "books";
@@ -17,9 +20,10 @@ final class LocalTable implements AutoCloseable {
     final BookStore store;
     final ReviewStore reviews;
     final AuthorStore authors;
+    final DynamoDbClient db = local.dynamoDbClient();
+    final ShelfStore shelf;
 
     LocalTable() {
-        DynamoDbClient db = local.dynamoDbClient();
         db.createTable(t -> t.tableName(NAME).billingMode(BillingMode.PAY_PER_REQUEST)
             .attributeDefinitions(a -> a.attributeName("id").attributeType(ScalarAttributeType.S))
             .keySchema(k -> k.attributeName("id").keyType(KeyType.HASH)));
@@ -33,6 +37,13 @@ final class LocalTable implements AutoCloseable {
             .attributeDefinitions(a -> a.attributeName("id").attributeType(ScalarAttributeType.S))
             .keySchema(k -> k.attributeName("id").keyType(KeyType.HASH)));
         authors = new AuthorStore(db, "authors");
+        db.createTable(t -> t.tableName("files").billingMode(BillingMode.PAY_PER_REQUEST)
+            .attributeDefinitions(a -> a.attributeName("sha256").attributeType(ScalarAttributeType.S))
+            .keySchema(k -> k.attributeName("sha256").keyType(KeyType.HASH)));
+        db.createTable(t -> t.tableName("bookshelf").billingMode(BillingMode.PAY_PER_REQUEST)
+            .attributeDefinitions(a -> a.attributeName("bookId").attributeType(ScalarAttributeType.S))
+            .keySchema(k -> k.attributeName("bookId").keyType(KeyType.HASH)));
+        shelf = new ShelfStore(db, "files", "bookshelf");
     }
 
     @Override
