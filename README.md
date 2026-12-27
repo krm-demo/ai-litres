@@ -218,8 +218,9 @@ certificate or the CloudFront plan. An update that needs more fails, and CloudFo
 
 **The data** is private, so it is in the private repository `krm-demo/ai-litres-data`, with its own workflow
 ([the original](infra/data-repo/load.yml)). A push of `books/*.json` or `reviews/<name>/*.json` to its `main` imports these
-files. Pictures go into a release of that repository, and the workflow is started by hand with its tag. The owner's key is
-the secret `LIBRARY_KEY` there, never here.
+files, and a push of `pictures/*.tar` (up to about 50 MB) uploads the pictures. A bigger set of pictures goes into a release
+of that repository, and the workflow is started by hand with its tag. The owner's key is the secret `LIBRARY_KEY` there,
+never here.
 
 ### The book files
 
