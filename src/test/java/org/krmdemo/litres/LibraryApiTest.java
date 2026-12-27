@@ -710,7 +710,8 @@ class LibraryApiTest {
             assertTrue(r.body().contains("<nav class=\"top\" aria-label=\"Site\"><a href=\"/stats\">Totals</a>"
                 + "<a href=\"https://bookshelf.krm-demo.org/\">Bookshelf</a></nav>"), page);
             assertTrue(r.body().contains("<p id=\"build\"><a href=\"/docs\">API</a> · <a href=\"https://github.com/krm-demo/ai-litres\""), page);
-            assertTrue(r.body().contains("https://krm-demo.org/tips.en.html?from=books"), page);
+            assertTrue(r.body().contains("<p class=\"tip-line\" id=\"tip\"><a referrerpolicy=\"no-referrer-when-downgrade\""
+                + " href=\"https://krm-demo.org/tips.en.html?from=books\""), page);   // the tips page leads back to this very page
             assertFalse(r.body().contains("<!--") || r.body().contains("/*S"), page);
         }
     }
