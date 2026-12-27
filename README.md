@@ -94,6 +94,9 @@ The header is the [header kit](https://krm-demo.org/kit/v1/) of krm-demo.org. Th
 cookie, so a choice on one site is the choice on the other. So is the language, which a book page uses for its review: one
 language at a time, with `EN` and `RU` beside it. The tip link leads to the tips page of krm-demo.org.
 
+The last line of a page says which build made it and when: the number of the run of
+[build.yml](.github/workflows/build.yml), as a link to that run, and the time. A program that was built by hand has no such line.
+
 **Traffic** is counted twice, and `/stats` shows both. Page views come from the shared
 [visit counter](https://github.com/krm-demo/ai-sites-visits), without cookies, IP addresses and known robots. Calls of the
 Lambda come from its CloudWatch metric `Invocations`: every page, search and API request. AWS keeps that count anyway, so
@@ -329,6 +332,10 @@ aws cloudformation deploy --region us-east-1 --stack-name ai-litres-bookshelf --
 
 After that every merge into `main` puts the new code on the shelf: the job `deploy-bookshelf` of
 [build.yml](.github/workflows/build.yml). It may change only the Lambda; other changes of the template are deployed by hand, as in step 4.
+
+The list has the [visit counter](https://github.com/krm-demo/ai-sites-visits) of krm-demo.org at the bottom. Only the list is counted, as the
+page `/`; the counter learns no book, search or name. It must know the address once, as [the public site](#deploy-aws-account-owner):
+`scripts/add-site.sh bookshelf.krm-demo.org America/New_York https://bookshelf.krm-demo.org`. Its numbers are public.
 
 To let somebody in or out, copy the list from S3, change it and copy it back. To end all sessions, delete the parameter
 `cookie-key` and run `scripts/bookshelf-secrets.sh` again; the old key is forgotten within 5 minutes.

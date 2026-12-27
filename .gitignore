@@ -19,6 +19,7 @@ client_secret_*.json
 *.prc
 
 # Java
+/src/main/resources/build.json
 target/
 dynamodb-local-metadata.json
 *.iml

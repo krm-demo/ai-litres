@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,7 +29,7 @@ final class Pages {
 
     private static final Set<String> NATURE = Set.of("river", "mountains", "sea", "lake", "ocean");
 
-    private static final String SITE_SCRIPT = resource("site.js");
+    private static final String SITE_SCRIPT = resource("build.js") + resource("site.js");
 
     /** The fields of the search form. */
     private static final List<String> FIELDS = List.of("q", "title", "author", "genre", "series", "place", "event", "year", "status",
@@ -327,10 +328,28 @@ final class Pages {
     private static String template(String name) {
         // The page /docs takes only the frame: the rest would restyle the buttons and fields of Scalar.
         return resource(name + ".html").replace("<!--HEADER-->", resource("header.html"))
-            .replace("<!--FOOTER-->", resource("footer.html")).replace("<!--ABOUT-->", resource("about.html")).replace("<!--SITE-->", resource("site.html"))
+            .replace("<!--FOOTER-->", resource("footer.html")).replace("<!--BUILD-->", build("Build #", "updated")).replace("<!--ABOUT-->", resource("about.html")).replace("<!--SITE-->", resource("site.html"))
             .replace("/*STYLE*/", "/*FRAME*/\n" + resource("style.css"))
             .replace("/*LIST*/", name.equals("list") ? resource("list.css") : "")
             .replace("/*FRAME*/", resource("head.css") + resource("frame.css"));
+    }
+
+    /** The line about the build that made this program, or nothing when it was made by hand. */
+    static String build(String name, String updated) {
+        return Pages.class.getResource("/build.json") == null ? "" : build(resource("/build.json"), name, updated);
+    }
+
+    /** @param json what the workflow Build writes: {@code number} and id of the {@code run}, and the time {@code at} in UTC */
+    static String build(String json, String name, String updated) {
+        try {
+            Map<?, ?> b = LibraryApi.JSON.readValue(json, Map.class);
+            String at = Instant.parse((String) b.get("at")).toString();
+            return "<p class=\"build\"><a href=\"https://github.com/krm-demo/ai-litres/actions/runs/" + Long.parseLong((String) b.get("run"))
+                + "\" target=\"_blank\" rel=\"noopener noreferrer\">" + name + Long.parseLong((String) b.get("number")) + "</a> · " + updated
+                + " <time datetime=\"" + at + "\">" + at + "</time></p>";
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     static String resource(String name) {

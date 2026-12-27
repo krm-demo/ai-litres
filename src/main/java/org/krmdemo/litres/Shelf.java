@@ -46,7 +46,7 @@ final class Shelf {
         .thenComparing(b -> text(b, "date_written_at")).thenComparing(b -> text(b, "id")).reversed();
     /** The fields of a book that the shelf needs. */
     private static final List<String> FIELDS = List.of("id", "title", "authors", "review_ru", "gist", "cover", "sent", "is_public",
-        "recommended", "purchased_at", "on_sale_at", "publication_date", "date_written_at");
+        "url", "recommended", "purchased_at", "on_sale_at", "publication_date", "date_written_at");
     private static final Comparator<Map<String, Object>> NEWEST =
         Comparator.comparing((Map<String, Object> f) -> text(f, "fileDate")).thenComparing(f -> text(f, "sha256")).reversed();
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd.MM.yyyy");
@@ -114,7 +114,7 @@ final class Shelf {
         boolean settled = sent != null || marks.stream().anyMatch(d -> text(d, "downloadedAt").compareTo(recently) <= 0);
         boolean downloaded = sent != null || last != null;
         Map<String, Object> out = new HashMap<>();
-        for (String field : List.of("id", "title", "authors", "cover")) {
+        for (String field : List.of("id", "title", "authors", "cover", "url")) {
             out.put(field, book.get(field));
         }
         out.put("review", book.getOrDefault("review_ru", book.get("gist")));

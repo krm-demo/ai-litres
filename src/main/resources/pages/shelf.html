@@ -34,6 +34,7 @@
       <span class="done" th:if="${b.marked != null}"><th:block th:text="${b.recent ? '✓ Недавно скачана' : '✓ Скачана'}"></th:block> <time th:datetime="${b.markedAt}" th:text="${b.marked}"></time></span>
       <span class="soft" th:if="${b.who != null or b.device != null}" th:text="${b.who == null ? b.device : b.device == null ? b.who : b.who + ' · ' + b.device}"></span>
       <span class="soft" th:if="${b.sent != null}" th:text="${'Отправлена по почте ' + b.sent}"></span>
+      <a th:if="${b.url != null}" th:href="${b.url}" target="_blank" rel="noopener noreferrer" th:aria-label="${'Открыть на litres: ' + b.title}">Открыть на litres ↗</a>
       <span class="soft" th:if="${b.hidden}">Скрытая книга, её видите только вы</span>
     </div>
     <div class="take" th:if="${owner}">
@@ -55,6 +56,12 @@
   </ul>
 </details>
 </main>
+<footer>
+<p class="tip-line"><a href="https://krm-demo.org/tips.ru.html?from=bookshelf" target="_blank" rel="noopener noreferrer">Понравилась полка? Забашлять её автору →</a></p>
+<p class="visits" id="visits">Посещения полки</p>
+<!--BUILD-->
+</footer>
+<script src="https://visits.krm-demo.org/visits.js" defer></script>
 <script>/*SCRIPT*/</script>
 </body>
 </html>

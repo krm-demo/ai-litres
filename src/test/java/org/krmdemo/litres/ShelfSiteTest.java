@@ -325,6 +325,37 @@ class ShelfSiteTest {
     }
 
     @Test
+    void aBookLeadsToItsPageAtLitresInANewWindow() {
+        table.store.merge(Map.of("id", "102", "url", "https://www.litres.ru/book/x/hedgehog-102/"));
+        table.store.changed();
+        String page = get("/", READER).body();
+        assertTrue(line(page, "102").contains("<a href=\"https://www.litres.ru/book/x/hedgehog-102/\" target=\"_blank\" rel=\"noopener noreferrer\""));
+        assertFalse(line(page, "101").contains("Открыть на litres"));
+    }
+
+    @Test
+    void onlyTheListIsCountedAndNoAddressOfItNamesABook() {
+        String counter = "<script src=\"https://visits.krm-demo.org/visits.js\"";
+        assertTrue(get("/", READER).body().contains(counter));
+        assertTrue(get("/", READER).headers().get("content-security-policy").contains("; connect-src 'self' https://visits.krm-demo.org; "));
+        assertTrue(get("/", READER).body().contains("<a href=\"https://krm-demo.org/tips.ru.html?from=bookshelf\" target=\"_blank\""));
+        for (Response r : List.of(get("/history/101", OWNER), get("/download/999", READER), call("GET", "/", COMPUTER, null, Map.of()))) {
+            assertFalse(r.body().contains("visits.krm-demo.org"));
+        }
+    }
+
+    @Test
+    void theLastLineNamesTheBuild() {
+        assertEquals("<p class=\"build\"><a href=\"https://github.com/krm-demo/ai-litres/actions/runs/123\" target=\"_blank\""
+            + " rel=\"noopener noreferrer\">Build #45</a> · updated <time datetime=\"2026-12-27T07:50:00Z\">2026-12-27T07:50:00Z</time></p>",
+            Pages.build("{\"number\": \"45\", \"run\": \"123\", \"at\": \"2026-12-27T07:50:00Z\"}", "Build #", "updated"));
+        // GitHub writes the file before the tests; a build by hand has none.
+        String line = Pages.build("Сборка №", "сайт обновлён");
+        assertTrue(get("/", READER).body().contains(line) && !get("/", READER).body().contains("<!--BUILD"));
+        assertEquals(line.isEmpty(), getClass().getResource("/build.json") == null);
+    }
+
+    @Test
     void aChangeOfABookReachesThePage() {
         assertFalse(get("/", READER).body().contains("Новое название"));
         table.store.update("101", Map.of("title", "Новое название"), Set.of());

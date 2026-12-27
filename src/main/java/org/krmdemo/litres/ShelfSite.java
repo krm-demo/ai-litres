@@ -199,7 +199,7 @@ final class ShelfSite {
     private Response html(int status, String body) {
         Map<String, String> h = headers("text/html; charset=utf-8");
         h.put("content-security-policy", "default-src 'none'; style-src 'unsafe-inline'; font-src https://krm-demo.org; "
-            + "img-src " + ShelfPages.LIBRARY + " data:; connect-src 'self'; script-src " + pages.scriptSource()
+            + "img-src " + ShelfPages.LIBRARY + " data:; connect-src 'self' " + Pages.VISITS + "; script-src " + pages.scriptSource()
             + "; frame-src " + ShelfLinks.HOSTS + "; form-action 'none'; base-uri 'none'; frame-ancestors 'none'");
         return new Response(status, h, body);
     }

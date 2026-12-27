@@ -143,17 +143,20 @@ the shelf and tells nothing about it.
 | 7.1 | Sign in with Google, which is asked only for the email address. The owner keeps the list of addresses in a private configuration file; an address that is taken off it loses access at once. Everybody else sees only the sign-in page | live |
 | 7.2 | A list of the books that have a file, with title, author, a short review and the cover, and a search in this list | live |
 | 7.3 | Download the file of a book. The link to it works for one minute, and the bucket stays closed | live |
-| 7.4 | A mark at a downloaded book: when it was downloaded the last time, by whom (a name from the configuration file) and from which device. Only a download from a desktop or a laptop makes a mark, because from there the file goes to the Kindle | next |
-| 7.5 | The owner can clear the history of a book: its downloads are deleted, as if there had been none | next |
+| 7.4 | A mark at a downloaded book: when it was downloaded the last time, by whom (a name from the configuration file) and from which device. Only a download from a desktop or a laptop makes a mark, because from there the file goes to the Kindle | live |
+| 7.5 | The owner can clear the history of a book: its downloads are deleted, as if there had been none | live |
 | 7.6 | A book that was sent by email before (`sent`) says when, but not to whom, and counts as downloaded. A download never changes `sent` | live |
 | 7.7 | The owner also sees the hidden books, and the files that match no book | live |
 | 7.8 | There is one shelf with one page. Its heading is in the configuration file and not in this repository | live |
-| 7.9 | A book is recommended or not (`recommended`); only the owner changes it, on the shelf or through the API. At the start those bought within the last year are recommended; later a book does not lose it by age, and a new book is recommended until the owner says no | next |
+| 7.9 | A book is recommended or not (`recommended`); only the owner changes it, on the shelf or through the API. At the start those bought within the last year are recommended; later a book does not lose it by age, and a new book is recommended until the owner says no | live |
 | 7.10 | The whole history of every book: each download with its time, the account of Google (address and id), the IP address and the browser, also from a phone. Only the owner sees it, on a page of its own | live |
-| 7.11 | The loud button «Скачать» stands only at the books that are recommended and not downloaded. The quiet ones are «Скачать ещё раз» at a downloaded book and «Всё равно скачать» at one that is not recommended | next |
-| 7.12 | The order: recommended and not downloaded, then recommended and downloaded, then the others. In each part the last bought book comes first, then the last one on sale at litres, then the last written | next |
-| 7.13 | Two switches beside the search, both on at first: only recommended books, only those not downloaded. When nothing is left, the page says how many are downloaded already | next |
-| 7.14 | A book downloaded within the last day keeps its place and stays on the page, marked as downloaded recently, whatever the second switch says. So one can take many books in a row and then copy all of them to the Kindle | next |
+| 7.11 | The loud button «Скачать» stands only at the books that are recommended and not downloaded. The quiet ones are «Скачать ещё раз» at a downloaded book and «Всё равно скачать» at one that is not recommended | live |
+| 7.12 | The order: recommended and not downloaded, then recommended and downloaded, then the others. In each part the last bought book comes first, then the last one on sale at litres, then the last written | live |
+| 7.13 | Two switches beside the search, both on at first: only recommended books, only those not downloaded. When nothing is left, the page says how many are downloaded already | live |
+| 7.14 | A book downloaded within the last day keeps its place and stays on the page, marked as downloaded recently, whatever the second switch says. So one can take many books in a row and then copy all of them to the Kindle | live |
+| 7.15 | A link at every book to its page at litres, which opens in a new window, as on the public site | live |
+| 7.16 | At the bottom the visits of the shelf, from the visit counter of krm-demo.org, and a link to its tips page in a new window. The counter gets only that the list was opened, never a book, a search or a name | next |
+| 7.17 | The last line says when the site was updated: the number of the build, which leads to its run in GitHub, the time of the reader and how long ago that was. The same line is on every page of the public site | next |
 
 These rules are from the owner, 27 Dec 2026.
 
