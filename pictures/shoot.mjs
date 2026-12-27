@@ -24,7 +24,7 @@ async function shot(name, who, w, h, skin, lang, {closed = false, open = true, p
   await sleep(500);
   const press = s => touch ? page.tap(s) : page.click(s);
   const dot = () => page.$eval('#unread', e => !e.hidden && e.getBoundingClientRect().width > 0);
-  const info = {name, menu: await box(page, 'nav.top'), icon: await box(page, '#help summary'), langs: await box(page, '.lang-switch'), head: await box(page, '.krm-head'), dot: [await dot()]};
+  const info = {name, brand: await page.$eval('.krm-page', e => e.scrollWidth <= e.clientWidth), menu: await box(page, 'nav.top'), icon: await box(page, '#help summary'), langs: await box(page, '.lang-switch'), head: await box(page, '.krm-head'), dot: [await dot()]};
   info.items = await page.$$eval('nav.top > *', es => es.map(e => { const r = (e.querySelector('summary') ?? e).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }));
   info.wide = await page.evaluate(() => document.documentElement.scrollWidth + '/' + innerWidth);
   if (closed) await picture(page, name + '-closed');
@@ -63,6 +63,8 @@ for (const lang of ['ru', 'en']) {
   await shot(`tablet1000-${lang}`, 'tablet', 1000, 700, 'light', lang);
 }
 await shot('computer1280-closed', 'computer', 1280, 620, 'pulp', 'ru', {closed: true, open: false});
+await shot('computer1190', 'computer', 1190, 620, 'dark', 'ru', {closed: true});
+await shot('computer1100', 'computer', 1100, 620, 'dark', 'ru', {closed: true});
 await shot('computer700', 'computer', 700, 620, 'scientific', 'ru');
 await shot('history360', 'phone', 360, 740, 'dark', 'ru', {path: 'history'});
 await b.close();
