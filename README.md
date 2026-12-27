@@ -92,7 +92,8 @@ into the header `Authorization`. The menu also leads to [the closed shelf](#the-
 
 The header is the [header kit](https://krm-demo.org/kit/v1/) of krm-demo.org. The skin is switched as there, with the same
 cookie, so a choice on one site is the choice on the other. So is the language, which a book page uses for its review: one
-language at a time, with `EN` and `RU` beside it. The tip link leads to the tips page of krm-demo.org.
+language at a time, with `EN` and `RU` beside it. The tip link leads to the tips page of krm-demo.org
+and is the only link that names the page it stands on (`referrerpolicy`), so that the tips page can lead back to it.
 
 The last lines of a page follow that language too. The very last one leads to the API reference and to this repository, and says
 which build made the page and when: the number of the run of [build.yml](.github/workflows/build.yml), as a link to that run,
