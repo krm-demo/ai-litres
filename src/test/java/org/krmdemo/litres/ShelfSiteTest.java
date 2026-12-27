@@ -670,6 +670,16 @@ class ShelfSiteTest {
     }
 
     @Test
+    void theDrawingStandsOnTheListOnlyAndIsSilent() {
+        String drawing = "<svg class=\"reader\"";
+        String page = get("/", READER).body();
+        assertTrue(page.contains(drawing) && page.contains("viewBox=\"0 0 520 132\" aria-hidden=\"true\""));
+        assertFalse(page.contains("<!--READER-->"));
+        assertFalse(get("/history", READER).body().contains(drawing));
+        assertFalse(call("GET", "/", COMPUTER, null, Map.of()).body().contains(drawing));
+    }
+
+    @Test
     void theTopSaysHowManyBooksWaitAndWhoDownloadedLast() {
         String page = get("/", READER).body();
         assertEquals("1 книга ждёт скачивания Остальные отправлены по почте, последняя 03.02.2021 · Все скачивания", state(page));
