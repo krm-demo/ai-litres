@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ru|en}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,9 +12,9 @@
 <body>
 <!--HEADER-->
 <main>
-<h1 th:text="${status == 404 ? 'Not found' : 'This did not work'}"></h1>
-<p th:text="${message}"></p>
-<p><a href="/">All books</a></p>
+<h1 th:text="${status == 404 ? '{{Не найдено|Not found}}' : '{{Не получилось|This did not work}}'}"></h1>
+<p th:text="${status == 404 ? '{{Такой страницы или книги здесь нет.|There is no such page or book here.}}' : status gt 499 ? '{{Сайт сейчас не отвечает. Попробуйте ещё раз чуть позже.|The site does not answer now. Please try again a little later.}}' : '{{Так искать не получится: |}}' + message}"></p>
+<p><a href="/">{{Все книги|All books}}</a></p>
 </main>
 <!--FOOTER-->
 </body>

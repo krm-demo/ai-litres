@@ -6,7 +6,6 @@ const krm = (() => {
   // ---- the choice of the reader: the same cookies as on krm-demo.org, so a choice here is the choice there
 
   const shared = /(^|\.)krm-demo\.org$/.test(location.hostname) ? '; Domain=krm-demo.org' : '';
-  const cookie = name => document.cookie.match('(?:^|;\\s*)' + name + '=([^;]*)')?.[1];
   const keep = (name, value) => { document.cookie = `${name}=${value}; Max-Age=31536000; Path=/; SameSite=Lax${shared}`; };
   const group = (name, label) => {
     const box = document.createElement('div');
@@ -47,7 +46,7 @@ const krm = (() => {
   mark();
   document.querySelector('.krm-head-row').append(box);
 
-  /** The buttons EN and RU: a press keeps the choice, and then choose() acts on it. */
+  /** The buttons EN and RU: a press marks the language and hands it to choose(). */
   const languages = (label, choose) => {
     const box = group('lang-switch', label);
     for (const [code, name] of [['en', 'English'], ['ru', 'Русский']]) {
@@ -56,11 +55,23 @@ const krm = (() => {
       b.lang = code;
       b.title = name;
       b.textContent = code.toUpperCase();
-      b.addEventListener('click', () => { keep('lang', code); choose(code); });
+      b.setAttribute('aria-pressed', String(code === lang));
+      b.addEventListener('click', () => {
+        for (const other of box.children) other.setAttribute('aria-pressed', String(other === b));
+        choose(code);
+      });
       box.append(b);
     }
     return box;
   };
+
+  // The server writes a page in the language of the cookie, so the page is loaded again.
+  box.before(languages('Язык / Language', code => {
+    keep('lang', code);
+    // The answer to the sign-in of the shelf works only once.
+    if (location.pathname === '/callback') location.replace('/');
+    else location.reload();
+  }));
 
   // ---- the last lines: each one is shown in the longest form that fits into one line, as on krm-demo.org
 
@@ -89,7 +100,7 @@ const krm = (() => {
     new Intl.DateTimeFormat(language, options).formatToParts(at).find(p => p.type === type).value.replace('.', '');
   const two = n => String(n).padStart(2, '0');
   const midnight = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const ago = lang => {
+  const ago = () => {
     const words = new Intl.RelativeTimeFormat(lang, {numeric: 'auto'});
     const seconds = (Date.now() - at) / 1000;
     const days = Math.round((midnight(new Date()) - midnight(at)) / 86400000);
@@ -103,7 +114,7 @@ const krm = (() => {
   };
 
   /** The number of the build leads to its run in GitHub; the time is that of the reader, 2026-Dec-27 (Sun) 02:50 EST. */
-  const build = lang => {
+  const build = () => {
     if (!time) return fit(buildLine, [[api, github]]);
     const ru = lang === 'ru';
     const number = '#' + run.textContent.match(/\d+/);
@@ -122,13 +133,13 @@ const krm = (() => {
       return [api, github, r, [before, t]];
     };
     fit(buildLine, [
-      form(long, ru ? 'обновлено ' : 'updated ', `${full}, ${ago(lang)}`),
-      form(long, '', `${day} ${week} ${clock}, ${ago(lang)}`),
-      form(number, '', `${day} ${clock}, ${ago(lang)}`),
-      form(number, '', ago(lang))]);
+      form(long, ru ? 'обновлено ' : 'updated ', `${full}, ${ago()}`),
+      form(long, '', `${day} ${week} ${clock}, ${ago()}`),
+      form(number, '', `${day} ${clock}, ${ago()}`),
+      form(number, '', ago())]);
   };
 
-  const count = lang => {
+  const count = () => {
     if (!counted) return;
     const {today, rows} = counted;
     const names = lang === 'ru' ? ['сегодня', 'за 7 дней', 'за 30 дней', 'за 92 дня'] : ['today', 'last 7 days', 'last 30 days', 'last 92 days'];
@@ -142,15 +153,13 @@ const krm = (() => {
     fit(visitsLine, [4, 3, 2, 1].map(n => spans.slice(0, n).map((s, i) => i ? s : [visitsLink, ': ', ...s])));
   };
 
-  let spoken;
-  /** Writes the last lines in this language, and again when the width or the time changes. */
-  const lastLines = (language = spoken) => {
-    spoken = language;
-    if (buildLine) build(language);
-    if (visitsLine) count(language);
+  /** Writes the last lines, and again when the width or the time changes. */
+  const lastLines = () => {
+    if (buildLine) build();
+    if (visitsLine) count();
   };
   visits.then(answer => { counted = answer; lastLines(); });
-  lastLines(lang);
+  lastLines();
   if (buildLine) {
     let width = buildLine.clientWidth;
     addEventListener('resize', () => {
@@ -158,9 +167,9 @@ const krm = (() => {
       width = buildLine.clientWidth;
     });
     // Another skin has other letters.
-    document.addEventListener('krm:skin', () => lastLines());
+    document.addEventListener('krm:skin', lastLines);
     setInterval(lastLines, 60000);
   }
 
-  return {cookie, languages, lastLines, visits};
+  return {languages, visits};
 })();

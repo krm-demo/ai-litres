@@ -29,8 +29,8 @@
         }
         const page = new DOMParser().parseFromString(await r.text(), 'text/html');
         const fresh = page.getElementById('results');
-        if (!fresh) throw new Error(r.status === 403 ? 'Too many searches in a short time. Please wait a few minutes.'
-          : page.querySelector('main p')?.textContent || 'The search does not answer.');
+        if (!fresh) throw new Error(r.status === 403 ? '{{Слишком много запросов подряд. Подождите несколько минут.|Too many searches in a short time. Please wait a few minutes.}}'
+          : page.querySelector('main p')?.textContent || '{{Поиск не отвечает.|The search does not answer.}}');
         seen.set(url, fresh.innerHTML);
       }
       results.innerHTML = seen.get(url);
@@ -60,9 +60,11 @@
 
   function load() {
     loading ??= fetch('/api/v1/suggestions').then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => {
+      // Russian counts without an ending: книг: 12.
+      const books = n => '{{ru|en}}' === 'ru' ? 'книг: ' + n : n + (n === 1 ? ' book' : ' books');
       const many = (o, kind) => Object.entries(o).sort((a, b) => b[1] - a[1])
-        .map(([text, n]) => ({text, key: ' ' + plain(text), hint: kind + ', ' + n + (n === 1 ? ' book' : ' books')}));
-      names = [many(d.authors, 'author'), many(d.places, 'place'), many(d.events, 'event'), many(d.series, 'series'), many(d.people, 'character'),
+        .map(([text, n]) => ({text, key: ' ' + plain(text), hint: kind + ', ' + books(n)}));
+      names = [many(d.authors, '{{автор|author}}'), many(d.places, '{{место|place}}'), many(d.events, '{{событие|event}}'), many(d.series, '{{серия|series}}'), many(d.people, '{{герой|character}}'),
         d.books.map(([id, text, by]) => ({text, key: ' ' + plain(text), hint: by, id}))];
       for (const [i, id] of [[0, 'authors'], [1, 'places'], [2, 'events'], [3, 'series']]) {
         document.getElementById(id).append(...names[i].map(n => new Option('', n.text)));

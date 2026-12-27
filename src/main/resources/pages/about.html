@@ -1,6 +1,6 @@
 <figure class="photo" th:if="${a.photo != null}">
   <a th:href="${'/authors/' + a.id}" tabindex="-1" aria-hidden="true"><img alt="" loading="lazy" decoding="async" sizes="(max-width:40rem) 96px, 144px" th:src="${fmt.picture(a.photo, 320)}" th:srcset="${fmt.pictures(a.photo)}" th:width="${a.photo.width}" th:height="${a.photo.height}"></a>
-  <figcaption class="soft"><a th:href="${a.photo_source}" target="_blank" rel="noopener noreferrer">Photo</a><th:block th:text="${': ' + a.photo_by + ', '}"></th:block><a th:if="${a.photo_license_url != null}" th:href="${a.photo_license_url}" target="_blank" rel="license noopener noreferrer" th:text="${a.photo_license}"></a><th:block th:if="${a.photo_license_url == null}" th:text="${a.photo_license}"></th:block><th:block th:if="${a.photo_cropped}">, cropped</th:block></figcaption>
+  <figcaption class="soft"><a th:href="${a.photo_source}" target="_blank" rel="noopener noreferrer">{{Фото|Photo}}</a><th:block th:text="${': ' + a.photo_by + ', '}"></th:block><a th:if="${a.photo_license_url != null}" th:href="${a.photo_license_url}" target="_blank" rel="license noopener noreferrer" th:text="${a.photo_license}"></a><th:block th:if="${a.photo_license_url == null}" th:text="${a.photo_license}"></th:block><th:block th:if="${a.photo_cropped}">{{, обрезано|, cropped}}</th:block></figcaption>
 </figure>
 <div class="review about">
   <div lang="ru" th:if="${a.about_ru != null}" th:hidden="${lang != 'ru' and a.about_en != null}">

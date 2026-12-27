@@ -350,7 +350,7 @@ class ShelfSiteTest {
             + " rel=\"noopener noreferrer\">Build #45</a> · updated <time datetime=\"2026-12-27T07:50:00Z\">2026-12-27T07:50:00Z</time>",
             Pages.build("{\"number\": \"45\", \"run\": \"123\", \"at\": \"2026-12-27T07:50:00Z\"}", "Build #", "updated"));
         // GitHub writes the file before the tests; a build by hand has none.
-        String line = Pages.build("Сборка #", "обновлено");
+        String line = Pages.say(Pages.build(Pages.BUILD, Pages.UPDATED), true);
         String last = "<p id=\"build\"><a href=\"https://books.krm-demo.org/docs\">API</a> · <a href=\"https://github.com/krm-demo/ai-litres\""
             + " target=\"_blank\" rel=\"noopener noreferrer\">GitHub</a>" + line + "</p>";
         assertTrue(get("/", READER).body().contains(last), last);
@@ -393,9 +393,9 @@ class ShelfSiteTest {
         String owner = session(OWNER);
         String russian = call("GET", "/", COMPUTER, owner + "; lang=ru", Map.of("accept-language", "en-US")).body();
         assertEquals(russian, call("GET", "/", COMPUTER, owner, Map.of("accept-language", "en-US")).body());
-        assertTrue(russian.contains("<html lang=\"ru\">") && russian.contains(">Выйти</a>") && russian.contains(">Полка</a>"));
+        assertTrue(russian.contains("<html lang=\"ru\">") && russian.contains(">Выйти</a>") && russian.contains(">Книги</a>"));
         String english = call("GET", "/", COMPUTER, owner + "; lang=en", Map.of()).body();
-        assertTrue(english.contains("<html lang=\"en\">") && english.contains(">Sign out</a>") && english.contains(">Bookshelf</a>"));
+        assertTrue(english.contains("<html lang=\"en\">") && english.contains(">Sign out</a>") && english.contains(">Books</a>"));
         assertTrue(english.contains("Recommended: 3 · not downloaded of them: 1 · all on the shelf: 3"), english);
         assertTrue(line(english, "101").contains(">Download again<") && line(english, "101").contains("Sent by email Feb 3, 2021"));
         assertTrue(line(english, "102").contains("✓ Downloaded recently") && line(english, "102").contains(">Dec 27, 2026, 7:00 AM<"));

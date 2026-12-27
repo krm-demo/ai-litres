@@ -10,8 +10,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * The pages of the closed shelf, in Russian or in English. Every text stands in the templates in both languages, as
@@ -26,16 +24,15 @@ final class ShelfPages {
     /** The public site: the covers and the pages of the books are there. */
     static final String LIBRARY = "https://books.krm-demo.org";
 
-    private static final Pattern BOTH = Pattern.compile("\\{\\{([^{}|]*)\\|([^{}|]*)}}");
     /** What every page of the shelf runs. */
-    private static final String COMMON = Pages.resource("common.js") + Pages.resource("shelf-head.js");
+    private static final String COMMON = Pages.resource("common.js");
 
     /** The templates in one language. */
-    private record Words(String list, String history, String message, String script, When when) {
+    private record Words(String list, String history, String message, String script, When when, Pages.Format format) {
 
         Words(boolean russian) {
             this(template("shelf", russian), template("shelf-history", russian), template("shelf-message", russian),
-                say(Pages.resource("shelf.js"), russian), new When(russian));
+                Pages.say(Pages.resource("shelf.js"), russian), new When(russian), new Pages.Format(russian));
         }
     }
 
@@ -84,7 +81,7 @@ final class ShelfPages {
         vars.put("all", contents.books().size());
         vars.put("files", contents.files());
         vars.put("library", LIBRARY);
-        return render(words(look).list(), vars).replace("/*SCRIPT*/", words(look).script());
+        return render(words(look).list(), look, vars).replace("/*SCRIPT*/", words(look).script());
     }
 
     /** The downloads of one book, for the owner only. */
@@ -93,18 +90,18 @@ final class ShelfPages {
         vars.put("skin", look.skin());
         vars.put("when", words(look).when());
         vars.put("email", email);
-        return render(words(look).history(), vars);
+        return render(words(look).history(), look, vars);
     }
 
     /** A page with one message and one way on, each text in both languages; it names no book and not the heading of the shelf. */
     String message(Look look, String title, String text, String link, String href) {
         Map<String, Object> vars = new HashMap<>();
         vars.put("skin", look.skin());
-        vars.put("title", say(title, look.russian()));
-        vars.put("message", say(text, look.russian()));
-        vars.put("link", say(link, look.russian()));
+        vars.put("title", Pages.say(title, look.russian()));
+        vars.put("message", Pages.say(text, look.russian()));
+        vars.put("link", Pages.say(link, look.russian()));
         vars.put("href", href);
-        return render(words(look).message(), vars);
+        return render(words(look).message(), look, vars);
     }
 
     /** The scripts that a page of the shelf may run, for the Content-Security-Policy: its own and that of the visit counter. */
@@ -114,20 +111,15 @@ final class ShelfPages {
     }
 
     /** The scripts come last: a template engine must not read them. */
-    private static String render(String template, Map<String, Object> vars) {
-        return Pages.render(template, Caller.ANONYMOUS, vars).replace("/*COMMON*/", COMMON);
-    }
-
-    /** Leaves one language of a text that has both. */
-    static String say(String text, boolean russian) {
-        return BOTH.matcher(text).replaceAll(m -> Matcher.quoteReplacement(m.group(russian ? 1 : 2)));
+    private String render(String template, Look look, Map<String, Object> vars) {
+        return Pages.render(template, Caller.ANONYMOUS, words(look).format(), vars).replace("/*COMMON*/", COMMON);
     }
 
     private static String template(String name, boolean russian) {
         // The icon travels inside the page: without a session no address answers with anything but the sign-in.
         String icon = Base64.getEncoder().encodeToString(Pages.resource("icon.svg").getBytes(StandardCharsets.UTF_8));
-        return say(Pages.resource(name + ".html").replace("<!--HEADER-->", Pages.resource("shelf-header.html"))
-                .replace("<!--BUILD-->", Pages.build("{{Сборка|Build}} #", "{{обновлено|updated}}")), russian)
+        return Pages.say(Pages.resource(name + ".html").replace("<!--HEADER-->", Pages.resource("shelf-header.html"))
+                .replace("<!--BUILD-->", Pages.build(Pages.BUILD, Pages.UPDATED)), russian)
             .replace("/*ICON*/", icon)
             .replace("/*STYLE*/", Pages.resource("head.css") + Pages.resource("frame.css") + Pages.resource("style.css")
                 + Pages.resource("list.css") + Pages.resource("shelf.css"));

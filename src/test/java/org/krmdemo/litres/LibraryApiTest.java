@@ -405,7 +405,7 @@ class LibraryApiTest {
     void theOwnersReviewFollowsTheOneOfTheModelAndItsStarsAreForEverybody() {
         describeBooks();
         owner("PATCH", BOOKS + "/102", "{\"my_rating\": 2}");
-        assertFalse(owner("GET", "/books/101", null).body().contains("Мой отзыв"));
+        assertFalse(owner("GET", "/books/101", null).body().contains("My review"));
         String mine = """
             [{"litres_id": 101, "title": "Мастер и Маргарита", "my_rating": 4,
               "my_review": "Кот <i>лучше</i> всех,\\nтрамвай страшнее", "my_reviewed_at": "2020-06-15T09:30:00"}]""";
@@ -415,17 +415,17 @@ class LibraryApiTest {
 
         String page = owner("GET", "/books/101", null).body();
         assertTrue(page.contains("Кот &lt;i&gt;лучше&lt;/i&gt; всех,\nтрамвай страшнее"), page);
-        assertTrue(page.contains("Моя оценка: 4 из 5") && page.contains("Написан на litres 2020-06-15"), page);
-        assertTrue(page.indexOf("Мой отзыв") > page.indexOf("<h2>Рецензия</h2>"), page);
+        assertTrue(page.contains("My rating: 4 of 5") && page.contains("Written on litres on 2020-06-15"), page);
+        assertTrue(page.indexOf("My review") > page.indexOf("<h2>Рецензия</h2>"), page);
         assertFalse(page.contains("your own rating"), "the stars are beside the review");
         String list = owner("GET", "/", null).body();
         assertTrue(list.contains("My review") && list.contains("My rating") && list.contains("4 of 5"), list);
 
-        for (String url : List.of("/", "/books/101", BOOKS, BOOKS + "/101", "/api/v1/suggestions")) {
+        for (String url : List.of("/", BOOKS, BOOKS + "/101", "/api/v1/suggestions")) {
             assertFalse(anonymous(url).body().contains("My rating"), url);
         }
         String visitor = anonymous("/books/101").body();
-        assertTrue(visitor.contains("трамвай страшнее") && visitor.contains("Моя оценка: 4 из 5"), visitor);
+        assertTrue(visitor.contains("трамвай страшнее") && visitor.contains("My rating: 4 of 5"), visitor);
         assertTrue(anonymous("/").body().contains("My review"));
         assertEquals(4, json(anonymous(BOOKS + "/101")).get("my_rating").asInt());
         assertEquals(4, json(anonymous(BOOKS)).get("books").get(0).get("my_rating").asInt());
@@ -439,7 +439,7 @@ class LibraryApiTest {
 
     @Test
     void theReviewsOfTheReadersAreFoldedAndComePageByPage() {
-        assertFalse(anonymous("/books/101").body().contains("Отзывы читателей"));
+        assertFalse(anonymous("/books/101").body().contains("Reviews by readers"));
         List<String> many = new ArrayList<>();
         many.add("{\"reader\": 7, \"written\": 12, \"per_day\": 1, \"stars\": 4, \"date\": \"2020-02-03\", \"source\": \"litres\", \"text\": \"<b>Кот</b> хорош\"}");
         many.add("{\"source\": \"livelib\", \"text\": \"" + "длинно ".repeat(200) + "конец\"}");
@@ -462,7 +462,8 @@ class LibraryApiTest {
         assertEquals(404, anonymous(BOOKS + "/102/reviews").status(), "the book is hidden");
         assertFalse(anonymous("/books/102").body().contains("тайна"));
 
-        String page = anonymous("/books/101").body();
+        assertTrue(anonymous("/books/101").body().contains("Show 52 reviews") && anonymous("/books/101").body().contains("Reader 7"));
+        String page = withCookie("/books/101", "lang=ru").body();
         assertTrue(page.contains("Показать 52 отзыва") && page.contains("<details>"), page);
         assertTrue(page.contains("Читатель 7") && page.contains("12 отзывов на книги этой библиотеки"), page);
         assertTrue(page.contains("&lt;b&gt;Кот&lt;/b&gt; хорош") && page.contains("Читатель LiveLib"), page);
@@ -502,7 +503,7 @@ class LibraryApiTest {
         assertTrue(page.contains("Врач &lt;i&gt;и&lt;/i&gt; драматург.") && page.contains("1891–1940"), page);
         assertTrue(page.contains("Статья в Википедии") && page.contains("<div lang=\"en\" hidden=\"hidden\">"), page);
         assertTrue(page.contains("src=\"/pictures/authors/mikhail-bulgakov/0123456789ab-300.webp\""), page);
-        assertTrue(page.contains(": &lt;b&gt;Someone&lt;/b&gt;, <a") && page.contains(">CC BY 4.0</a>, cropped"), page);
+        assertTrue(page.contains(": &lt;b&gt;Someone&lt;/b&gt;, <a") && page.contains(">CC BY 4.0</a>, обрезано"), page);
         assertTrue(page.contains("<a href=\"/authors/mikhail-bulgakov\">Михаил Булгаков</a>"), page);
         assertTrue(page.indexOf("драматург") > page.indexOf("Мастер и Маргарита"));
         assertTrue(anonymous("/authors/mikhail-bulgakov").body().contains("Article in the Russian Wikipedia"));
@@ -707,7 +708,7 @@ class LibraryApiTest {
         for (String page : List.of("/", "/books/101", "/stats", "/nothing")) {
             var r = anonymous(page);
             assertEquals(page.equals("/") ? 3 : 2, runsOnlyItsScripts(r), page);
-            assertTrue(r.body().contains("<a href=\"https://krm-demo.org/\">Home</a><a href=\"/\">Books</a><a href=\"/stats\">Totals</a>"
+            assertTrue(r.body().contains("<nav class=\"top\" aria-label=\"Site\"><a href=\"/stats\">Totals</a>"
                 + "<a href=\"https://bookshelf.krm-demo.org/\">Bookshelf</a></nav>"), page);
             assertTrue(r.body().contains("<p id=\"build\"><a href=\"/docs\">API</a> · <a href=\"https://github.com/krm-demo/ai-litres\""), page);
             assertTrue(r.body().contains("<p class=\"tip-line\" id=\"tip\"><a referrerpolicy=\"no-referrer-when-downgrade\""
@@ -734,6 +735,48 @@ class LibraryApiTest {
         assertTrue(withCookie("/", "a=b; skin=pulp").body().contains("<html lang=\"en\" data-skin=\"pulp\">"));
         assertTrue(withCookie("/nothing", "skin=dark").body().contains("data-skin=\"dark\">"));
         assertTrue(withCookie("/", "skin=\"><script>").body().contains("<html lang=\"en\">"));
+    }
+
+    @Test
+    void theWholeSiteSpeaksTheLanguageOfTheReader() {
+        describeBooks();
+        owner("PATCH", BOOKS + "/101", "{\"review_en\": \"The devil visits.\", \"my_rating\": 4, \"my_review\": \"Кот лучше всех\"}");
+        // The names of the data are Russian in both languages, the texts of ours only in one.
+        Map<String, List<String>> pages = Map.of(
+            "/", List.of("Новое в моей библиотеке", "Newest in my library", "Найти", "Find", "недавно купленные", "newest in my library"),
+            "/?q=воланд", List.of("1 книга", "1 book", "Найдено в: героях", "Found in: character", "Сбросить", "Clear"),
+            "/?q=Маргорита", List.of("Вот похожие", "These are similar"),
+            "/?q=абракадабра", List.of("Ничего не нашлось", "No book matches"),
+            "/books/101", List.of("<th>Герои</th>", "<th>Characters</th>", "из 5, оценили 5\u00a0000 читателей litres", "of 5, from 5,000 readers on litres",
+                "Мой отзыв", "My review", "электронная книга", "ebook"),
+            "/stats", List.of("Чаще всего: авторы", "Top authors", "Просмотры страниц", "Page views"),
+            "/docs", List.of("Этой странице нужен JavaScript", "This page needs JavaScript"),
+            "/nothing", List.of("Такой страницы или книги здесь нет", "There is no such page or book here"),
+            "/?sort=x", List.of("Так искать не получится: ", "This did not work"));
+        pages.forEach((path, texts) -> {
+            String query = path.contains("?") ? path.substring(path.indexOf('?') + 1) : null;
+            Map<String, String> q = query == null ? Map.of() : Map.of(query.split("=")[0], query.split("=")[1]);
+            for (int language = 0; language < 2; language++) {
+                String lang = language == 0 ? "ru" : "en";
+                var r = api.handle(new LibraryApi.Request("GET", path.split("\\?")[0],
+                    Map.of("cookie", "lang=" + lang + "; skin=pulp", "authorization", "Bearer " + KEY), q, null));
+                assertTrue(r.body().contains("<html lang=\"" + lang + "\" data-skin=\"pulp\">"), path);
+                assertTrue(r.body().contains("https://krm-demo.org/tips." + lang + ".html?from=books") || path.equals("/docs"), path);
+                assertTrue(r.body().contains(language == 0 ? ">Итоги</a>" : ">Totals</a>"), path);
+                assertFalse(r.body().contains("{{"), path);
+                for (int i = 0; i < texts.size(); i++) {
+                    assertEquals(i % 2 == language, r.body().contains(texts.get(i)), lang + " " + path + ": " + texts.get(i));
+                }
+                if (!path.equals("/docs")) {
+                    runsOnlyItsScripts(r);
+                }
+            }
+        });
+        // Until somebody chooses, the browser does.
+        assertTrue(api.handle(new LibraryApi.Request("GET", "/", Map.of("accept-language", "ru-RU,ru;q=0.9"), Map.of(), null)).body().contains("<html lang=\"ru\">"));
+        assertTrue(anonymous("/").body().contains("<html lang=\"en\">"));
+        // What a program gets has no language.
+        assertEquals(anonymous(BOOKS).body(), withCookie(BOOKS, "lang=ru").body());
     }
 
     @Test

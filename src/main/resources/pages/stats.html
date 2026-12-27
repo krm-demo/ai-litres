@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ru|en}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,25 +12,25 @@
 <body>
 <!--HEADER-->
 <main>
-<h1 th:text="${s.year == null ? 'Totals' : 'Books bought in ' + s.year}"></h1>
-<p><strong th:text="${s.total}"></strong> books<span th:if="${s.year != null}"> · <a href="/stats">all years</a></span></p>
+<h1 th:text="${s.year == null ? '{{Итоги|Totals}}' : '{{Куплено в|Books bought in}} ' + s.year}"></h1>
+<p><strong th:text="${fmt.books(s.total)}"></strong><span th:if="${s.year != null}"> · <a href="/stats">{{все годы|all years}}</a></span></p>
 <div class="columns">
-  <section th:if="${owner}"><h2>Status</h2><table><tr th:each="e : ${s.by_status}"><td><a th:href="${'/?status=' + e.key + (s.year == null ? '' : '&amp;year=' + s.year)}" th:text="${e.key}"></a></td><td th:text="${e.value}"></td></tr></table></section>
-  <section th:if="${owner}"><h2>Bought by year</h2><table><tr th:each="e : ${s.by_purchase_year}"><td><a th:if="${e.key != 'unknown'}" th:href="${'/stats?year=' + e.key}" th:text="${e.key}"></a><span th:if="${e.key == 'unknown'}">unknown</span></td><td th:text="${e.value}"></td></tr></table></section>
-  <section><h2>Top authors</h2><table><tr th:each="e : ${s.top_authors}"><td><a th:href="${'/?author=' + #uris.escapeQueryParam(e.key)}" th:text="${e.key}"></a></td><td th:text="${e.value}"></td></tr></table></section>
-  <section><h2>Top genres</h2><table><tr th:each="e : ${s.top_genres}"><td><a th:href="${'/?genre=' + #uris.escapeQueryParam(e.key)}" th:text="${e.key}"></a></td><td th:text="${e.value}"></td></tr></table></section>
+  <section th:if="${owner}"><h2>{{Чтение|Status}}</h2><table><tr th:each="e : ${s.by_status}"><td><a th:href="${'/?status=' + e.key + (s.year == null ? '' : '&amp;year=' + s.year)}" th:text="${fmt.word(e.key)}"></a></td><td th:text="${e.value}"></td></tr></table></section>
+  <section th:if="${owner}"><h2>{{Куплено по годам|Bought by year}}</h2><table><tr th:each="e : ${s.by_purchase_year}"><td><a th:if="${e.key != 'unknown'}" th:href="${'/stats?year=' + e.key}" th:text="${e.key}"></a><span th:if="${e.key == 'unknown'}">{{неизвестно|unknown}}</span></td><td th:text="${e.value}"></td></tr></table></section>
+  <section><h2>{{Чаще всего: авторы|Top authors}}</h2><table><tr th:each="e : ${s.top_authors}"><td><a th:href="${'/?author=' + #uris.escapeQueryParam(e.key)}" th:text="${e.key}"></a></td><td th:text="${e.value}"></td></tr></table></section>
+  <section><h2>{{Чаще всего: жанры|Top genres}}</h2><table><tr th:each="e : ${s.top_genres}"><td><a th:href="${'/?genre=' + #uris.escapeQueryParam(e.key)}" th:text="${e.key}"></a></td><td th:text="${e.value}"></td></tr></table></section>
 </div>
 <section id="traffic">
-<h2>Traffic</h2>
+<h2>{{Посещения|Traffic}}</h2>
 <div class="wide"><table class="traffic">
-  <tr><td></td><th scope="col">Today</th><th scope="col">7 days</th><th scope="col">30 days</th><th scope="col">92 days</th></tr>
-  <tr id="visits-row"><th scope="row">Page views</th><td>–</td><td>–</td><td>–</td><td>–</td></tr>
-  <tr th:if="${calls != null}"><th scope="row">Lambda calls</th><td th:each="n : ${calls}" th:text="${fmt.count(n)}"></td></tr>
+  <tr><td></td><th scope="col">{{Сегодня|Today}}</th><th scope="col">{{7 дней|7 days}}</th><th scope="col">{{30 дней|30 days}}</th><th scope="col">{{92 дня|92 days}}</th></tr>
+  <tr id="visits-row"><th scope="row">{{Просмотры страниц|Page views}}</th><td>–</td><td>–</td><td>–</td><td>–</td></tr>
+  <tr th:if="${calls != null}"><th scope="row">{{Вызовы Lambda|Lambda calls}}</th><td th:each="n : ${calls}" th:text="${fmt.count(n)}"></td></tr>
 </table></div>
-<p class="soft">Views are counted by the <a href="https://github.com/krm-demo/ai-sites-visits">visit counter</a> of krm-demo.org, without cookies, IP addresses and known robots. Lambda calls are counted by AWS: every page, search and API request, robots included.</p>
+<p class="soft">{{Просмотры считает|Views are counted by the}} <a href="https://github.com/krm-demo/ai-sites-visits">{{счётчик посещений|visit counter}}</a> {{сайта krm-demo.org, без cookie, IP-адресов и известных роботов. Вызовы Lambda считает AWS: каждую страницу, поиск и запрос к API, вместе с роботами.|of krm-demo.org, without cookies, IP addresses and known robots. Lambda calls are counted by AWS: every page, search and API request, robots included.}}</p>
 <div class="columns">
-  <section hidden><h2>Views by country</h2><table id="visits-countries"></table></section>
-  <section hidden><h2>Views by page</h2><table id="visits-pages"></table></section>
+  <section hidden><h2>{{Просмотры по странам|Views by country}}</h2><table id="visits-countries"></table></section>
+  <section hidden><h2>{{Просмотры по страницам|Views by page}}</h2><table id="visits-pages"></table></section>
 </div>
 </section>
 </main>
