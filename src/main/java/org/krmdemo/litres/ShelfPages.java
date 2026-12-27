@@ -12,6 +12,7 @@ final class ShelfPages {
     static final String LIBRARY = "https://books.krm-demo.org";
 
     private final String list = template("shelf");
+    private final String history = template("shelf-history");
     private final String message = template("shelf-message");
     private final String script = Pages.resource("shelf.js");
 
@@ -28,6 +29,14 @@ final class ShelfPages {
         vars.put("files", contents.files());
         vars.put("library", LIBRARY);
         return Pages.render(list, Caller.ANONYMOUS, vars).replace("/*SCRIPT*/", script);
+    }
+
+    /** The downloads of one book, for the owner only. */
+    String history(String skin, String email, Map<String, Object> book) {
+        Map<String, Object> vars = new HashMap<>(book);
+        vars.put("skin", skin);
+        vars.put("email", email);
+        return Pages.render(history, Caller.ANONYMOUS, vars);
     }
 
     /** A page with one message and one way on; it names no book and not the heading of the shelf. */

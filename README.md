@@ -286,9 +286,23 @@ Google and download [book files](#the-book-files) for a Kindle. What it does is 
 [requirements.md](requirements.md#7-the-closed-shelf-bookshelfkrm-demoorg).
 
 The stack `ai-litres-bookshelf` ([infra/bookshelf.yaml](infra/bookshelf.yaml)) has CloudFront with the certificate and the
-name, one Lambda with its own role and the table `ai-litres-bookshelf`: key `bookId`, field `downloadedAt` (UTC), one item for a
-downloaded book. The Lambda runs the same jar as the site, from another entry point. It only reads the books and the files.
-When a book has several files, the shelf gives the newest one.
+name, one Lambda with its own role and the table `ai-litres-bookshelf-downloads`. The Lambda runs the same jar as the site, from
+another entry point. It only reads the books and the files. When a book has several files, the shelf gives the newest one.
+
+The table is the history of the downloads, one item for each. The two keys together make the history of one book a single quick
+query, already in the order of time.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `bookId` | string, partition key | `id` of the book in `ai-litres-books` |
+| `downloadedAt` | string, sort key | The time in UTC, always with milliseconds: `2026-12-27T12:00:00.000Z` |
+| `computer` | boolean | Whether the browser said that it runs on a desktop or a laptop. Only such a download makes a mark |
+| `email`, `googleId` | string | The account of Google that signed in: its address, and its number, which stays when the address changes |
+| `ip` | string | The IP address of the visitor, as CloudFront saw it |
+| `userAgent` | string | What the browser says about itself, 500 characters at most |
+| `resetAt` | string | When the owner reset the mark; absent otherwise |
+
+A file without a book in the library has no `bookId`, so its downloads are not kept.
 
 **Private parts**, never in this repository:
 

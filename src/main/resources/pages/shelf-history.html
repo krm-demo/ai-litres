@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ru" th:attr="data-skin=${skin}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>krm-demo / bookshelf</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,/*ICON*/">
+<style>
+/*STYLE*/
+</style>
+</head>
+<body>
+<!--HEADER-->
+<main>
+<p><a href="/">← На полку</a></p>
+<h1 th:text="${title}"></h1>
+<p class="soft">Все скачивания, последнее сверху. Время Нью-Йорка. Эту страницу видите только вы.</p>
+<p class="note" th:if="${#lists.isEmpty(downloads)}">Эту книгу ещё не скачивали.</p>
+<div class="wide" th:unless="${#lists.isEmpty(downloads)}">
+<table class="history">
+<thead><tr><th>Когда</th><th>Кто</th><th>Откуда</th><th>Браузер</th></tr></thead>
+<tbody>
+<tr th:each="d : ${downloads}">
+  <td><span th:text="${d.time}"></span><br><span class="soft" th:text="${d.reset != null ? 'отметка сброшена ' + d.reset : d.computer ? 'с компьютера' : 'с телефона или планшета, без отметки'}"></span></td>
+  <td><span th:text="${d.email}"></span><br><span class="soft" th:text="${d.googleId}"></span></td>
+  <td th:text="${d.ip}"></td>
+  <td class="soft" th:text="${d.userAgent}"></td>
+</tr>
+</tbody>
+</table>
+</div>
+</main>
+</body>
+</html>

@@ -11,3 +11,6 @@
 .lost li{margin:.3rem 0}
 .message{max-width:40rem;overflow-wrap:anywhere}
 .krm-head .who{overflow:hidden;text-overflow:ellipsis;opacity:.8}
+.history td{overflow-wrap:anywhere}
+.history td:first-child,.history td:nth-child(3){white-space:nowrap}
+.history td:last-child{min-width:16rem;font-size:.85rem}

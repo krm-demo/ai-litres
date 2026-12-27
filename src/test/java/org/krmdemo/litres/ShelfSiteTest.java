@@ -123,6 +123,7 @@ class ShelfSiteTest {
     Response call(String method, String path, String browser, String cookie, Map<String, String> more) {
         Map<String, String> headers = new HashMap<>(more);
         headers.put("user-agent", browser);
+        headers.put("x-viewer-ip", "203.0.113.7");
         if (cookie != null) {
             headers.put("cookie", cookie);
         }
@@ -134,7 +135,12 @@ class ShelfSiteTest {
     }
 
     String session(String email) {
-        return pair(ShelfSession.signIn(email, SECRETS.cookieKey(), now));
+        return pair(ShelfSession.signIn(new ShelfSession.Account(email, "id-of-" + email), SECRETS.cookieKey(), now));
+    }
+
+    /** The history of all books: each download as its book and its time. */
+    List<String> downloads() {
+        return table.shelf.downloads().stream().map(d -> d.get("bookId") + " " + d.get("downloadedAt")).sorted().toList();
     }
 
     static String pair(String setCookie) {
@@ -148,7 +154,7 @@ class ShelfSiteTest {
         Matcher state = Pattern.compile("[?&]state=([0-9a-f]{64})(&|$)").matcher(login.headers().get("location"));
         assertTrue(state.find());
         claims = new HashMap<>(Map.of("iss", "https://accounts.google.com", "aud", "client-1", "nonce", state.group(1),
-            "exp", now.getEpochSecond() + 3600, "email", READER, "email_verified", true));
+            "exp", now.getEpochSecond() + 3600, "sub", "1234567890", "email", READER, "email_verified", true));
         claims.putAll(changed);
         return site.handle(new Request("GET", "/callback", Map.of("cookie", pair(login.headers().get("set-cookie"))),
             Map.of("code", "4/abc", "state", state.group(1)), null));
@@ -170,7 +176,7 @@ class ShelfSiteTest {
 
     @Test
     void aStrangerSeesOnlyTheSignInPageAtEveryAddress() {
-        for (String path : List.of("/", "/download/101", "/download/file/d1", "/books/101", "/robots.txt", "/icon.svg")) {
+        for (String path : List.of("/", "/download/101", "/download/file/d1", "/history/101", "/books/101", "/robots.txt", "/icon.svg")) {
             Response r = call("GET", path, COMPUTER, null, Map.of());
             assertEquals(401, r.status(), path);
             assertTrue(r.body().contains("Войти через Google"), path);
@@ -191,6 +197,8 @@ class ShelfSiteTest {
         Response page = call("GET", "/", COMPUTER, pair(cookie), Map.of());
         assertEquals(200, page.status());
         assertTrue(page.body().contains(HEADING));
+        call("GET", "/download/101", COMPUTER, pair(cookie), Map.of());
+        assertEquals("1234567890", table.shelf.downloads("101").getFirst().get("googleId"));
         assertTrue(asked.getFirst().contains("code=4/abc") && asked.getFirst().contains("client_secret=s3cret")
             && asked.getFirst().contains("redirect_uri=" + SITE + "/callback"), asked.getFirst());
     }
@@ -211,7 +219,7 @@ class ShelfSiteTest {
         assertNull(stranger.headers().get("set-cookie"));
         noBooks(stranger);
         for (Map<String, Object> wrong : List.<Map<String, Object>>of(Map.of("email_verified", false), Map.of("aud", "client-2"),
-            Map.of("nonce", "another"), Map.of("iss", "https://example.com"), Map.of("exp", 1))) {
+            Map.of("nonce", "another"), Map.of("iss", "https://example.com"), Map.of("exp", 1), Map.of("sub", ""))) {
             Response r = signIn(wrong);
             assertTrue(r.status() >= 400, wrong.toString());
             assertNull(r.headers().get("set-cookie"), wrong.toString());
@@ -243,7 +251,7 @@ class ShelfSiteTest {
         assertEquals(401, call("GET", "/", COMPUTER, cookie, Map.of()).status());
         assertEquals(401, call("GET", "/download/101", COMPUTER, cookie, Map.of()).status());
         config = CONFIG;
-        String forged = pair(ShelfSession.signIn(OWNER, "another key", now));
+        String forged = pair(ShelfSession.signIn(new ShelfSession.Account(OWNER, "1"), "another key", now));
         assertEquals(401, call("GET", "/", COMPUTER, forged, Map.of()).status());
         now = now.plus(Duration.ofDays(90));
         assertEquals(401, call("GET", "/", COMPUTER, cookie, Map.of()).status());
@@ -254,7 +262,7 @@ class ShelfSiteTest {
     void anAddressOutsideTheListGetsNothingEvenWithAGoodCookie() {
         get("/download/101", READER);
         String cookie = session("stranger@example.com");
-        for (String path : List.of("/", "/download/101", "/download/103", "/download/file/d1", "/anything")) {
+        for (String path : List.of("/", "/download/101", "/download/103", "/download/file/d1", "/history/101", "/anything")) {
             Response r = call("GET", path, COMPUTER, cookie, Map.of());
             assertEquals(401, r.status(), path);
             noBooks(r);
@@ -324,12 +332,12 @@ class ShelfSiteTest {
         Response r = get("/download/101", READER);
         assertEquals(302, r.status());
         assertEquals("https://bucket.example.com/books/a2.mobi#Bulgakov_Master.mobi.prc", r.headers().get("location"));
-        assertEquals(Map.of("101", "2026-12-27T12:00:00Z"), table.shelf.downloads());
+        assertEquals(List.of("101 2026-12-27T12:00:00.000Z"), downloads());
         now = now.plusSeconds(3600);
         get("/download/101", OWNER);
-        assertEquals(Map.of("101", "2026-12-27T13:00:00Z"), table.shelf.downloads());
+        assertEquals(List.of("101 2026-12-27T12:00:00.000Z", "101 2026-12-27T13:00:00.000Z"), downloads());
         String page = get("/", READER).body();
-        assertTrue(page.contains("<time datetime=\"2026-12-27T13:00:00Z\">27.12.2026, 08:00</time>"), page);
+        assertTrue(page.contains("<time datetime=\"2026-12-27T13:00:00.000Z\">27.12.2026, 08:00</time>"), page);
         assertEquals(1, page.split("✓ Скачана", -1).length - 1);
         // The table of the books, with the marks of sent ones, stays as it was.
         assertEquals(version, table.store.version());
@@ -360,10 +368,51 @@ class ShelfSiteTest {
     }
 
     @Test
+    void theHistoryOfABookKeepsEveryDownloadForTheOwner() {
+        get("/download/102", READER);
+        now = now.plusMillis(1);
+        call("GET", "/download/102", PHONE, session(OWNER), Map.of());
+        now = now.plusSeconds(60);
+        call("GET", "/download/102", "Mozilla/5.0 (Windows NT 10.0) <b>" + "x".repeat(600), session(READER), Map.of());
+        get("/download/101", READER);
+        assertEquals(Map.of("bookId", "102", "downloadedAt", "2026-12-27T12:00:00.000Z", "computer", true, "email", READER,
+            "googleId", "id-of-" + READER, "ip", "203.0.113.7", "userAgent", COMPUTER), table.shelf.downloads("102").getLast());
+        assertEquals(500, table.shelf.downloads("102").getFirst().get("userAgent").toString().length());
+        assertEquals(List.of("2026-12-27T12:01:00.001Z", "2026-12-27T12:00:00.001Z", "2026-12-27T12:00:00.000Z"),
+            table.shelf.downloads("102").stream().map(d -> d.get("downloadedAt")).toList());
+
+        assertEquals(204, call("POST", "/reset/102", COMPUTER, session(OWNER), Map.of("origin", SITE)).status());
+        assertEquals(3, table.shelf.downloads("102").size());
+        now = now.plusSeconds(60);
+        get("/download/102", READER);
+        String page = get("/history/102", OWNER).body();
+        assertEquals(4, page.split("203\\.0\\.113\\.7", -1).length - 1, page);
+        assertEquals(2, page.split("отметка сброшена 27.12.2026, 07:01", -1).length - 1, page);
+        assertEquals(1, page.split(">с компьютера<", -1).length - 1);
+        assertEquals(1, page.split(">с телефона или планшета, без отметки<", -1).length - 1);
+        assertTrue(page.indexOf("27.12.2026, 07:02") < page.indexOf("27.12.2026, 07:00"));
+        assertTrue(page.contains("Ёжик &lt;b&gt;в тумане&lt;/b&gt;") && page.contains("&lt;b&gt;xxx") && page.contains(READER));
+        assertFalse(page.contains("Мастер") || page.contains(" th:") || page.contains("<!--"));
+
+        assertTrue(get("/history/103", OWNER).body().contains("Эту книгу ещё не скачивали"));
+        assertEquals(404, get("/history/999", OWNER).status());
+        assertEquals(404, get("/history/", OWNER).status());
+        for (String path : List.of("/history/102", "/history/103", "/history/999")) {
+            Response r = get(path, READER);
+            assertEquals(404, r.status(), path);
+            assertFalse(r.body().contains("203.0.113.7"));
+        }
+        assertTrue(get("/", OWNER).body().contains("href=\"/history/102\""));
+        assertFalse(get("/", OWNER).body().contains("href=\"/history/103\""));
+        assertFalse(get("/", READER).body().contains("/history/"));
+    }
+
+    @Test
     void aPhoneGetsTheFileButLeavesNoMark() {
         Response r = call("GET", "/download/102", PHONE, session(READER), Map.of());
         assertEquals("https://bucket.example.com/books/b1.mobi#Ёжик в тумане.prc", r.headers().get("location"));
-        assertTrue(table.shelf.downloads().isEmpty());
+        assertEquals(false, table.shelf.downloads("102").getFirst().get("computer"));
+        assertFalse(get("/", OWNER).body().contains("✓ Скачана"));
         assertTrue(call("GET", "/", PHONE, session(READER), Map.of()).body().contains("отметка о скачивании не появится"));
         assertFalse(get("/", READER).body().contains("отметка о скачивании не появится"));
     }
@@ -381,7 +430,7 @@ class ShelfSiteTest {
     void hiddenBooksAndLostFilesAreForTheOwnerOnly() {
         assertEquals(302, get("/download/103", OWNER).status());
         assertEquals("https://bucket.example.com/books/d1.mobi#Unknown.prc", get("/download/file/d1", OWNER).headers().get("location"));
-        assertEquals(Map.of("103", "2026-12-27T12:00:00Z"), table.shelf.downloads());
+        assertEquals(List.of("103 2026-12-27T12:00:00.000Z"), downloads());
         for (String path : List.of("/download/103", "/download/file/d1", "/download/file/a1", "/download/104", "/download/999", "/download/")) {
             Response r = get(path, READER);
             assertEquals(404, r.status(), path);
@@ -397,9 +446,9 @@ class ShelfSiteTest {
         assertEquals(403, call("POST", "/reset/101", COMPUTER, session(OWNER), Map.of("origin", "https://example.com")).status());
         assertEquals(403, call("POST", "/reset/101", COMPUTER, session(OWNER), Map.of()).status());
         assertEquals(405, get("/reset/101", OWNER).status());
-        assertEquals(1, table.shelf.downloads().size());
+        assertNull(table.shelf.downloads("101").getFirst().get("resetAt"));
         assertEquals(204, call("POST", "/reset/101", COMPUTER, session(OWNER), Map.of("origin", SITE)).status());
-        assertTrue(table.shelf.downloads().isEmpty());
+        assertEquals("2026-12-27T12:00:00.000Z", table.shelf.downloads("101").getFirst().get("resetAt"));
         assertFalse(get("/", OWNER).body().contains("✓ Скачана"));
     }
 

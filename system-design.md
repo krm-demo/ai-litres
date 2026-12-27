@@ -178,14 +178,18 @@ browser --> CloudFront --> the Lambda ai-litres-bookshelf --> 302 to a link of o
 |---|---|---|
 | `dynamodb:GetItem`, `Scan` | `ai-litres-books` | Titles, authors, covers, and the mark of a sent book. It cannot change a book |
 | `dynamodb:Scan` | `ai-litres-files` | Which books have a file |
-| `dynamodb:Scan`, `PutItem`, `DeleteItem` | `ai-litres-bookshelf` | The marks of the downloads |
+| `dynamodb:Scan`, `Query`, `PutItem`, `UpdateItem` | `ai-litres-bookshelf-downloads` | The history of the downloads. It cannot delete one |
 | `s3:GetObject` | `books/*` and `config/bookshelf.json` of `ai-litres-files-<account>` | A link can only do what the one who signed it may do, so the Lambda itself needs this right. The list of people |
 | `ssm:GetParameters` | its two parameters | The client secret of Google and the key of the cookies |
 | `logs:CreateLogStream`, `logs:PutLogEvents` | its own log | Error messages, never an address |
 
+- **The history has the book as the partition key and the time as the sort key.** One book is one `Query`, the last download first. The
+  list needs the marks of all books, so it reads the whole table: with a family of readers that stays small.
+- **The IP address comes from CloudFront.** The Lambda is behind it and would see only its address. A small function in CloudFront writes the
+  address of the visitor into the header `x-viewer-ip`, over anything that the browser sent under this name.
 - **The marks are not a field of the book.** The Lambda would need the right to change the books, every download would make the public
   site read all books again, and its API would have one more private field to hide.
-- **Google** tells the address and nothing else. The Lambda gets it straight from Google, not through the browser, and keeps no token.
+- **Google** tells the address and the id of the account, and nothing else. The Lambda gets it straight from Google, not through the browser, and keeps no token.
 - **There is no firewall:** without the Free plan it would cost about $6 a month. At most 5 requests run at once, and a stranger gets the
   sign-in page, which reads nothing.
 - **GitHub** updates it with the role `ai-litres-bookshelf-github-deploy`, only from `main`, and only the Lambda in it.

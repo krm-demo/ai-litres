@@ -55,8 +55,8 @@ final class GoogleSignIn {
         return AUTHORIZE + "?" + form(q);
     }
 
-    /** The verified address of the visitor, for the code that Google gave to the browser. */
-    String email(ShelfSecrets secrets, String code, String once) {
+    /** The account of the visitor with its verified address, for the code that Google gave to the browser. */
+    ShelfSession.Account account(ShelfSecrets secrets, String code, String once) {
         Map<String, String> q = new LinkedHashMap<>();
         q.put("code", code);
         q.put("client_id", secrets.clientId());
@@ -74,7 +74,10 @@ final class GoogleSignIn {
         if (!(claims.get("email") instanceof String email) || !Boolean.TRUE.equals(claims.get("email_verified"))) {
             throw new Refusal(403, "Google не подтвердил адрес почты этого аккаунта.");
         }
-        return email;
+        if (!(claims.get("sub") instanceof String id) || !id.matches("[!-~]{1,255}")) {
+            throw new IllegalStateException("the token of Google has no id of the account");
+        }
+        return new ShelfSession.Account(email, id);
     }
 
     private String post(String body) {
