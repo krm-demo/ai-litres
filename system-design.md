@@ -81,14 +81,14 @@ starts. Someone who finds the long `lambda-url` address gets `403`, and nobody c
 CloudFront is the only door for visitors. It calls the Lambda, and still it needs **no role**: AWS lets a service sign
 as itself, and the guest list of the Lambda names it. The setting that makes it sign is called *origin access control*.
 
-- **The firewall** blocks an IP address that sends more than 1,000 requests in 5 minutes, and addresses that AWS knows as
-  bad.
+- **The firewall** blocks an IP address that sends more than 5,000 requests in 5 minutes, pictures included, and addresses
+  that AWS knows as bad.
 - **The key travels under another name.** The signature takes the `Authorization` header, so a small CloudFront
   function copies yours to `x-viewer-authorization`. You keep sending `Authorization: Bearer <key>`.
 - **A request with a body** also needs its SHA-256 in the header `x-amz-content-sha256`, or AWS answers `403`;
   `scripts/import.sh` sends it.
 - **Pictures** (`/pictures/*`) go another way: CloudFront takes them from their closed bucket, keeps them for up to a year and
-  never asks the Lambda. The firewall counts them apart: 10,000 in 5 minutes for one address.
+  never asks the Lambda.
 - **The Free plan** covers CloudFront and the firewall together. If you ever cancel it, remove the firewall too:
   without the plan it costs about $6 a month.
 
