@@ -16,7 +16,7 @@ final class ShelfPages {
     private final String list = template("shelf");
     private final String history = template("shelf-history");
     private final String message = template("shelf-message");
-    private final String script = Pages.resource("shelf.js");
+    private final String script = Pages.resource("build.js") + Pages.resource("shelf.js");
 
     /** {@code skin} is the one chosen on krm-demo.org, or {@code null}; {@code computer} is false for a phone. */
     String list(String skin, String heading, String email, boolean owner, boolean computer, Shelf.Contents contents) {
@@ -64,6 +64,7 @@ final class ShelfPages {
         // The icon travels inside the page: without a session no address answers with anything but the sign-in.
         String icon = Base64.getEncoder().encodeToString(Pages.resource("icon.svg").getBytes(StandardCharsets.UTF_8));
         return Pages.resource(name + ".html").replace("/*ICON*/", icon).replace("<!--HEADER-->", Pages.resource("shelf-header.html"))
+            .replace("<!--BUILD-->", Pages.build("сайт обновлён"))
             .replace("/*STYLE*/", Pages.resource("head.css") + Pages.resource("frame.css") + Pages.resource("style.css")
                 + Pages.resource("list.css") + Pages.resource("shelf.css"));
     }
