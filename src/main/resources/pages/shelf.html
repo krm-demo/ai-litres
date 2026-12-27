@@ -16,8 +16,12 @@
 <h1 th:text="${heading}"></h1>
 <p class="note" th:unless="${computer}">Похоже, это телефон или планшет. Скачать книгу можно, но отметка о скачивании не появится: она ставится только с компьютера.</p>
 <div class="find"><div class="box"><input id="q" type="search" autocomplete="off" aria-label="Поиск на полке" placeholder="Название, автор или слово из описания"></div></div>
-<p class="soft" id="count" role="status" th:text="${'Книг: ' + #lists.size(books)}"></p>
-<ol class="books shelf" id="books" th:data-computer="${computer}">
+<p class="soft" id="count" role="status" th:text="${'Не скачаны: ' + #lists.size(fresh) + ' · Скачаны: ' + #lists.size(taken)}"></p>
+<div id="shelf" th:data-computer="${computer}">
+<th:block th:each="quiet : ${ {false, true} }" th:with="books=${quiet ? taken : fresh}">
+<section th:unless="${#lists.isEmpty(books)}">
+<h2 class="part" th:if="${quiet}">Уже скачаны</h2>
+<ol class="books shelf">
   <li th:each="b : ${books}" th:id="${'b-' + b.id}" th:class="${b.cover != null ? 'has-cover' : null}">
     <a class="cover" th:if="${b.cover != null}" th:href="${library + '/books/' + b.id}" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><img alt="" loading="lazy" decoding="async" th:src="${library + fmt.picture(b.cover, 160)}" th:srcset="${library + fmt.picture(b.cover, 320) + ' 2x'}" th:width="${b.cover.width}" th:height="${b.cover.height}"></a>
     <div>
@@ -25,8 +29,9 @@
     <p class="soft" th:if="${b.authors != null}" th:text="${#strings.listJoin(b.authors, ', ')}"></p>
     <p th:if="${b.review != null}" th:text="${b.review}"></p>
     <div class="take">
-      <a class="open" th:href="${'/download/' + b.id}" th:aria-label="${'Скачать: ' + b.title}">Скачать</a>
+      <a class="open" th:unless="${quiet}" th:href="${'/download/' + b.id}" th:aria-label="${'Скачать: ' + b.title}">Скачать</a>
       <span class="done" th:if="${b.downloadedAt != null}">✓ Скачана <time th:datetime="${b.downloadedAt}" th:text="${b.downloaded}"></time></span>
+      <a class="again" th:if="${quiet}" th:href="${'/download/' + b.id}" th:aria-label="${'Скачать ещё раз: ' + b.title}">Скачать ещё раз</a>
       <button type="button" class="reset" th:if="${owner and b.downloadedAt != null}" th:data-id="${b.id}" th:aria-label="${'Сбросить отметку: ' + b.title}">Сбросить</button>
       <span class="soft" th:if="${b.sent != null}" th:text="${'Отправлена по почте ' + b.sent}"></span>
       <span class="soft" th:if="${b.hidden}">Скрытая книга, её видите только вы</span>
@@ -34,6 +39,9 @@
     </div>
   </li>
 </ol>
+</section>
+</th:block>
+</div>
 <details class="more" th:if="${!#lists.isEmpty(files)}">
   <summary th:text="${'Файлы без книги в библиотеке: ' + #lists.size(files)}"></summary>
   <p class="soft">Их видите только вы, отметки у них нет.</p>

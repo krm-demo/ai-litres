@@ -140,14 +140,15 @@ the shelf and tells nothing about it.
 
 | # | Requirement | Status |
 |---|---|---|
-| 7.1 | Sign in with Google, which is asked only for the email address. The owner keeps the list of addresses in a private configuration file; an address that is taken off it loses access at once. Everybody else sees only the sign-in page | next |
-| 7.2 | A list of the books that have a file, the newest file first, with title, author, a short review and the cover, and a search in this list | next |
-| 7.3 | Download the file of a book. The link to it works for one minute, and the bucket stays closed | next |
-| 7.4 | A mark with the date and time of the last download, without a history. Another download replaces it. Only a download from a desktop or a laptop counts, because from there the file goes to the Kindle | next |
-| 7.5 | The owner can reset a mark, as if the book had never been downloaded | next |
-| 7.6 | A book that was sent by email before (`sent`) says when, but not to whom. A download never changes `sent` | next |
-| 7.7 | The owner also sees the hidden books, and the files that match no book | next |
-| 7.8 | There is one shelf with one page. Its heading is in the configuration file and not in this repository | next |
+| 7.1 | Sign in with Google, which is asked only for the email address. The owner keeps the list of addresses in a private configuration file; an address that is taken off it loses access at once. Everybody else sees only the sign-in page | live |
+| 7.2 | A list of the books that have a file, with title, author, a short review and the cover, and a search in this list | live |
+| 7.3 | Download the file of a book. The link to it works for one minute, and the bucket stays closed | live |
+| 7.4 | A mark with the date and time of the last download, without a history. Another download replaces it. Only a download from a desktop or a laptop counts, because from there the file goes to the Kindle | live |
+| 7.5 | The owner can reset a mark, as if the book had never been downloaded | live |
+| 7.6 | A book that was sent by email before (`sent`) says when, but not to whom. A download never changes `sent` | live |
+| 7.7 | The owner also sees the hidden books, and the files that match no book | live |
+| 7.8 | There is one shelf with one page. Its heading is in the configuration file and not in this repository | live |
+| 7.9 | The books that were not downloaded yet come first, the newest file at the top, with a loud button. The downloaded ones stand below them, the last download at the top, with a quiet button to download again (decided on 27 Dec 2026) | next |
 
 Nobody opens the shelf on the Kindle itself. What a browser says about itself is not always true: an iPad may call itself
 a Mac. The reset is for such cases.

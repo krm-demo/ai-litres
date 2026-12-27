@@ -23,8 +23,11 @@ final class Shelf {
     record BookFile(String s3Key, String name) {
     }
 
-    /** What the page shows: the books with a file, and for the owner the files that match no book. */
-    record Contents(List<Map<String, Object>> books, List<Map<String, Object>> files) {
+    /**
+     * What the page shows: the books that nobody has downloaded yet, those already downloaded, and for the owner the files
+     * that match no book.
+     */
+    record Contents(List<Map<String, Object>> fresh, List<Map<String, Object>> taken, List<Map<String, Object>> files) {
     }
 
     /** The books as they were at this version of their table. */
@@ -54,7 +57,10 @@ final class Shelf {
         books();
     }
 
-    /** The newest file first; a book with several files stands here once, with its newest one. */
+    /**
+     * The newest file first, and among the downloaded books the last download. A book with several files stands here once,
+     * with its newest one.
+     */
     Contents contents(boolean owner) {
         Map<String, Map<String, Object>> known = books();
         Map<String, String> downloads = shelf.downloads();
@@ -68,7 +74,14 @@ final class Shelf {
                 unknown.add(file);
             }
         }
-        return new Contents(List.copyOf(onShelf.values()), unknown);
+        return new Contents(onShelf.values().stream().filter(b -> !taken(b)).toList(),
+            onShelf.values().stream().filter(Shelf::taken)
+                .sorted(Comparator.comparing((Map<String, Object> b) -> text(b, "downloadedAt")).reversed()).toList(), unknown);
+    }
+
+    /** Whether a book needs no attention any more: it goes down the page, and its button is quiet. */
+    private static boolean taken(Map<String, Object> view) {
+        return view.get("downloadedAt") != null;
     }
 
     private static Map<String, Object> view(Map<String, Object> book, String downloadedAt) {

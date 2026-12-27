@@ -246,6 +246,19 @@ class ShelfSiteTest {
     }
 
     @Test
+    void anAddressOutsideTheListGetsNothingEvenWithAGoodCookie() {
+        get("/download/101", READER);
+        String cookie = session("stranger@example.com");
+        for (String path : List.of("/", "/download/101", "/download/103", "/download/file/d1", "/anything")) {
+            Response r = call("GET", path, COMPUTER, cookie, Map.of());
+            assertEquals(401, r.status(), path);
+            noBooks(r);
+        }
+        assertEquals(401, call("POST", "/reset/101", COMPUTER, cookie, Map.of("origin", SITE)).status());
+        assertEquals(1, table.shelf.downloads().size());
+    }
+
+    @Test
     void aBrokenConfigurationLetsNobodyInAndTellsNothing() {
         config = "{\"heading\": \"Secret heading\", \"people\": [{\"email\": \"owner@example.com\"}]}";
         Response r = get("/", OWNER);
@@ -264,7 +277,8 @@ class ShelfSiteTest {
         String page = get("/", READER).body();
         assertTrue(page.indexOf("в тумане") < page.indexOf("Мастер и Маргарита"));
         assertEquals(2, page.split("<li ", -1).length - 1);
-        assertTrue(page.contains("Книг: 2"));
+        assertTrue(page.contains("Не скачаны: 2 · Скачаны: 0"));
+        assertFalse(page.contains("Уже скачаны") || page.contains("Скачать ещё раз"));
         assertTrue(page.contains("Дьявол приезжает в Москву") && page.contains("Ёжик идёт в гости") && !page.contains("Одна строка"));
         assertTrue(page.contains("Отправлена по почте 03.02.2021"));
         assertFalse(page.contains("somebody"));
@@ -316,6 +330,23 @@ class ShelfSiteTest {
         // The table of the books, with the marks of sent ones, stays as it was.
         assertEquals(version, table.store.version());
         assertEquals(2, ((List<?>) table.store.get("101").orElseThrow().get("sent")).size());
+    }
+
+    @Test
+    void downloadedBooksGoDownAndTheirButtonIsQuiet() {
+        // The newest file is that of 102, so without a download it stands first.
+        get("/download/102", READER);
+        String page = get("/", READER).body();
+        assertTrue(page.contains("Не скачаны: 1 · Скачаны: 1"));
+        assertTrue(page.indexOf("id=\"b-101\"") < page.indexOf("Уже скачаны") && page.indexOf("Уже скачаны") < page.indexOf("id=\"b-102\""));
+        assertTrue(page.contains("<a class=\"open\" href=\"/download/101\"") && page.contains("<a class=\"again\" href=\"/download/102\""));
+        assertFalse(page.contains("<a class=\"open\" href=\"/download/102\"") || page.contains("<a class=\"again\" href=\"/download/101\""));
+        // All are downloaded: the last one comes first.
+        now = now.plusSeconds(60);
+        get("/download/101", READER);
+        page = get("/", READER).body();
+        assertTrue(page.indexOf("id=\"b-101\"") < page.indexOf("id=\"b-102\""));
+        assertFalse(page.contains("class=\"open\""));
     }
 
     @Test
