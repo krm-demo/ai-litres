@@ -94,6 +94,7 @@ final class ShelfPictureServer {
             }
             x.close();
         });
+        LocalServer.main();
         server.start();
         System.out.println("ready");
     }

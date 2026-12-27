@@ -10,7 +10,7 @@ async function picture(page, name) {
   const data = await page.screenshot({type: 'webp', quality: 60, encoding: 'base64'});
   for (const part of data.match(/.{1,4000}/g)) console.log(`PICTURE ${name} ${part}`);
 }
-async function shot(name, {what = 'nine', as = 'reader', path = '', w = 360, h = 740, skin = 'pulp', lang = 'ru', pic = true, act}) {
+async function shot(name, {what = 'nine', as = 'reader', path = '', w = 360, h = 740, skin = 'pulp', lang = 'ru', pic = true, act, site = url}) {
   const phone = w < 700;
   const page = await b.newPage();
   const errors = [];
@@ -21,11 +21,11 @@ async function shot(name, {what = 'nine', as = 'reader', path = '', w = 360, h =
   await page.emulateTimezone('America/New_York');
   await page.setViewport({width: w, height: h, deviceScaleFactor: phone ? 1.5 : 1, isMobile: phone, hasTouch: phone});
   await page.setCookie(...Object.entries({skin, lang, case: what, as}).map(([name, value]) => ({name, value, url})));
-  await page.goto(url + path, {waitUntil: 'load'});
+  await page.goto(site + path, {waitUntil: 'load'});
   await sleep(500);
   const state = () => page.$eval('#state', e => `[${e.className}] ` + e.innerText.replace(/\s+/g, ' ')).catch(() => null);
   const info = {name, state: await state(), number: await box(page, '#state b'), text: await box(page, '#state p'), q: await box(page, '#q'),
-    header: await box(page, '.krm-head'), menu: await box(page, '.krm-head .top a:last-child'), langs: await box(page, '.krm-head .lang-switch'),
+    header: await box(page, '.krm-head'), menu: await box(page, '.krm-head .top a:last-child'), langs: await box(page, '.krm-head .lang-switch'), fits: await page.evaluate(() => document.querySelector('.krm-head .top a:last-child').getBoundingClientRect().right + 4 < document.querySelector('.lang-switch').getBoundingClientRect().left),
     wide: await page.evaluate(() => document.documentElement.scrollWidth + '/' + innerWidth)};
   if (act) info.act = await act(page, state, name);
   info.none = await page.$eval('#none', e => e.hidden ? null : e.textContent).catch(() => null);
@@ -47,6 +47,10 @@ for (const what of ['nine', 'one', 'zero', 'calm', 'nothing']) for (const lang o
 await shot('phone-calm-dark', {what: 'calm', skin: 'dark'});
 await shot('wide-nine', {what: 'ninehistory', w: 1280, h: 700});
 await shot('wide-calm-light', {what: 'calm', w: 1280, h: 700, skin: 'light', lang: 'en'});
+for (const skin of ['light', 'pulp']) for (const lang of ['ru', 'en']) for (const w of [320, 360, 700, 1280]) {
+  await shot(`menu${w}-${skin}-${lang}`, {w, skin, lang, what: 'ninehistory', pic: w === 700 && skin === 'light' && lang === 'ru'});
+  await shot(`books${w}-${skin}-${lang}`, {w, skin, lang, site: 'http://localhost:8080/', path: 'stats', pic: lang === 'ru' && skin === 'pulp' && w !== 320});
+}
 // the history
 await shot('phone-history-reader', {what: 'ninehistory', path: 'history'});
 await shot('phone-history-owner', {what: 'ninehistory', path: 'history', as: 'owner'});
