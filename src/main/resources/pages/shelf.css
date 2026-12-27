@@ -1,15 +1,16 @@
 /* The closed shelf: who is signed in */
 .who{margin:0;text-align:right;font-size:.85rem;overflow-wrap:anywhere}
-/* On a phone or a tablet an icon before the address: as large as a finger needs, but the line stays as high as without it */
-.me{position:relative;display:flex;justify-content:flex-end;align-items:center}
+/* On a phone or a tablet an icon before the address: as large as a finger needs, but the line stays as high as without it.
+   Open, the icon and its window are one shape, a tab with its sheet, and as wide as the line above */
+.me{position:relative;display:flex;align-items:flex-end;width:fit-content;max-width:100%;margin-left:auto}
 .me .who{min-width:0}
-.device summary{display:grid;place-items:center;width:2.75rem;height:2.75rem;margin-block:-.75rem;list-style:none;color:var(--soft);cursor:pointer}
+.device summary{position:relative;z-index:6;display:grid;place-items:center;width:2.75rem;height:2.75rem;margin-block:-.75rem;border:1px solid transparent;border-radius:6px 6px 0 0;list-style:none;color:var(--soft);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .device summary::-webkit-details-marker{display:none}
-.device[open] summary{color:var(--link)}
+.device[open] summary{border-color:var(--line) var(--line) transparent;background:var(--mark)}
 .device svg{width:1.3rem;height:1.3rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
-.device .note{position:absolute;z-index:5;top:calc(100% + .6rem);right:0;width:min(24rem,100%);border:1px solid var(--line);box-shadow:0 8px 24px #0003}
-.device .note p{margin:.25rem 0;overflow-wrap:anywhere}
-.device .note .soft{font-size:.85rem}
+.device .note{position:absolute;z-index:5;top:calc(100% + .75rem - 1px);right:0;width:max(100%,16rem);padding:.4rem .7rem;border:1px solid var(--line);border-radius:0 6px 6px 6px;box-shadow:0 8px 16px #0002;color:var(--soft);font-size:.8rem;line-height:1.4}
+.device .note p{margin:.2rem 0;overflow-wrap:anywhere}
+.shelf .unmarked{font-size:.8rem}
 /* "bookshelf" is a longer name than "books" */
 @media(max-width:40rem){.krm-head .krm-brand{font-size:min(1.3rem,5.2vw)}}
 @media(max-width:24rem){.krm-head .krm-brand{font-size:4.4vw}}
