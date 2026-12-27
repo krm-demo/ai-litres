@@ -16,6 +16,8 @@ import java.util.regex.Pattern;
 import org.krmdemo.litres.LibraryApi.Request;
 import org.krmdemo.litres.LibraryApi.Response;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+
 /**
  * HTTP of the closed shelf, independent of AWS: the sign-in with Google, the page, the downloads. Without a session of
  * somebody from the {@link ShelfConfig} every address answers with the sign-in page.
@@ -31,6 +33,9 @@ final class ShelfSite {
     private static final Pattern SKIN = Pattern.compile("light|dark|scientific|pulp");
     private static final Pattern NO_COMPUTER = Pattern.compile("android|iphone|ipad|ipod|mobile|tablet|kindle|silk");
     private static final Pattern COMPUTER = Pattern.compile("windows|macintosh|linux|cros");
+
+    /** What only the owner may do to a book. */
+    private static final Pattern CHANGE = Pattern.compile("/(clear|recommend|unrecommend)/([^/]*)");
 
     /** Somebody who signed in and is on the list. */
     private record Visitor(ShelfSession.Account account, boolean owner, ShelfConfig config) {
@@ -96,7 +101,7 @@ final class ShelfSite {
         if (path.equals("/")) {
             only(r, "GET");
             return html(200, pages.list(skin(r), v.config().heading(), v.account().email(), v.owner(), computer(r.headers()),
-                shelf.contents(v.owner())));
+                shelf.contents(v.owner(), v.config()::name)));
         }
         if (path.startsWith("/download/file/")) {
             only(r, "GET");
@@ -109,20 +114,26 @@ final class ShelfSite {
                 // Nobody pressed the button of the page, so nothing is given and nothing is marked.
                 return redirect("/", null);
             }
-            return redirect(links.apply(shelf.download(v.owner(), path.substring("/download/".length()),
-                computer(r.headers()), from(r, v))), null);
+            String link = links.apply(shelf.download(v.owner(), path.substring("/download/".length()), computer(r.headers()), from(r, v)));
+            // The script of the page asks for the link itself: a second click must not break off the first download.
+            return "application/json".equals(r.headers().get("accept")) ? json(Map.of("link", link)) : redirect(link, null);
         }
         if (path.startsWith("/history/")) {
             only(r, "GET");
             return html(200, pages.history(skin(r), v.account().email(),
-                shelf.history(v.owner(), path.substring("/history/".length()))));
+                shelf.history(v.owner(), path.substring("/history/".length()), v.config()::name)));
         }
-        if (path.startsWith("/reset/")) {
+        Matcher change = CHANGE.matcher(path);
+        if (change.matches()) {
             only(r, "POST");
             if (!site.equals(r.headers().get("origin"))) {
-                throw new Refusal(403, "Отметку можно сбросить только на самой полке.");
+                throw new Refusal(403, "Это можно сделать только на самой полке.");
             }
-            shelf.reset(v.owner(), path.substring("/reset/".length()));
+            if (change.group(1).equals("clear")) {
+                shelf.clear(v.owner(), change.group(2));
+            } else {
+                shelf.recommend(v.owner(), change.group(2), change.group(1).equals("recommend"));
+            }
             return new Response(204, headers("text/plain; charset=utf-8"), "");
         }
         throw new Refusal(404, "Такой страницы нет.");
@@ -189,8 +200,16 @@ final class ShelfSite {
         Map<String, String> h = headers("text/html; charset=utf-8");
         h.put("content-security-policy", "default-src 'none'; style-src 'unsafe-inline'; font-src https://krm-demo.org; "
             + "img-src " + ShelfPages.LIBRARY + " data:; connect-src 'self'; script-src " + pages.scriptSource()
-            + "; form-action 'none'; base-uri 'none'; frame-ancestors 'none'");
+            + "; frame-src " + ShelfLinks.HOSTS + "; form-action 'none'; base-uri 'none'; frame-ancestors 'none'");
         return new Response(status, h, body);
+    }
+
+    private static Response json(Map<String, Object> answer) {
+        try {
+            return new Response(200, headers("application/json"), LibraryApi.JSON.writeValueAsString(answer));
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static Response redirect(String location, String cookie) {

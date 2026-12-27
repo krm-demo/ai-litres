@@ -70,15 +70,21 @@ Resources:
           PolicyDocument:
             Version: '2012-10-17'
             Statement:
-              # Only reading: the shelf changes neither a book nor a file.
+              # Reading, and of a book only "recommended" can be changed, with the count of changes in the item _version.
               - Effect: Allow
                 Action: [dynamodb:GetItem, dynamodb:Scan]
                 Resource: !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/ai-litres-books
               - Effect: Allow
+                Action: dynamodb:UpdateItem
+                Resource: !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/ai-litres-books
+                Condition:
+                  ForAllValues:StringEquals: { dynamodb:Attributes: [id, recommended, changes] }
+                  StringEqualsIfExists: { dynamodb:ReturnValues: NONE }
+              - Effect: Allow
                 Action: dynamodb:Scan
                 Resource: !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/ai-litres-files
               - Effect: Allow
-                Action: [dynamodb:Scan, dynamodb:Query, dynamodb:PutItem, dynamodb:UpdateItem]
+                Action: [dynamodb:Scan, dynamodb:Query, dynamodb:PutItem, dynamodb:DeleteItem]
                 Resource: !GetAtt Table.Arn
               - Effect: Allow
                 Action: s3:GetObject

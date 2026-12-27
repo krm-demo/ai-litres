@@ -121,6 +121,7 @@ nothing is written per request.
 | `reader_words` | Up to 40 words that several litres readers used about this book and few used about others: heroes, places, things of the plot. Counted by a program, for the search |
 | `index_basis`, `indexed_on`, `indexed_by` | What the model worked from (`full_text`, `text_names` or `description`), when, and which model |
 | `description` | The publisher's text; searched, but shown only to the owner |
+| `recommended` | Whether the owner recommends the book to the readers of the [closed shelf](#the-closed-shelf); true unless set. Shown only to the owner; an import without it keeps it |
 | `is_public` | Visible to everybody; false unless set |
 
 An unknown value is `null`, never guessed.
@@ -287,7 +288,7 @@ Google and download [book files](#the-book-files) for a Kindle. What it does is 
 
 The stack `ai-litres-bookshelf` ([infra/bookshelf.yaml](infra/bookshelf.yaml)) has CloudFront with the certificate and the
 name, one Lambda with its own role and the table `ai-litres-bookshelf-downloads`. The Lambda runs the same jar as the site, from
-another entry point. It only reads the books and the files. When a book has several files, the shelf gives the newest one.
+another entry point. It only reads the files, and of a book it changes only `recommended`. When a book has several files, the shelf gives the newest one.
 
 The table is the history of the downloads, one item for each. The two keys together make the history of one book a single quick
 query, already in the order of time.
@@ -300,15 +301,15 @@ query, already in the order of time.
 | `email`, `googleId` | string | The account of Google that signed in: its address, and its number, which stays when the address changes |
 | `ip` | string | The IP address of the visitor, as CloudFront saw it |
 | `userAgent` | string | What the browser says about itself, 500 characters at most |
-| `resetAt` | string | When the owner reset the mark; absent otherwise |
 
-A file without a book in the library has no `bookId`, so its downloads are not kept.
+A file without a book in the library has no `bookId`, so its downloads are not kept. When the owner clears the history of a book, its
+items are deleted.
 
 **Private parts**, never in this repository:
 
 | What | Where |
 |---|---|
-| The heading and the people, each with `email` and `role` (`owner` or `reader`) | `config/bookshelf.json` in the bucket `ai-litres-files-<account>`; the shape is in [bookshelf.example.json](infra/bookshelf.example.json). It is read on every request, so a change works at once |
+| The heading and the people, each with `email`, `role` (`owner` or `reader`) and a `name`, which the other readers see at the books that this person downloaded | `config/bookshelf.json` in the bucket `ai-litres-files-<account>`; the shape is in [bookshelf.example.json](infra/bookshelf.example.json). It is read on every request, so a change works at once |
 | The sign-in client of Google, and the key that signs the cookies | SSM Parameter Store, encrypted: `/ai-litres/bookshelf/google-client` and `/ai-litres/bookshelf/cookie-key` |
 
 **The first deployment**, by the owner:

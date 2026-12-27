@@ -1,7 +1,7 @@
 {
   "heading": "Books for the reader",
   "people": [
-    {"email": "owner@example.com", "role": "owner"},
-    {"email": "reader@example.com", "role": "reader"}
+    {"email": "owner@example.com", "role": "owner", "name": "Owner"},
+    {"email": "reader@example.com", "role": "reader", "name": "Reader"}
   ]
 }

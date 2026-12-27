@@ -12,6 +12,9 @@ final class ShelfLinks implements Function<Shelf.BookFile, String> {
 
     static final Duration LASTS = Duration.ofMinutes(1);
 
+    /** Where the links lead, for the Content-Security-Policy of the page that opens them. */
+    static final String HOSTS = "https://*.s3.us-east-1.amazonaws.com https://*.s3.amazonaws.com";
+
     private final S3Presigner presigner;
     private final String bucket;
 

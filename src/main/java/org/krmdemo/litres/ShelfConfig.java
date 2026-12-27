@@ -12,9 +12,13 @@ import com.fasterxml.jackson.core.JsonProcessingException;
  * Who may open the closed shelf, and the heading of its page. It is a private file in the closed bucket; the shape is in
  * {@code infra/bookshelf.example.json}. An address that is not in it has no access.
  */
-record ShelfConfig(String heading, Map<String, Role> people) {
+record ShelfConfig(String heading, Map<String, Person> people) {
 
-    /** The owner also resets the marks and sees the hidden books. */
+    /** {@code name} is what the other readers see at a downloaded book; {@code null} when the file has none. */
+    record Person(Role role, String name) {
+    }
+
+    /** The owner also recommends books, clears the history and sees the hidden books. */
     enum Role {
         OWNER, READER
     }
@@ -26,13 +30,14 @@ record ShelfConfig(String heading, Map<String, Role> people) {
             if (!(file.get("heading") instanceof String heading) || !(file.get("people") instanceof List<?> list)) {
                 throw new IllegalStateException("the configuration of the shelf needs heading and people");
             }
-            Map<String, Role> people = new HashMap<>();
+            Map<String, Person> people = new HashMap<>();
             for (Object o : list) {
                 if (!(o instanceof Map<?, ?> person) || !(person.get("email") instanceof String email)
                     || !(person.get("role") instanceof String role)) {
                     throw new IllegalStateException("everybody in the configuration of the shelf needs email and role");
                 }
-                people.put(mailbox(email), Role.valueOf(role.toUpperCase(Locale.ROOT)));
+                people.put(mailbox(email), new Person(Role.valueOf(role.toUpperCase(Locale.ROOT)),
+                    person.get("name") instanceof String name && !name.isBlank() ? name.strip() : null));
             }
             return new ShelfConfig(heading, Map.copyOf(people));
         } catch (JsonProcessingException e) {
@@ -42,7 +47,13 @@ record ShelfConfig(String heading, Map<String, Role> people) {
     }
 
     Optional<Role> role(String email) {
-        return Optional.ofNullable(people.get(mailbox(email)));
+        return Optional.ofNullable(people.get(mailbox(email))).map(Person::role);
+    }
+
+    /** The name of a person on the list, or {@code null}. */
+    String name(String email) {
+        Person person = people.get(mailbox(email));
+        return person == null ? null : person.name();
     }
 
     /** One spelling for one mailbox: letter case never matters, and Gmail ignores dots and everything after a plus. */

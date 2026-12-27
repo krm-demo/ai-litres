@@ -9,15 +9,15 @@ import java.util.Map;
 
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.DeleteItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 import software.amazon.awssdk.services.dynamodb.model.ScanRequest;
-import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 
 /**
  * What the shelf has besides the books: the table of the book files (scripts/upload-books.py fills it, here it is only
  * read), and its own table with the history of the downloads. A download is one item: partition key {@code bookId}, sort key
- * {@code downloadedAt} (UTC), and who took the file and from where. Nothing is deleted from it.
+ * {@code downloadedAt} (UTC), and who took the file and from where.
  */
 final class ShelfStore {
 
@@ -65,11 +65,11 @@ final class ShelfStore {
         db.putItem(PutItemRequest.builder().tableName(downloads).item(item).build());
     }
 
-    /** Writes into one download that it does not count any more. */
-    void reset(String bookId, String downloadedAt, Instant at) {
-        db.updateItem(UpdateItemRequest.builder().tableName(downloads)
-            .key(Map.of("bookId", AttributeValue.fromS(bookId), "downloadedAt", AttributeValue.fromS(downloadedAt)))
-            .updateExpression("SET resetAt = :now").conditionExpression("attribute_exists(bookId)")
-            .expressionAttributeValues(Map.of(":now", AttributeValue.fromS(TIME.format(at)))).build());
+    /** Deletes all downloads of one book. */
+    void clear(String bookId) {
+        for (Map<String, Object> d : downloads(bookId)) {
+            db.deleteItem(DeleteItemRequest.builder().tableName(downloads).key(Map.of("bookId", AttributeValue.fromS(bookId),
+                "downloadedAt", AttributeValue.fromS((String) d.get("downloadedAt")))).build());
+        }
     }
 }
