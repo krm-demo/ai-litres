@@ -10,13 +10,18 @@ const look = {phone: [android(true), meta('SM-S928U', true)], pixel: [android(tr
 const box = (page, s) => page.$eval(s, e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }).catch(() => null);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+async function picture(page, name) {
+  const data = await page.screenshot({type: 'webp', quality: 60, encoding: 'base64'});
+  for (const part of data.match(/.{1,4000}/g)) console.log(`PICTURE ${name} ${part}`);
+}
+
 async function shot(name, who, w, h, skin, lang, {open = true, long = false, tap = false} = {}) {
   const page = await b.newPage();
   const errors = [];
-  page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  page.on('console', m => m.type() === 'error' && !/CORS|ERR_FAILED/.test(m.text()) && errors.push(m.text()));
   page.on('pageerror', e => errors.push(String(e)));
   if (look[who].length) await page.setUserAgent(...look[who]);
-  await page.setViewport({width: w, height: h, deviceScaleFactor: 1.5, isMobile: who !== 'computer', hasTouch: who !== 'computer'});
+  await page.setViewport({width: w, height: h, deviceScaleFactor: w < 500 ? 1.5 : 1, isMobile: who !== 'computer', hasTouch: who !== 'computer'});
   await page.setCookie({name: 'skin', value: skin, url}, {name: 'lang', value: lang, url}, {name: 'long', value: long ? '1' : '0', url});
   await page.goto(url, {waitUntil: 'load'});
   await sleep(700);
@@ -32,10 +37,10 @@ async function shot(name, who, w, h, skin, lang, {open = true, long = false, tap
     c.font = s.font;
     return [Math.round(c.measureText(e.placeholder).width), Math.round(e.clientWidth - parseFloat(s.paddingLeft) * 2)];
   });
-  await page.screenshot({path: `out/${name}.png`});
+  await picture(page, name);
   if (open && who === 'phone') {
     const state = () => page.$eval('#device', e => e.open);
-    await page.tap('h1');
+    await page.tap('#count');
     info.afterTapElsewhere = await state();
     await page.focus('#device summary');
     await page.keyboard.press('Enter');
@@ -53,7 +58,7 @@ async function shot(name, who, w, h, skin, lang, {open = true, long = false, tap
     await a.tap();
     await sleep(300);
     info.unmarked = await page.$$eval('.unmarked', e => e.map(x => x.textContent));
-    await page.screenshot({path: `out/${name}-tap.png`});
+    await picture(page, name + '-tap');
   }
   info.errors = errors;
   console.log(JSON.stringify(info));
