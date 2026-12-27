@@ -181,7 +181,7 @@ class ShelfSiteTest {
     /** What stands at the top: the number, its words and the last download. */
     static String state(String page) {
         return Pattern.compile("<section id=\"state\".*?</section>", Pattern.DOTALL).matcher(page).results().findFirst().orElseThrow()
-            .group().replaceAll("<[^>]*>", "").replaceAll("\\s+", " ").strip();
+            .group().replaceAll("<[^>]*>", "").replaceAll("[\\s\u00a0]+", " ").strip();
     }
 
     static void noBooks(Response r) {
