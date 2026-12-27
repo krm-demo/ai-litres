@@ -22,9 +22,8 @@ jobs:
           cache: maven
       - name: Name this build for the bottom of the pages
         run: |
-          VERSION=$(sed -n 's|^  <version>\(.*\)-SNAPSHOT</version>|\1|p' pom.xml)
-          jq -n --arg version "$VERSION.$GITHUB_RUN_NUMBER" --arg run "$GITHUB_RUN_ID" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            '{version: $version, run: $run, at: $at}' | tee src/main/resources/build.json
+          jq -n --arg number "$GITHUB_RUN_NUMBER" --arg run "$GITHUB_RUN_ID" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{number: $number, run: $run, at: $at}' | tee src/main/resources/build.json
       - name: Build and test
         run: mvn -B verify
       - name: Check the CloudFormation templates

@@ -94,8 +94,8 @@ The header is the [header kit](https://krm-demo.org/kit/v1/) of krm-demo.org. Th
 cookie, so a choice on one site is the choice on the other. So is the language, which a book page uses for its review: one
 language at a time, with `EN` and `RU` beside it. The tip link leads to the tips page of krm-demo.org.
 
-The last line of a page says which build made it and when: the version of `pom.xml` with the number of the run of
-[build.yml](.github/workflows/build.yml), as a link to that run. A program that was built by hand has no such line.
+The last line of a page says which build made it and when: the number of the run of
+[build.yml](.github/workflows/build.yml), as a link to that run, and the time. A program that was built by hand has no such line.
 
 **Traffic** is counted twice, and `/stats` shows both. Page views come from the shared
 [visit counter](https://github.com/krm-demo/ai-sites-visits), without cookies, IP addresses and known robots. Calls of the

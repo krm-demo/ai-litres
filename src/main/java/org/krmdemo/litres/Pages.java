@@ -328,24 +328,24 @@ final class Pages {
     private static String template(String name) {
         // The page /docs takes only the frame: the rest would restyle the buttons and fields of Scalar.
         return resource(name + ".html").replace("<!--HEADER-->", resource("header.html"))
-            .replace("<!--FOOTER-->", resource("footer.html")).replace("<!--BUILD-->", build("updated")).replace("<!--ABOUT-->", resource("about.html")).replace("<!--SITE-->", resource("site.html"))
+            .replace("<!--FOOTER-->", resource("footer.html")).replace("<!--BUILD-->", build("Build #", "updated")).replace("<!--ABOUT-->", resource("about.html")).replace("<!--SITE-->", resource("site.html"))
             .replace("/*STYLE*/", "/*FRAME*/\n" + resource("style.css"))
             .replace("/*LIST*/", name.equals("list") ? resource("list.css") : "")
             .replace("/*FRAME*/", resource("head.css") + resource("frame.css"));
     }
 
     /** The line about the build that made this program, or nothing when it was made by hand. */
-    static String build(String updated) {
-        return Pages.class.getResource("/build.json") == null ? "" : build(resource("/build.json"), updated);
+    static String build(String name, String updated) {
+        return Pages.class.getResource("/build.json") == null ? "" : build(resource("/build.json"), name, updated);
     }
 
-    /** @param json what the workflow Build writes: {@code version}, the id of its {@code run}, and the time {@code at} in UTC */
-    static String build(String json, String updated) {
+    /** @param json what the workflow Build writes: {@code number} and id of the {@code run}, and the time {@code at} in UTC */
+    static String build(String json, String name, String updated) {
         try {
             Map<?, ?> b = LibraryApi.JSON.readValue(json, Map.class);
             String at = Instant.parse((String) b.get("at")).toString();
             return "<p class=\"build\"><a href=\"https://github.com/krm-demo/ai-litres/actions/runs/" + Long.parseLong((String) b.get("run"))
-                + "\" target=\"_blank\" rel=\"noopener noreferrer\">v" + b.get("version") + "</a> · " + updated
+                + "\" target=\"_blank\" rel=\"noopener noreferrer\">" + name + Long.parseLong((String) b.get("number")) + "</a> · " + updated
                 + " <time datetime=\"" + at + "\">" + at + "</time></p>";
         } catch (IOException e) {
             throw new UncheckedIOException(e);

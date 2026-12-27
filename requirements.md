@@ -156,7 +156,7 @@ the shelf and tells nothing about it.
 | 7.14 | A book downloaded within the last day keeps its place and stays on the page, marked as downloaded recently, whatever the second switch says. So one can take many books in a row and then copy all of them to the Kindle | live |
 | 7.15 | A link at every book to its page at litres, which opens in a new window, as on the public site | live |
 | 7.16 | At the bottom the visits of the shelf, from the visit counter of krm-demo.org, and a link to its tips page in a new window. The counter gets only that the list was opened, never a book, a search or a name | next |
-| 7.17 | The last line says when the site was updated: the version and the run of the workflow in GitHub that built it, the time of the reader and how long ago that was. The same line is on every page of the public site | next |
+| 7.17 | The last line says when the site was updated: the number of the build, which leads to its run in GitHub, the time of the reader and how long ago that was. The same line is on every page of the public site | next |
 
 These rules are from the owner, 27 Dec 2026.
 

@@ -347,10 +347,10 @@ class ShelfSiteTest {
     @Test
     void theLastLineNamesTheBuild() {
         assertEquals("<p class=\"build\"><a href=\"https://github.com/krm-demo/ai-litres/actions/runs/123\" target=\"_blank\""
-            + " rel=\"noopener noreferrer\">v0.1.0.45</a> · updated <time datetime=\"2026-12-27T07:50:00Z\">2026-12-27T07:50:00Z</time></p>",
-            Pages.build("{\"version\": \"0.1.0.45\", \"run\": \"123\", \"at\": \"2026-12-27T07:50:00Z\"}", "updated"));
+            + " rel=\"noopener noreferrer\">Build #45</a> · updated <time datetime=\"2026-12-27T07:50:00Z\">2026-12-27T07:50:00Z</time></p>",
+            Pages.build("{\"number\": \"45\", \"run\": \"123\", \"at\": \"2026-12-27T07:50:00Z\"}", "Build #", "updated"));
         // GitHub writes the file before the tests; a build by hand has none.
-        String line = Pages.build("сайт обновлён");
+        String line = Pages.build("Сборка №", "сайт обновлён");
         assertTrue(get("/", READER).body().contains(line) && !get("/", READER).body().contains("<!--BUILD"));
         assertEquals(line.isEmpty(), getClass().getResource("/build.json") == null);
     }
