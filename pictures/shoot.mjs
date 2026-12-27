@@ -28,7 +28,7 @@ async function shot(name, w, h, skin, lang, {cookie = null, path = '', picture =
   const boxes = () => page.evaluate(() => Object.fromEntries(['h1', '.who', '#state', '#state p', '#state a', '.reader', '#q', '.books>li:not([hidden])'].map(s => {
     const e = document.querySelector(s); if (!e) return [s, null];
     const r = e.getBoundingClientRect(); return [s, [r.left, r.top, r.right, r.bottom].map(Math.round)]; })));
-  const info = {name, fills: await page.$$eval('.reader .chair, .reader .dress, .reader .sleeve, .reader .slippers', es => [...new Set(es.map(e => e.getAttribute('class') + ' ' + getComputedStyle(e).fill))]), now: await boxes(), wide: await page.evaluate(() => document.documentElement.scrollWidth + '/' + innerWidth), errors};
+  const info = {name, fills: await page.$$eval('.reader [fill^=var]', es => [...new Set(es.map(e => getComputedStyle(e).fill))].join(' ')).catch(() => null), now: await boxes(), wide: await page.evaluate(() => document.documentElement.scrollWidth + '/' + innerWidth), errors};
   if (picture) {
     const data = await page.screenshot({type: 'webp', quality: q, encoding: 'base64'});
     for (const part of data.match(/.{1,4000}/g)) console.log(`PICTURE ${name} ${part}`);
