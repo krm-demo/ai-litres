@@ -268,8 +268,8 @@ When a book has several files, the shelf gives the newest one.
 **The first deployment**, by the owner:
 
 1. In the [Google Auth Platform](https://console.cloud.google.com/auth/clients) create a client of the type *Web application* with
-   the redirect address `https://bookshelf.krm-demo.org/callback`, and press *Download JSON*. The audience is *External* and
-   published. The shelf asks only for the address, so Google has nothing to verify.
+   the redirect address `https://bookshelf.krm-demo.org/callback`, and press *Download JSON*. The audience is *External*. The
+   shelf asks only for the address, so Google needs neither a review nor a list of test users.
 2. `scripts/bookshelf-secrets.sh` puts that file and a new cookie key into AWS.
 3. Put the list in place: `aws s3 cp bookshelf.json s3://ai-litres-files-<account>/config/bookshelf.json`
 4. Create the stack with a jar that the job `deploy` has uploaded:
