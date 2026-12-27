@@ -1,5 +1,6 @@
 <svg class="reader" viewBox="0 0 520 132" aria-hidden="true" focusable="false">
-<path fill="#ffd76a" opacity=".15" d="M34 32 6 132h122L66 32z"/>
+<linearGradient id="glow" x2="0" y2="1"><stop stop-color="#ffd76a" stop-opacity=".42"/><stop offset="1" stop-color="#ffd76a" stop-opacity="0"/></linearGradient>
+<path fill="url(#glow)" d="M34 32 6 132h122L66 32z"/>
 <path fill="none" class="line" stroke-width="3.5" d="M50 30v98M36 130h28"/>
 <path fill="#f0b93a" d="M38 6h24l12 28H26z"/><path fill="#fff" opacity=".35" d="M42 6h7l-5 28h-9z"/>
 <path fill="#6b4a2f" d="M82 122h9l-2 10h-6zM171 122h9l-1 10h-6z"/>
