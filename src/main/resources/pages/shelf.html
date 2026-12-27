@@ -34,6 +34,7 @@
       <span class="done" th:if="${b.marked != null}"><th:block th:text="${b.recent ? '✓ Недавно скачана' : '✓ Скачана'}"></th:block> <time th:datetime="${b.markedAt}" th:text="${b.marked}"></time></span>
       <span class="soft" th:if="${b.who != null or b.device != null}" th:text="${b.who == null ? b.device : b.device == null ? b.who : b.who + ' · ' + b.device}"></span>
       <span class="soft" th:if="${b.sent != null}" th:text="${'Отправлена по почте ' + b.sent}"></span>
+      <a th:if="${b.url != null}" th:href="${b.url}" target="_blank" rel="noopener noreferrer" th:aria-label="${'Открыть на litres: ' + b.title}">Открыть на litres ↗</a>
       <span class="soft" th:if="${b.hidden}">Скрытая книга, её видите только вы</span>
     </div>
     <div class="take" th:if="${owner}">

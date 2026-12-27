@@ -325,6 +325,15 @@ class ShelfSiteTest {
     }
 
     @Test
+    void aBookLeadsToItsPageAtLitresInANewWindow() {
+        table.store.merge(Map.of("id", "102", "url", "https://www.litres.ru/book/x/hedgehog-102/"));
+        table.store.changed();
+        String page = get("/", READER).body();
+        assertTrue(line(page, "102").contains("<a href=\"https://www.litres.ru/book/x/hedgehog-102/\" target=\"_blank\" rel=\"noopener noreferrer\""));
+        assertFalse(line(page, "101").contains("Открыть на litres"));
+    }
+
+    @Test
     void aChangeOfABookReachesThePage() {
         assertFalse(get("/", READER).body().contains("Новое название"));
         table.store.update("101", Map.of("title", "Новое название"), Set.of());
