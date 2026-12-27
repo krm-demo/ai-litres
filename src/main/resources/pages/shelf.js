@@ -1,0 +1,62 @@
+// The closed shelf: the search in the list, the time of the reader, and a fresh mark after a download or a reset.
+(() => {
+  const list = document.getElementById('books');
+  const q = document.getElementById('q');
+  const count = document.getElementById('count');
+  const words = text => text.toLowerCase().replaceAll('ё', 'е').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+  // ---- the search: every word must be the start of a word of the book
+
+  const books = [...list.children].map(li => ({
+    li, words: words([...li.querySelectorAll('h2, h2 ~ p')].map(e => e.textContent).join(' ')),
+  }));
+  const find = () => {
+    const asked = words(q.value);
+    let found = 0;
+    for (const b of books) {
+      const fits = asked.every(a => b.words.some(w => w.startsWith(a)));
+      b.li.hidden = !fits;
+      if (fits) found++;
+    }
+    count.textContent = !asked.length ? `Книг: ${found}` : found ? `Найдено: ${found}` : 'Ничего не нашлось';
+  };
+  q.addEventListener('input', find);
+  find(); // The browser may bring back an old search with the page.
+
+  // ---- the marks: the server says UTC, the page shows the time of the reader
+
+  const local = root => {
+    for (const t of root.querySelectorAll('time')) {
+      t.textContent = new Date(t.dateTime).toLocaleString('ru',
+        {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'});
+    }
+  };
+  local(list);
+
+  const refresh = async () => {
+    const answer = await fetch('/');
+    if (!answer.ok) return location.reload(); // The session is over.
+    const fresh = new DOMParser().parseFromString(await answer.text(), 'text/html');
+    for (const b of books) {
+      const line = fresh.getElementById(b.li.id)?.querySelector('.take');
+      if (!line) continue;
+      local(line);
+      b.li.querySelector('.take').replaceWith(line);
+    }
+  };
+
+  list.addEventListener('click', async event => {
+    const reset = event.target.closest('.reset');
+    if (reset) {
+      if (!confirm('Убрать отметку о скачивании?')) return;
+      reset.disabled = true;
+      // CloudFront signs the request and needs the SHA-256 of its body, here of an empty one.
+      const answer = await fetch('/reset/' + reset.dataset.id, {method: 'POST', headers:
+        {'x-amz-content-sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'}});
+      if (!answer.ok) alert('Не получилось сбросить отметку. Попробуйте ещё раз.');
+      await refresh();
+    } else if (event.target.closest('.open') && list.dataset.computer === 'true') {
+      setTimeout(refresh, 2000); // The download itself goes on beside the page.
+    }
+  });
+})();

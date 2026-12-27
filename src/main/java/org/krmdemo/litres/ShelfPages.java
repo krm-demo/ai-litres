@@ -1,0 +1,55 @@
+package org.krmdemo.litres;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.Map;
+
+/** The pages of the closed shelf, in Russian: its readers are. They look like those of the library, without its links. */
+final class ShelfPages {
+
+    /** The public site: the covers and the pages of the books are there. */
+    static final String LIBRARY = "https://books.krm-demo.org";
+
+    private final String list = template("shelf");
+    private final String message = template("shelf-message");
+    private final String script = Pages.resource("shelf.js");
+
+    /** {@code skin} is the one chosen on krm-demo.org, or {@code null}; {@code computer} is false for a phone. */
+    String list(String skin, String heading, String email, boolean owner, boolean computer, Shelf.Contents contents) {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("skin", skin);
+        vars.put("heading", heading);
+        vars.put("email", email);
+        vars.put("owner", owner);
+        vars.put("computer", computer);
+        vars.put("books", contents.books());
+        vars.put("files", contents.files());
+        vars.put("library", LIBRARY);
+        return Pages.render(list, Caller.ANONYMOUS, vars).replace("/*SCRIPT*/", script);
+    }
+
+    /** A page with one message and one way on; it names no book and not the heading of the shelf. */
+    String message(String skin, String title, String text, String link, String href) {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("skin", skin);
+        vars.put("title", title);
+        vars.put("message", text);
+        vars.put("link", link);
+        vars.put("href", href);
+        return Pages.render(message, Caller.ANONYMOUS, vars);
+    }
+
+    /** The only script that a page of the shelf may run, for the Content-Security-Policy. */
+    String scriptSource() {
+        return Pages.source(script);
+    }
+
+    private static String template(String name) {
+        // The icon travels inside the page: without a session no address answers with anything but the sign-in.
+        String icon = Base64.getEncoder().encodeToString(Pages.resource("icon.svg").getBytes(StandardCharsets.UTF_8));
+        return Pages.resource(name + ".html").replace("/*ICON*/", icon).replace("<!--HEADER-->", Pages.resource("shelf-header.html"))
+            .replace("/*STYLE*/", Pages.resource("head.css") + Pages.resource("frame.css") + Pages.resource("style.css")
+                + Pages.resource("list.css") + Pages.resource("shelf.css"));
+    }
+}

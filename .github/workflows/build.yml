@@ -59,3 +59,46 @@ jobs:
           aws-region: us-east-1
           mask-aws-account-id: true
       - run: scripts/deploy-main.sh target/ai-litres.jar
+
+  # The closed shelf: the same jar, a stack and a role of its own (infra/bookshelf.yaml). The owner creates that stack;
+  # until then the shelf has no name in the DNS, and there is nothing to deploy.
+  deploy-bookshelf:
+    needs: build
+    if: github.repository == 'krm-demo/ai-litres' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: ai-litres-bookshelf-stack
+      cancel-in-progress: false
+    steps:
+      - id: shelf
+        env:
+          SITE_ROLE: ${{ secrets.AWS_DEPLOY_ROLE }}
+        run: |
+          if ! getent hosts bookshelf.krm-demo.org >/dev/null; then
+            echo "::notice::the shelf has no stack yet, nothing to deploy"
+            exit 0
+          fi
+          ROLE="${SITE_ROLE%/*}/ai-litres-bookshelf-github-deploy"   # in the same AWS account
+          echo "::add-mask::$ROLE"
+          echo "role=$ROLE" >>"$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.shelf.outputs.role
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        if: steps.shelf.outputs.role
+        with:
+          name: ai-litres-jar
+          path: target
+      - uses: aws-actions/configure-aws-credentials@v6
+        if: steps.shelf.outputs.role
+        with:
+          role-to-assume: ${{ steps.shelf.outputs.role }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+      - run: scripts/deploy-main.sh target/ai-litres.jar ai-litres-bookshelf
+        if: steps.shelf.outputs.role

@@ -1,0 +1,216 @@
+package org.krmdemo.litres;
+
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.krmdemo.litres.LibraryApi.Request;
+import org.krmdemo.litres.LibraryApi.Response;
+
+/**
+ * HTTP of the closed shelf, independent of AWS: the sign-in with Google, the page, the downloads. Without a session of
+ * somebody from the {@link ShelfConfig} every address answers with the sign-in page.
+ */
+final class ShelfSite {
+
+    static final String TRY_AGAIN = "Вход не завершился. Попробуйте ещё раз.";
+
+    /** Lives while the visitor is at Google, and ties the answer of Google to this browser. */
+    static final String SIGN_IN_COOKIE = "__Host-shelf-sign-in";
+    private static final Duration SIGN_IN = Duration.ofMinutes(10);
+    private static final Pattern SKIN = Pattern.compile("light|dark|scientific|pulp");
+    private static final Pattern NO_COMPUTER = Pattern.compile("android|iphone|ipad|ipod|mobile|tablet|kindle|silk");
+    private static final Pattern COMPUTER = Pattern.compile("windows|macintosh|linux|cros");
+
+    /** Somebody who signed in and is on the list. */
+    private record Visitor(String email, boolean owner, ShelfConfig config) {
+    }
+
+    private final Shelf shelf;
+    private final Supplier<ShelfConfig> config;
+    private final Supplier<ShelfSecrets> secrets;
+    private final GoogleSignIn google;
+    private final Function<Shelf.BookFile, String> links;
+    private final String site;
+    private final Supplier<Instant> clock;
+    private final ShelfPages pages = new ShelfPages();
+
+    /**
+     * @param config read on every request, so an address that is taken off the list loses its access at once
+     * @param links  makes a short-lived link to a file of the closed bucket
+     * @param site   {@code https://bookshelf.krm-demo.org}, without a slash at the end
+     */
+    ShelfSite(Shelf shelf, Supplier<ShelfConfig> config, Supplier<ShelfSecrets> secrets, GoogleSignIn google,
+              Function<Shelf.BookFile, String> links, String site, Supplier<Instant> clock) {
+        this.shelf = shelf;
+        this.config = config;
+        this.secrets = secrets;
+        this.google = google;
+        this.links = links;
+        this.site = site;
+        this.clock = clock;
+    }
+
+    /** Answers one request; whatever goes wrong becomes an answer too. */
+    Response handle(Request r) {
+        try {
+            return answer(r, r.path());
+        } catch (Refusal e) {
+            return message(r, e.status(), "Не получилось", e.getMessage(), "На полку", "/");
+        } catch (RuntimeException e) {
+            // Logged for CloudWatch, without the visitor; no exception here carries a secret or an address.
+            System.err.println("ERROR " + r.method() + " " + r.path() + ": " + e);
+            return message(r, 500, "Не получилось", "Полка сейчас не отвечает. Попробуйте ещё раз чуть позже.", "На полку", "/");
+        }
+    }
+
+    private Response answer(Request r, String path) {
+        if (path.equals("/login")) {
+            only(r, "GET");
+            String once = HexFormat.of().formatHex(random());
+            return redirect(google.page(secrets.get(), once), ShelfSession.cookie(SIGN_IN_COOKIE, once, SIGN_IN));
+        }
+        if (path.equals("/callback")) {
+            only(r, "GET");
+            return callback(r);
+        }
+        if (path.equals("/logout")) {
+            only(r, "GET");
+            return redirect("/", ShelfSession.signOut());
+        }
+        Optional<Visitor> signedIn = visitor(r);
+        if (signedIn.isEmpty()) {
+            return message(r, 401, "Закрытая полка", "Войдите, чтобы увидеть книги.", "Войти через Google", "/login");
+        }
+        Visitor v = signedIn.get();
+        if (path.equals("/")) {
+            only(r, "GET");
+            return html(200, pages.list(skin(r), v.config().heading(), v.email(), v.owner(), computer(r.headers()),
+                shelf.contents(v.owner())));
+        }
+        if (path.startsWith("/download/file/")) {
+            only(r, "GET");
+            return redirect(links.apply(shelf.file(v.owner(), path.substring("/download/file/".length()))), null);
+        }
+        if (path.startsWith("/download/")) {
+            only(r, "GET");
+            if (!r.method().equals("GET") || "cross-site".equals(r.headers().get("sec-fetch-site"))
+                || r.headers().getOrDefault("sec-purpose", "").contains("prefetch")) {
+                // Nobody pressed the button of the page, so nothing is given and nothing is marked.
+                return redirect("/", null);
+            }
+            return redirect(links.apply(shelf.download(v.owner(), path.substring("/download/".length()),
+                computer(r.headers()))), null);
+        }
+        if (path.startsWith("/reset/")) {
+            only(r, "POST");
+            if (!site.equals(r.headers().get("origin"))) {
+                throw new Refusal(403, "Отметку можно сбросить только на самой полке.");
+            }
+            shelf.reset(v.owner(), path.substring("/reset/".length()));
+            return new Response(204, headers("text/plain; charset=utf-8"), "");
+        }
+        throw new Refusal(404, "Такой страницы нет.");
+    }
+
+    /** Google sent the visitor back. */
+    private Response callback(Request r) {
+        String once = ShelfSession.read(r.headers(), SIGN_IN_COOKIE);
+        String code = r.query().getOrDefault("code", "");
+        if (once.isEmpty() || !once.equals(r.query().get("state")) || code.isEmpty()) {
+            // Too late, cancelled at Google, or not started in this browser.
+            return message(r, 400, "Закрытая полка", TRY_AGAIN, "Войти через Google", "/login");
+        }
+        ShelfSecrets s = secrets.get();
+        String email = google.email(s, code, once);
+        if (config.get().role(email).isEmpty()) {
+            return message(r, 403, "Доступа нет", "Вы вошли как " + email + ", а этого адреса нет в списке читателей полки. "
+                + "Попробуйте другой аккаунт Google или попросите владельца полки добавить этот адрес.", "Выбрать другой аккаунт", "/login");
+        }
+        return redirect("/", ShelfSession.signIn(email, s.cookieKey(), clock.get()));
+    }
+
+    private Optional<Visitor> visitor(Request r) {
+        if (ShelfSession.read(r.headers(), ShelfSession.COOKIE).isEmpty()) {
+            return Optional.empty();
+        }
+        return ShelfSession.email(r.headers(), secrets.get().cookieKey(), clock.get()).flatMap(email -> {
+            ShelfConfig c = config.get();
+            return c.role(email).map(role -> new Visitor(email, role == ShelfConfig.Role.OWNER, c));
+        });
+    }
+
+    /**
+     * Whether the browser says that it runs on a desktop or a laptop: from there the file goes to the Kindle. This is
+     * approximate, an iPad may call itself a Mac.
+     */
+    static boolean computer(Map<String, String> headers) {
+        String browser = headers.getOrDefault("user-agent", "").toLowerCase(Locale.ROOT);
+        return !"?1".equals(headers.get("sec-ch-ua-mobile"))
+            && !headers.getOrDefault("sec-ch-ua-platform", "").toLowerCase(Locale.ROOT).contains("android")
+            && !NO_COMPUTER.matcher(browser).find() && COMPUTER.matcher(browser).find();
+    }
+
+    // -------------------------------------------------------------------------------------------------------- answers
+
+    private Response message(Request r, int status, String title, String text, String link, String href) {
+        return html(status, pages.message(skin(r), title, text, link, href));
+    }
+
+    private Response html(int status, String body) {
+        Map<String, String> h = headers("text/html; charset=utf-8");
+        h.put("content-security-policy", "default-src 'none'; style-src 'unsafe-inline'; font-src https://krm-demo.org; "
+            + "img-src " + ShelfPages.LIBRARY + " data:; connect-src 'self'; script-src " + pages.scriptSource()
+            + "; form-action 'none'; base-uri 'none'; frame-ancestors 'none'");
+        return new Response(status, h, body);
+    }
+
+    private static Response redirect(String location, String cookie) {
+        Map<String, String> h = headers("text/plain; charset=utf-8");
+        h.put("location", location);
+        if (cookie != null) {
+            h.put("set-cookie", cookie);
+        }
+        return new Response(302, h, "");
+    }
+
+    /** Nothing is cached and nothing gets into a search engine. */
+    private static Map<String, String> headers(String contentType) {
+        Map<String, String> h = new LinkedHashMap<>();
+        h.put("content-type", contentType);
+        h.put("cache-control", "no-store");
+        h.put("x-content-type-options", "nosniff");
+        h.put("referrer-policy", "no-referrer");
+        h.put("x-robots-tag", "noindex, nofollow");
+        h.put("strict-transport-security", "max-age=31536000");
+        return h;
+    }
+
+    /** krm-demo.org keeps the chosen skin in a cookie for all its subdomains. */
+    private static String skin(Request r) {
+        Matcher m = SKIN.matcher(ShelfSession.read(r.headers(), "skin"));
+        return m.matches() ? m.group() : null;
+    }
+
+    private static void only(Request r, String method) {
+        if (!r.method().equals(method) && !(method.equals("GET") && r.method().equals("HEAD"))) {
+            throw new Refusal(405, "Так эта страница не открывается.");
+        }
+    }
+
+    private static byte[] random() {
+        byte[] bytes = new byte[32];
+        // Made anew each time: one that is kept would be the same in every copy that starts from the snapshot.
+        new SecureRandom().nextBytes(bytes);
+        return bytes;
+    }
+}

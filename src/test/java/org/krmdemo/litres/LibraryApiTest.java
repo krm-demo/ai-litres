@@ -779,7 +779,7 @@ class LibraryApiTest {
 
     @Test
     void lambdaEventBecomesARequest() {
-        var r = LibraryHandler.request(Map.of(
+        var r = LambdaHttp.request(Map.of(
             "rawPath", BOOKS, "headers", Map.of("Authorization", "Bearer x"),
             "queryStringParameters", Map.of("q", "ёж"),
             "cookies", List.of("a=1", "b=2"),
@@ -791,6 +791,6 @@ class LibraryApiTest {
         assertEquals("a=1; b=2", r.headers().get("cookie"));
         assertEquals("ёж", r.query().get("q"));
         assertEquals("{\"title\":\"Ёж\"}", r.body());
-        assertNull(LibraryHandler.request(Map.of()).body());
+        assertNull(LambdaHttp.request(Map.of()).body());
     }
 }
