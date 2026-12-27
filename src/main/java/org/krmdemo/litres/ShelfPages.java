@@ -3,7 +3,9 @@ package org.krmdemo.litres;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /** The pages of the closed shelf, in Russian: its readers are. They look like those of the library, without its links. */
 final class ShelfPages {
@@ -24,8 +26,11 @@ final class ShelfPages {
         vars.put("email", email);
         vars.put("owner", owner);
         vars.put("computer", computer);
-        vars.put("fresh", contents.fresh());
-        vars.put("taken", contents.taken());
+        vars.put("parts", contents.parts());
+        List<Map<String, Object>> recommended = Stream.of(0, 1).flatMap(p -> contents.parts().get(p).stream()).toList();
+        vars.put("recommended", recommended.size());
+        vars.put("missing", recommended.stream().filter(b -> !(boolean) b.get("downloaded")).count());
+        vars.put("all", contents.parts().stream().mapToInt(List::size).sum());
         vars.put("files", contents.files());
         vars.put("library", LIBRARY);
         return Pages.render(list, Caller.ANONYMOUS, vars).replace("/*SCRIPT*/", script);

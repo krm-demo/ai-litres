@@ -92,6 +92,7 @@ public final class BookFields {
         t.put("indexed_on", Type.DATE);
         t.put("indexed_by", Type.TEXT);
         t.put("description", Type.LONG_TEXT);
+        t.put("recommended", Type.FLAG);
         t.put("is_public", Type.FLAG);
         return t;
     }

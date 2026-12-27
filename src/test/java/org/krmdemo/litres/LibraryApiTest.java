@@ -366,6 +366,18 @@ class LibraryApiTest {
     }
 
     @Test
+    void aBookIsRecommendedUntilTheOwnerSaysNoAndNobodyElseSeesIt() {
+        assertTrue(json(owner("GET", BOOKS + "/101", null)).get("recommended").asBoolean());
+        assertFalse(json(owner("PATCH", BOOKS + "/101", "{\"recommended\": false}")).get("recommended").asBoolean());
+        owner("POST", BOOKS + "/import", "[" + MASTER + "]");
+        assertFalse(json(owner("GET", BOOKS + "/101", null)).get("recommended").asBoolean());
+        for (String url : List.of("/books/101", "/", BOOKS, BOOKS + "/101", "/api/v1/suggestions")) {
+            assertFalse(anonymous(url).body().contains("recommended"), url);
+        }
+        assertEquals(400, owner("PATCH", BOOKS + "/101", "{\"recommended\": \"no\"}").status());
+    }
+
+    @Test
     void aSentBookIsRememberedThroughImportsAndOnlyTheOwnerSeesIt() {
         String sent = """
             [{"litres_id": 101, "title": "Мастер и Маргарита",

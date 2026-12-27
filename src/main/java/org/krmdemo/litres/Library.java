@@ -86,7 +86,7 @@ public final class Library {
     private static final int IMPORT_THREADS = 16;
     /** Fields only the owner sees, even on a public book; {@code my_rating} is for everybody beside the owner's review. */
     static final Set<String> OWNER_ONLY = Set.of("download_links", "is_public", "description", "purchased_at", "status",
-        "is_finished", "read_percent", "finished_on", "last_read_at", "my_rating", "sent");
+        "is_finished", "read_percent", "finished_on", "last_read_at", "my_rating", "sent", "recommended");
     /** Long fields that a list leaves out; one book has them. */
     static final Set<String> DETAILS = Set.of("description", "people", "keywords", "reader_words", "review_ru", "review_en");
     /** What people call the kinds of nature, so that "река Лена" finds the Lena. */
@@ -680,6 +680,11 @@ public final class Library {
         return OWNER_ONLY.contains(field) && !(field.equals("my_rating") && book.get("my_review") != null);
     }
 
+    /** Whether the owner recommends the book to the readers of the closed shelf; a new book is recommended until they say no. */
+    static boolean recommended(Map<String, Object> book) {
+        return !Boolean.FALSE.equals(book.get("recommended"));
+    }
+
     /** A book as the caller sees it: every field in one order, an unknown one as null, status and format filled in. */
     private static Map<String, Object> view(Caller caller, Map<String, Object> book) {
         Map<String, Object> out = new LinkedHashMap<>();
@@ -693,6 +698,7 @@ public final class Library {
         out.computeIfAbsent("source", k -> book.get("litres_id") == null ? null : "litres");
         if (caller == Caller.OWNER) {
             out.computeIfAbsent("status", k -> status(book));
+            out.put("recommended", recommended(book));
             out.put("is_public", Boolean.TRUE.equals(book.get("is_public")));
         }
         return out;

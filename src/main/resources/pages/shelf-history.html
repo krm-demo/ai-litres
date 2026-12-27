@@ -22,10 +22,10 @@
 <thead><tr><th>Когда</th><th>Кто</th><th>Откуда</th><th>Браузер</th></tr></thead>
 <tbody>
 <tr th:each="d : ${downloads}">
-  <td><span th:text="${d.time}"></span><br><span class="soft" th:text="${d.reset != null ? 'отметка сброшена ' + d.reset : d.computer ? 'с компьютера' : 'с телефона или планшета, без отметки'}"></span></td>
-  <td><span th:text="${d.email}"></span><br><span class="soft" th:text="${d.googleId}"></span></td>
+  <td><span th:text="${d.time}"></span><br><span class="soft" th:text="${d.computer ? 'с компьютера' : 'с телефона или планшета, без отметки'}"></span></td>
+  <td><th:block th:if="${d.name != null}"><span th:text="${d.name}"></span><br></th:block><span th:text="${d.email}"></span><br><span class="soft" th:text="${d.googleId}"></span></td>
   <td th:text="${d.ip}"></td>
-  <td class="soft" th:text="${d.userAgent}"></td>
+  <td><span th:text="${d.device}"></span><br><span class="soft" th:text="${d.userAgent}"></span></td>
 </tr>
 </tbody>
 </table>
