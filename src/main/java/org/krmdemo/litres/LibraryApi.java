@@ -247,9 +247,6 @@ public final class LibraryApi {
             String id = path.substring("/authors/".length());
             return html(200, pages.author(caller, library.author(caller, id), library.booksOf(caller, id), language(request)));
         }
-        if (path.equals("/login")) {
-            return allow(html(200, pages.login()), pages.loginScriptSource());
-        }
         if (path.equals("/docs")) {
             return allow(html(200, pages.docs(caller)), SCALAR + " " + pages.docsScriptSource());
         }
@@ -260,18 +257,6 @@ public final class LibraryApi {
         }
         if (path.equals("/openapi.yaml")) {
             return new Response(200, headers("application/yaml; charset=utf-8"), pages.openapi());
-        }
-        if (path.equals("/session")) {
-            // The sign-in page sends the key here as a program would and gets the cookie.
-            Response r = new Response(204, headers("text/plain; charset=utf-8"), "");
-            r.headers().put("set-cookie", ownerKey.signIn(request.headers()));
-            return r;
-        }
-        if (path.equals("/logout")) {
-            Response r = new Response(302, headers("text/plain; charset=utf-8"), "");
-            r.headers().put("location", "/");
-            r.headers().put("set-cookie", OwnerKey.signOut());
-            return r;
         }
         if (path.equals("/health")) {
             return new Response(200, headers("text/plain; charset=utf-8"), "ok");

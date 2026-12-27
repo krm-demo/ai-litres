@@ -29,7 +29,7 @@ final class Pages {
 
     private static final Set<String> NATURE = Set.of("river", "mountains", "sea", "lake", "ocean");
 
-    private static final String SITE_SCRIPT = resource("build.js") + resource("site.js");
+    private static final String SITE_SCRIPT = resource("common.js") + resource("site.js");
 
     /** The fields of the search form. */
     private static final List<String> FIELDS = List.of("q", "title", "author", "genre", "series", "place", "event", "year", "status",
@@ -40,8 +40,6 @@ final class Pages {
     private final String author = template("author");
     private final String stats = template("stats");
     private final String error = template("error");
-    private final String login = template("login");
-    private final String loginScript = resource("login.js");
     private final String docs = template("docs");
     private final String docsScript = resource("docs.js");
     private final String listScript = resource("list.js");
@@ -114,10 +112,6 @@ final class Pages {
         return render(error, Caller.ANONYMOUS, Map.of("status", status, "message", message));
     }
 
-    String login() {
-        return render(login, Caller.ANONYMOUS, Map.of()).replace("/*SCRIPT*/", loginScript);
-    }
-
     /** The page to read and try the API: Scalar over {@link #openapi()}. */
     String docs(Caller caller) {
         return render(docs, caller, Map.of()).replace("/*SCRIPT*/", docsScript);
@@ -128,12 +122,7 @@ final class Pages {
         return openapi;
     }
 
-    /** The script of the sign-in page as a source for the Content-Security-Policy: this script and no other. */
-    String loginScriptSource() {
-        return source(loginScript);
-    }
-
-    /** The scripts that every page has: its own one and the visit counter of krm-demo.org. */
+    /** The scripts that every page has, as sources for the Content-Security-Policy: its own one and the visit counter of krm-demo.org. */
     String siteScriptSources() {
         return source(SITE_SCRIPT) + " " + VISITS + "/visits.js";
     }
@@ -334,7 +323,7 @@ final class Pages {
             .replace("/*FRAME*/", resource("head.css") + resource("frame.css"));
     }
 
-    /** The line about the build that made this program, or nothing when it was made by hand. */
+    /** The end of the last line, about the build that made this program, or nothing when it was made by hand. */
     static String build(String name, String updated) {
         return Pages.class.getResource("/build.json") == null ? "" : build(resource("/build.json"), name, updated);
     }
@@ -344,9 +333,9 @@ final class Pages {
         try {
             Map<?, ?> b = LibraryApi.JSON.readValue(json, Map.class);
             String at = Instant.parse((String) b.get("at")).toString();
-            return "<p class=\"build\"><a href=\"https://github.com/krm-demo/ai-litres/actions/runs/" + Long.parseLong((String) b.get("run"))
+            return " · <a href=\"https://github.com/krm-demo/ai-litres/actions/runs/" + Long.parseLong((String) b.get("run"))
                 + "\" target=\"_blank\" rel=\"noopener noreferrer\">" + name + Long.parseLong((String) b.get("number")) + "</a> · " + updated
-                + " <time datetime=\"" + at + "\">" + at + "</time></p>";
+                + " <time datetime=\"" + at + "\">" + at + "</time>";
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

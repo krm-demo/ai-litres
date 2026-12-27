@@ -151,12 +151,15 @@ the shelf and tells nothing about it.
 | 7.9 | A book is recommended or not (`recommended`); only the owner changes it, on the shelf or through the API. At the start those bought within the last year are recommended; later a book does not lose it by age, and a new book is recommended until the owner says no | live |
 | 7.10 | The whole history of every book: each download with its time, the account of Google (address and id), the IP address and the browser, also from a phone. Only the owner sees it, on a page of its own | live |
 | 7.11 | The loud button «Скачать» stands only at the books that are recommended and not downloaded. The quiet ones are «Скачать ещё раз» at a downloaded book and «Всё равно скачать» at one that is not recommended | live |
-| 7.12 | The order: recommended and not downloaded, then recommended and downloaded, then the others. In each part the last bought book comes first, then the last one on sale at litres, then the last written | live |
+| 7.12 | The order is that of the public site, whatever is recommended or downloaded: the last bought book first; of those bought together the last one on sale at litres, then the last written | live |
 | 7.13 | Two switches beside the search, both on at first: only recommended books, only those not downloaded. When nothing is left, the page says how many are downloaded already | live |
-| 7.14 | A book downloaded within the last day keeps its place and stays on the page, marked as downloaded recently, whatever the second switch says. So one can take many books in a row and then copy all of them to the Kindle | live |
+| 7.14 | A book downloaded within the last day stays on the page, marked as downloaded recently, whatever the second switch says. So one can take many books in a row and then copy all of them to the Kindle | live |
 | 7.15 | A link at every book to its page at litres, which opens in a new window, as on the public site | live |
-| 7.16 | At the bottom the visits of the shelf, from the visit counter of krm-demo.org, and a link to its tips page in a new window. The counter gets only that the list was opened, never a book, a search or a name | next |
-| 7.17 | The last line says when the site was updated: the number of the build, which leads to its run in GitHub, the time of the reader and how long ago that was. The same line is on every page of the public site | next |
+| 7.16 | At the bottom the visits of the shelf, from the visit counter of krm-demo.org, and a link to its tips page in a new window. The counter gets only that the list was opened, never a book, a search or a name | live |
+| 7.17 | The last line says when the site was updated: the number of the build, which leads to its run in GitHub, the time of the reader and how long ago that was. The same line is on every page of the public site, and on both it leads to the API reference and to this repository | live |
+| 7.18 | The skins and the languages, English and Russian, are switched in the header as on krm-demo.org, and a choice there or on the public site is the choice here. Until somebody chooses, the shelf speaks Russian | live |
+| 7.19 | The same menu on both sites: from the public site to the shelf and back. The public site has no sign-in | live |
+| 7.20 | On a narrow screen each of the last lines stays one line: it gets shorter | live |
 
 These rules are from the owner, 27 Dec 2026.
 

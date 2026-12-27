@@ -167,8 +167,8 @@ class McpServerTest {
     void theOpenDoorOfTheLambdaLeadsOnlyToTheMcpServer() {
         Context open = (Context) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {Context.class},
             (p, m, a) -> m.getName().equals("getInvokedFunctionArn") ? "arn:aws:lambda:us-east-1:1:function:ai-litres-api:mcp" : null);
-        assertEquals(404, new LibraryHandler().handleRequest(Map.of("rawPath", "/login"), open).get("statusCode"));
+        assertEquals(404, new LibraryHandler().handleRequest(Map.of("rawPath", "/docs"), open).get("statusCode"));
         assertEquals(405, new LibraryHandler().handleRequest(Map.of("rawPath", "/mcp"), open).get("statusCode"));
-        assertEquals(200, new LibraryHandler().handleRequest(Map.of("rawPath", "/login"), null).get("statusCode"));
+        assertEquals(200, new LibraryHandler().handleRequest(Map.of("rawPath", "/docs"), null).get("statusCode"));
     }
 }

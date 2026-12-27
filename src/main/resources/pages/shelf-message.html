@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" th:attr="data-skin=${skin}">
+<html lang="{{ru|en}}" th:attr="data-skin=${skin}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,5 +17,6 @@
 <p class="message" th:text="${message}"></p>
 <p><a class="open" th:href="${href}" th:text="${link}"></a></p>
 </main>
+<script>/*COMMON*/</script>
 </body>
 </html>

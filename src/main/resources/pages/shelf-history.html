@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" th:attr="data-skin=${skin}">
+<html lang="{{ru|en}}" th:attr="data-skin=${skin}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,16 +13,17 @@
 <body>
 <!--HEADER-->
 <main>
-<p><a href="/">← На полку</a></p>
+<p class="soft who"><span th:text="${email}"></span> · <a href="/logout">{{Выйти|Sign out}}</a></p>
+<p><a href="/">← {{На полку|To the shelf}}</a></p>
 <h1 th:text="${title}"></h1>
-<p class="soft">Все скачивания, последнее сверху. Время Нью-Йорка. Эту страницу видите только вы.</p>
-<p class="note" th:if="${#lists.isEmpty(downloads)}">Эту книгу ещё не скачивали.</p>
+<p class="soft">{{Все скачивания, последнее сверху. Время Нью-Йорка. Эту страницу видите только вы.|All downloads, the last one first. The time is that of New York. Only you see this page.}}</p>
+<p class="note" th:if="${#lists.isEmpty(downloads)}">{{Эту книгу ещё не скачивали.|Nobody has downloaded this book yet.}}</p>
 <div class="wide" th:unless="${#lists.isEmpty(downloads)}">
 <table class="history">
-<thead><tr><th>Когда</th><th>Кто</th><th>Откуда</th><th>Браузер</th></tr></thead>
+<thead><tr><th>{{Когда|When}}</th><th>{{Кто|Who}}</th><th>{{Откуда|From where}}</th><th>{{Браузер|Browser}}</th></tr></thead>
 <tbody>
 <tr th:each="d : ${downloads}">
-  <td><span th:text="${d.time}"></span><br><span class="soft" th:text="${d.computer ? 'с компьютера' : 'с телефона или планшета, без отметки'}"></span></td>
+  <td><span th:text="${when.time(d.downloadedAt)}"></span><br><span class="soft" th:text="${d.computer ? '{{с компьютера|from a computer}}' : '{{с телефона или планшета, без отметки|from a phone or a tablet, without a mark}}'}"></span></td>
   <td><th:block th:if="${d.name != null}"><span th:text="${d.name}"></span><br></th:block><span th:text="${d.email}"></span><br><span class="soft" th:text="${d.googleId}"></span></td>
   <td th:text="${d.ip}"></td>
   <td><span th:text="${d.device}"></span><br><span class="soft" th:text="${d.userAgent}"></span></td>
@@ -31,5 +32,6 @@
 </table>
 </div>
 </main>
+<script>/*COMMON*/</script>
 </body>
 </html>

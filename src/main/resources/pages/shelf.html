@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" th:attr="data-skin=${skin}">
+<html lang="{{ru|en}}" th:attr="data-skin=${skin}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,55 +13,54 @@
 <body>
 <!--HEADER-->
 <main>
+<p class="soft who"><span th:text="${email}"></span> · <a href="/logout">{{Выйти|Sign out}}</a></p>
 <h1 th:text="${heading}"></h1>
-<p class="note" th:unless="${computer}">Похоже, это телефон или планшет. Скачать книгу можно, но отметка о скачивании не появится: она ставится только с компьютера.</p>
-<div class="find"><div class="box"><input id="q" type="search" autocomplete="off" aria-label="Поиск на полке" placeholder="Название, автор или слово из описания"></div>
-<div class="toggles"><label><input type="checkbox" id="only-recommended" checked> Только рекомендованные</label><label><input type="checkbox" id="only-waiting" checked> Только нескачанные</label></div></div>
-<p class="soft" id="count" role="status" th:text="${'Рекомендовано: ' + recommended + ' · из них не скачано: ' + missing + ' · всего на полке: ' + all}"></p>
+<p class="note" th:unless="${computer}">{{Похоже, это телефон или планшет. Скачать книгу можно, но отметка о скачивании не появится: она ставится только с компьютера.|This looks like a phone or a tablet. You can download a book, but it will not be marked as downloaded: only a computer does that.}}</p>
+<div class="find"><div class="box"><input id="q" type="search" autocomplete="off" aria-label="{{Поиск на полке|Search the shelf}}" placeholder="{{Название, автор или слово из описания|Title, author or a word of the description}}"></div>
+<div class="toggles"><label><input type="checkbox" id="only-recommended" checked> {{Только рекомендованные|Only recommended}}</label><label><input type="checkbox" id="only-waiting" checked> {{Только нескачанные|Only not downloaded}}</label></div></div>
+<p class="soft" id="count" role="status" th:text="${'{{Рекомендовано|Recommended}}: ' + recommended + ' · {{из них не скачано|not downloaded of them}}: ' + missing + ' · {{всего на полке|all on the shelf}}: ' + all}"></p>
 <p class="note" id="none" hidden></p>
 <div id="shelf" th:data-computer="${computer}">
-<section th:each="books, part : ${parts}" th:attr="hidden=${part.index > 0 ? 'hidden' : null}">
-<h2 class="part" th:text="${part.index == 0 ? 'Рекомендованные, ещё не скачаны' : part.index == 1 ? 'Рекомендованные, уже скачаны или отправлены по почте' : 'Остальные'}"></h2>
 <ol class="books shelf">
   <li th:each="b : ${books}" th:id="${'b-' + b.id}" th:class="${b.cover != null ? 'has-cover' : null}" th:attr="data-recommended=${b.recommended ? 'yes' : 'no'},data-waiting=${b.waiting ? 'yes' : 'no'},data-downloaded=${b.downloaded ? 'yes' : 'no'},hidden=${b.recommended and b.waiting ? null : 'hidden'}">
     <a class="cover" th:if="${b.cover != null}" th:href="${library + '/books/' + b.id}" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><img alt="" loading="lazy" decoding="async" th:src="${library + fmt.picture(b.cover, 160)}" th:srcset="${library + fmt.picture(b.cover, 320) + ' 2x'}" th:width="${b.cover.width}" th:height="${b.cover.height}"></a>
     <div>
     <h2><a th:href="${library + '/books/' + b.id}" target="_blank" rel="noopener noreferrer" th:text="${b.title}"></a></h2>
     <p class="soft" th:if="${b.authors != null}" th:text="${#strings.listJoin(b.authors, ', ')}"></p>
-    <p th:if="${b.review != null}" th:text="${b.review}"></p>
-    <div class="take" th:with="text=${b.downloaded ? 'Скачать ещё раз' : b.recommended ? 'Скачать' : 'Всё равно скачать'}">
+    <p th:if="${b.{{review_ru|review_en}} != null}" th:text="${b.{{review_ru|review_en}}}"></p>
+    <div class="take" th:with="text=${b.downloaded ? '{{Скачать ещё раз|Download again}}' : b.recommended ? '{{Скачать|Download}}' : '{{Всё равно скачать|Download anyway}}'}">
       <a th:class="${b.recommended and !b.downloaded ? 'open' : 'again'}" th:href="${'/download/' + b.id}" th:aria-label="${text + ': ' + b.title}" th:text="${text}"></a>
-      <span class="done" th:if="${b.marked != null}"><th:block th:text="${b.recent ? '✓ Недавно скачана' : '✓ Скачана'}"></th:block> <time th:datetime="${b.markedAt}" th:text="${b.marked}"></time></span>
+      <span class="done" th:if="${b.markedAt != null}"><th:block th:text="${b.recent ? '✓ {{Недавно скачана|Downloaded recently}}' : '✓ {{Скачана|Downloaded}}'}"></th:block> <time th:datetime="${b.markedAt}" th:text="${when.time(b.markedAt)}"></time></span>
       <span class="soft" th:if="${b.who != null or b.device != null}" th:text="${b.who == null ? b.device : b.device == null ? b.who : b.who + ' · ' + b.device}"></span>
-      <span class="soft" th:if="${b.sent != null}" th:text="${'Отправлена по почте ' + b.sent}"></span>
-      <a th:if="${b.url != null}" th:href="${b.url}" target="_blank" rel="noopener noreferrer" th:aria-label="${'Открыть на litres: ' + b.title}">Открыть на litres ↗</a>
-      <span class="soft" th:if="${b.hidden}">Скрытая книга, её видите только вы</span>
+      <span class="soft" th:if="${b.sent != null}" th:text="${'{{Отправлена по почте|Sent by email}} ' + when.day(b.sent)}"></span>
+      <a th:if="${b.url != null}" th:href="${b.url}" target="_blank" rel="noopener noreferrer" th:aria-label="${'{{Открыть на litres|Open on litres}}: ' + b.title}">{{Открыть на litres|Open on litres}} ↗</a>
+      <span class="soft" th:if="${b.hidden}">{{Скрытая книга, её видите только вы|A hidden book, only you see it}}</span>
     </div>
     <div class="take" th:if="${owner}">
-      <span class="soft" th:if="${b.bought != null}" th:text="${'Куплена ' + b.bought}"></span>
-      <button type="button" class="change" th:attr="data-path=${(b.recommended ? '/unrecommend/' : '/recommend/') + b.id}" th:aria-label="${(b.recommended ? 'Не рекомендовать: ' : 'Рекомендовать: ') + b.title}" th:text="${b.recommended ? 'Не рекомендовать' : 'Рекомендовать'}"></button>
-      <a class="soft" th:if="${b.history}" th:href="${'/history/' + b.id}" th:aria-label="${'История скачиваний: ' + b.title}">История</a>
-      <button type="button" class="change" th:if="${b.history}" th:attr="data-path=${'/clear/' + b.id},data-ask=${'Удалить все записи о скачивании этой книги? Вернуть их нельзя.' + (b.sent != null ? ' Она отправлена по почте, поэтому всё равно останется среди скачанных.' : '')}" th:aria-label="${'Очистить историю скачиваний: ' + b.title}">Очистить историю</button>
+      <span class="soft" th:if="${b.bought != null}" th:text="${'{{Куплена|Bought}} ' + when.day(b.bought)}"></span>
+      <button type="button" class="change" th:attr="data-path=${(b.recommended ? '/unrecommend/' : '/recommend/') + b.id}" th:aria-label="${(b.recommended ? '{{Не рекомендовать|Do not recommend}}: ' : '{{Рекомендовать|Recommend}}: ') + b.title}" th:text="${b.recommended ? '{{Не рекомендовать|Do not recommend}}' : '{{Рекомендовать|Recommend}}'}"></button>
+      <a class="soft" th:if="${b.history}" th:href="${'/history/' + b.id}" th:aria-label="${'{{История скачиваний|History of the downloads}}: ' + b.title}">{{История|History}}</a>
+      <button type="button" class="change" th:if="${b.history}" th:attr="data-path=${'/clear/' + b.id},data-ask=${'{{Удалить все записи о скачивании этой книги? Вернуть их нельзя.|Delete the whole download history of this book? It cannot be brought back.}}' + (b.sent != null ? ' {{Она отправлена по почте, поэтому всё равно останется среди скачанных.|The book was sent by email, so it still counts as downloaded.}}' : '')}" th:aria-label="${'{{Очистить историю скачиваний|Clear the history of the downloads}}: ' + b.title}">{{Очистить историю|Clear the history}}</button>
     </div>
     </div>
   </li>
 </ol>
-</section>
 </div>
 <details class="more" th:if="${!#lists.isEmpty(files)}">
-  <summary th:text="${'Файлы без книги в библиотеке: ' + #lists.size(files)}"></summary>
-  <p class="soft">Их видите только вы, отметки у них нет.</p>
+  <summary th:text="${'{{Файлы без книги в библиотеке|Files without a book in the library}}: ' + #lists.size(files)}"></summary>
+  <p class="soft">{{Их видите только вы, отметки у них нет.|Only you see them, and they get no mark.}}</p>
   <ul class="lost">
     <li th:each="f : ${files}"><a th:href="${'/download/file/' + f.sha256}" th:text="${f.title}"></a><span class="soft" th:if="${!#lists.isEmpty(f.authors)}" th:text="${' · ' + #strings.listJoin(f.authors, ', ')}"></span></li>
   </ul>
 </details>
 </main>
 <footer>
-<p class="tip-line"><a href="https://krm-demo.org/tips.ru.html?from=bookshelf" target="_blank" rel="noopener noreferrer">Понравилась полка? Забашлять её автору →</a></p>
-<p class="visits" id="visits">Посещения полки</p>
-<!--BUILD-->
+<p class="tip-line"><a href="https://krm-demo.org/tips.{{ru|en}}.html?from=bookshelf" target="_blank" rel="noopener noreferrer">{{Понравилась полка? Забашлять её автору|Like the shelf? Tip its author}} →</a></p>
+<p class="visits" id="visits"><span>{{Посещения полки|Shelf visits}}</span></p>
+<p id="build"><a href="https://books.krm-demo.org/docs">API</a> · <a href="https://github.com/krm-demo/ai-litres" target="_blank" rel="noopener noreferrer">GitHub</a><!--BUILD--></p>
 </footer>
 <script src="https://visits.krm-demo.org/visits.js" defer></script>
+<script>/*COMMON*/</script>
 <script>/*SCRIPT*/</script>
 </body>
 </html>

@@ -134,7 +134,7 @@ This is **not IAM**. AWS does not know who you are when you open the site; our c
 
 | Visitor | Proof | May |
 |---|---|---|
-| You | the key from `~/.config/ai-litres/key`; a browser keeps it in a cookie after `/login` | see and change everything |
+| You | the key from `~/.config/ai-litres/key`, in the header `Authorization` | see and change everything |
 | Anybody else | nothing | read the books marked `is_public`, today none |
 
 The Lambda works with the same `FunctionRole` for both. IAM would let it delete a book for a stranger; `OwnerKey` and
