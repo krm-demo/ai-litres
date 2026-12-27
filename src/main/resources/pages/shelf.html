@@ -18,7 +18,7 @@
   <summary aria-label="{{Телефон или планшет: об отметке о скачивании|Phone or tablet: about the mark of a download}}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect th:attr="x=${tablet ? 3 : 6},width=${tablet ? 18 : 12}" y="2" height="20" rx="2.5"/><path d="M10.5 18.5h3"/></svg></summary>
   <div class="note">
     <p>{{Похоже, это телефон или планшет. Скачать книгу можно, но отметка о скачивании не появится: она ставится только с компьютера.|This looks like a phone or a tablet. You can download a book, but it will not be marked as downloaded: only a computer does that.}}</p>
-    <p class="soft" th:if="${device != null}">{{Устройство и браузер|Device and browser}}: <span id="model" th:text="${device}"></span></p>
+    <p th:if="${device != null}">{{Устройство и браузер|Device and browser}}: <span id="model" th:text="${device}"></span></p>
   </div>
 </details>
 <p class="soft who"><span th:text="${email}"></span> · <a href="/logout">{{Выйти|Sign out}}</a></p>
