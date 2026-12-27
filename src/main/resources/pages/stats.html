@@ -12,7 +12,7 @@
 <body>
 <!--HEADER-->
 <main>
-<h1 th:text="${s.year == null ? '{{Итоги|Totals}}' : '{{Куплено в|Books bought in}} ' + s.year}"></h1>
+<h1 th:text="${s.year == null ? '{{Статистика|Statistics}}' : '{{Куплено в|Books bought in}} ' + s.year}"></h1>
 <p><strong th:text="${fmt.books(s.total)}"></strong><span th:if="${s.year != null}"> · <a href="/stats">{{все годы|all years}}</a></span></p>
 <div class="columns">
   <section th:if="${owner}"><h2>{{Чтение|Status}}</h2><table><tr th:each="e : ${s.by_status}"><td><a th:href="${'/?status=' + e.key + (s.year == null ? '' : '&amp;year=' + s.year)}" th:text="${fmt.word(e.key)}"></a></td><td th:text="${e.value}"></td></tr></table></section>
