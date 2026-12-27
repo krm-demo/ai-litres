@@ -126,12 +126,12 @@ final class ShelfSite {
         }
         if (path.equals("/history")) {
             only(r, "GET");
-            return html(200, pages.history(look(r), v.account().email(), v.owner(), shelf.history(v.owner(), v.config()::name),
+            return html(200, pages.history(look(r), v.account().email(), v.owner(), device(r.headers()), shelf.history(v.owner(), v.config()::name),
                 shelf.contents(v.owner(), v.config()::name)));
         }
         if (path.startsWith("/history/")) {
             only(r, "GET");
-            return html(200, pages.history(look(r), v.account().email(), v.owner(),
+            return html(200, pages.history(look(r), v.account().email(), v.owner(), device(r.headers()),
                 shelf.history(v.owner(), path.substring("/history/".length()), v.config()::name)));
         }
         Matcher change = CHANGE.matcher(path);

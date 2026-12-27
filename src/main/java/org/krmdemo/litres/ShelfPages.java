@@ -83,9 +83,7 @@ final class ShelfPages {
         vars.put("heading", heading);
         vars.put("email", email);
         vars.put("owner", owner);
-        vars.put("computer", device.computer());
-        vars.put("tablet", device.tablet());
-        vars.put("device", device.name());
+        help(vars, device);
         vars.put("books", contents.books());
         List<Map<String, Object>> recommended = recommended(contents);
         long missing = recommended.stream().filter(b -> !(boolean) b.get("downloaded")).count();
@@ -99,6 +97,13 @@ final class ShelfPages {
         return render(words(look).list(), look, vars).replace("/*SCRIPT*/", words(look).script());
     }
 
+    /** For the help in the menu. */
+    private static void help(Map<String, Object> vars, Device device) {
+        vars.put("computer", device.computer());
+        vars.put("tablet", device.tablet());
+        vars.put("device", device.name());
+    }
+
     private static List<Map<String, Object>> recommended(Shelf.Contents contents) {
         return contents.books().stream().filter(b -> (boolean) b.get("recommended")).toList();
     }
@@ -109,7 +114,7 @@ final class ShelfPages {
     }
 
     /** The downloads of the whole shelf, book by book. */
-    String history(Look look, String email, boolean owner, List<Map<String, Object>> books, Shelf.Contents contents) {
+    String history(Look look, String email, boolean owner, Device device, List<Map<String, Object>> books, Shelf.Contents contents) {
         Map<String, Object> vars = new HashMap<>();
         vars.put("one", false);
         vars.put("books", books);
@@ -118,16 +123,17 @@ final class ShelfPages {
         vars.put("recommended", recommended(contents).size());
         vars.put("mailed", contents.books().stream().filter(b -> b.get("sent") != null).count());
         vars.put("sent", lastSent(contents.books()));
-        return historyPage(look, email, owner, vars);
+        return historyPage(look, email, owner, device, vars);
     }
 
     /** The downloads of one book. */
-    String history(Look look, String email, boolean owner, Map<String, Object> book) {
-        return historyPage(look, email, owner, new HashMap<>(Map.of("one", true, "books", List.of(book),
+    String history(Look look, String email, boolean owner, Device device, Map<String, Object> book) {
+        return historyPage(look, email, owner, device, new HashMap<>(Map.of("one", true, "books", List.of(book),
             "empty", ((List<?>) book.get("downloads")).isEmpty())));
     }
 
-    private String historyPage(Look look, String email, boolean owner, Map<String, Object> vars) {
+    private String historyPage(Look look, String email, boolean owner, Device device, Map<String, Object> vars) {
+        help(vars, device);
         vars.put("skin", look.skin());
         vars.put("when", words(look).when());
         vars.put("email", email);

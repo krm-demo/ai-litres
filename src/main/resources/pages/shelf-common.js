@@ -1,4 +1,4 @@
-// What the list and the history of the closed shelf share: the time of the reader, and the buttons of the owner.
+// What the list and the history of the closed shelf share: the time of the reader, the buttons of the owner, and the help.
 const shelfPage = (() => {
   const lang = document.documentElement.lang;
   const form = lang === 'ru' ? {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'}
@@ -20,6 +20,40 @@ const shelfPage = (() => {
     if (!answer?.ok) alert('{{Не получилось. Попробуйте ещё раз.|This did not work. Please try again.}}');
     return Boolean(answer?.ok);
   };
+
+  // ---- the help in the menu: a touch elsewhere or Escape closes it
+
+  const by = id => document.getElementById(id);
+  const help = by('help');
+  document.addEventListener('click', event => {
+    if (!help.contains(event.target)) help.open = false;
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !help.open) return;
+    help.open = false;
+    help.querySelector('summary').focus();
+  });
+
+  // On a phone or a tablet a dot stands at the icon until the help was opened once in this browser.
+  const read = 'shelf-help-read';
+  const kept = work => {
+    try {
+      return work();
+    } catch {
+      return null; // The browser keeps nothing.
+    }
+  };
+  by('unread').hidden = help.querySelector('.sheet').dataset.computer === 'true' || kept(() => localStorage.getItem(read)) !== null;
+  help.addEventListener('toggle', () => {
+    if (!help.open) return;
+    by('unread').hidden = true;
+    kept(() => localStorage.setItem(read, 'yes'));
+  });
+
+  // Chrome on Android tells the model only when asked, Safari and Firefox never do. It is shown here and sent nowhere.
+  navigator.userAgentData?.getHighEntropyValues(['model']).then(({model}) => {
+    if (model) by('model')?.prepend(model.replace(/^SM-/, 'Samsung $&') + ', ');
+  }).catch(() => {});
 
   return {lang, local, change};
 })();
