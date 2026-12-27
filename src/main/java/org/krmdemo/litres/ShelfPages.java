@@ -38,7 +38,7 @@ final class ShelfPages {
 
         Words(boolean russian) {
             this(template("shelf", russian), template("shelf-history", russian), template("shelf-message", russian),
-                script("shelf", russian), script("shelf-history", russian), new When(russian), new Pages.Format(russian));
+                scripts("shelf", russian), scripts("shelf-history", russian), new When(russian), new Pages.Format(russian));
         }
     }
 
@@ -157,7 +157,7 @@ final class ShelfPages {
         return Pages.render(template, Caller.ANONYMOUS, words(look).format(), vars).replace("/*COMMON*/", COMMON);
     }
 
-    private static String script(String name, boolean russian) {
+    private static String scripts(String name, boolean russian) {
         return Pages.say(Pages.resource("shelf-common.js") + Pages.resource(name + ".js"), russian);
     }
 
