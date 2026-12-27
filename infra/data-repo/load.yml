@@ -6,13 +6,14 @@ name: Load
 # After a push to main it sends the changed files to the library, with the import scripts of krm-demo/ai-litres:
 #   books/*.json            arrays of books or of some fields of them     scripts/import.sh
 #   reviews/<name>/*.json   reviews of other readers                      scripts/import-reviews.sh
-# By hand (Actions > Load > Run workflow): the same for files that did not change, and pictures. Pictures are too big for
-# git: a release of the private repository holds them as pictures.tar with the folder pictures/ (scripts/pictures.py).
+#   pictures/*.tar          pictures up to about 50 MB, with the folder pictures/ on top (scripts/pictures.py)
+# By hand (Actions > Load > Run workflow): the same for files that did not change, and more pictures than git should hold:
+# a release of the private repository has them as pictures.tar.
 # The texts about the authors are public, so they come from ai-litres itself (scripts/import-authors.sh).
 on:
   push:
     branches: [main]
-    paths: ['books/**', 'reviews/**']
+    paths: ['books/**', 'reviews/**', 'pictures/**']
   workflow_dispatch:
     inputs:
       files:
@@ -52,22 +53,33 @@ jobs:
           ref: main
           path: app
       - name: Get the pictures
-        if: inputs.pictures != ''
+        id: pictures
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.pictures }}
+          BEFORE: ${{ github.event.before }}
         run: |
           mkdir unpacked
-          gh release download "$TAG" --pattern pictures.tar --dir "$RUNNER_TEMP"
-          tar -xf "$RUNNER_TEMP/pictures.tar" -C unpacked
+          if [ "$TAG" ]; then
+            gh release download "$TAG" --pattern pictures.tar --dir "$RUNNER_TEMP"
+            tar -xf "$RUNNER_TEMP/pictures.tar" -C unpacked
+          elif [ "$GITHUB_EVENT_NAME" = push ]; then
+            git cat-file -e "$BEFORE^{commit}" 2>/dev/null || BEFORE=$(git hash-object -t tree /dev/null)   # the first push
+            git diff --name-only --diff-filter=AMR "$BEFORE" HEAD -- 'pictures/*.tar' | while read -r FILE; do
+              tar -xf "$FILE" -C unpacked
+            done
+          fi
+          COUNT=$(find unpacked -name '*.webp' | wc -l)
+          echo "$COUNT pictures"
+          echo "count=$COUNT" >>"$GITHUB_OUTPUT"
       - uses: aws-actions/configure-aws-credentials@v6
-        if: inputs.pictures != ''
+        if: steps.pictures.outputs.count > 0
         with:
           role-to-assume: ${{ secrets.AWS_PICTURES_ROLE }}
           aws-region: us-east-1
           mask-aws-account-id: true
       - name: Send the pictures
-        if: inputs.pictures != ''
+        if: steps.pictures.outputs.count > 0
         run: |
           BUCKET="ai-litres-pictures-$(aws sts get-caller-identity --query Account --output text)"
           # A file never changes under its name, so the size is enough to compare, and everybody may keep it for a year.

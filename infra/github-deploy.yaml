@@ -98,6 +98,10 @@ Resources:
                 Effect: Allow
                 Action:
                   - lambda:AddPermission
+                  - lambda:CreateAlias
+                  - lambda:CreateFunctionUrlConfig
+                  - lambda:DeleteAlias
+                  - lambda:DeleteFunctionUrlConfig
                   - lambda:Get*
                   - lambda:List*
                   - lambda:PublishVersion

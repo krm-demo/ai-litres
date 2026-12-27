@@ -1,6 +1,6 @@
 # My Library: REST API and MCP server
 
-Status: the core library, the REST API and the HTML pages are written; the MCP server is on hold. The API is in [README.md](README.md).
+Status: the core library, the REST API, the HTML pages and the MCP server are written. The API is in [README.md](README.md).
 What the service must do, including search by place and period and what is left for later: [requirements.md](requirements.md).
 
 ## Goal
@@ -14,7 +14,7 @@ Answer questions about my personal book collection (bought mostly on Litres):
 The same answers must be available in two ways:
 
 1. a REST API on my own domain
-2. an MCP server, so that I and people I invite can ask from Claude, ChatGPT or Gemini
+2. an MCP server, so that anybody who connects it can ask from Claude, ChatGPT or Gemini
 
 Second goal: a small, complete example of one service exposed through both REST and MCP.
 
@@ -48,11 +48,12 @@ An unknown date stays empty and is reported as "unknown". It is never guessed.
 
 | Core function | REST | MCP tool |
 |---|---|---|
-| Find a book by title and/or author | `GET /api/v1/books/search?title=&author=` | `find_book` |
-| List books by author, year, status | `GET /api/v1/books?author=&year=&status=` | `list_books` |
-| Totals for a year | `GET /api/v1/stats?year=` | `reading_stats` |
+| Find a book by title and/or author | `GET /api/v1/books/search?title=&author=` | `search_books` |
+| Find books by anything known about them, list by filters | `GET /api/v1/books?q=&author=&place=` | `search_books` |
+| Read one book | `GET /api/v1/books/{id}` | `get_book` |
+| Totals for a year | `GET /api/v1/stats?year=` | |
 
-`find_book` must handle:
+`search_books` must handle:
 
 - Russian and English titles ("Мастер и Маргарита" / "Master and Margarita")
 - typos, letter case, and е/ё
@@ -78,7 +79,7 @@ An unknown date stays empty and is reported as "unknown". It is never guessed.
 1. **Core, local.** Database, 20 sample books, `find_book`, tests.
    Done when Russian, English and misspelled titles all find the right book.
 2. **REST API, local.** Done when the three endpoints work and OpenAPI docs are generated.
-3. **MCP server, local.** Done when Claude answers "do I have ...?" through `find_book`.
+3. **MCP server, local.** Done when Claude answers "do I have ...?" through `search_books`.
 4. **Real data.** Import the full list. Done when totals match Litres.
 5. **Hosting.** Public HTTPS address on my domain. Done when an invited person connects and gets an answer.
 6. **Login.** Done when an invited person sees more than an anonymous caller does.

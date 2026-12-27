@@ -85,6 +85,7 @@ public final class BookFields {
         t.put("events", Type.EVENTS);
         t.put("people", Type.PEOPLE);
         t.put("keywords", Type.KEYWORDS);
+        t.put("reader_words", Type.TEXTS);
         t.put("review_ru", Type.LONG_TEXT);
         t.put("review_en", Type.LONG_TEXT);
         t.put("index_basis", Type.BASIS);

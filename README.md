@@ -4,15 +4,15 @@
 
 Ask about a personal book library: is this book in it, when was it bought, has it been read?
 
-One AWS Lambda (Java 21) over two DynamoDB tables answers in two ways:
+One AWS Lambda (Java 21) over three DynamoDB tables answers in three ways:
 
 - **REST API** with JSON, for websites, apps and scripts: read, add, change and delete books
 - **HTML pages** for people, made with [th-tool](https://github.com/krm-demo/core-utils)
+- **MCP server** for AI assistants such as Claude, ChatGPT and Gemini: [below](#ai-assistants)
 
 It runs at https://books.krm-demo.org.
 
-An **MCP server** for AI assistants such as Claude, ChatGPT and Gemini is the next step: see [PROJECT.md](PROJECT.md)
-for the architecture, privacy rules and stages.
+The architecture, privacy rules and stages are in [PROJECT.md](PROJECT.md).
 
 The service stores only facts about books (title, author, dates, reading status). It never shares book files ([the owner's own](#the-book-files) are kept apart from it), and it never needs Litres credentials. The people on a private list take files from a separate [closed shelf](#the-closed-shelf).
 
@@ -58,8 +58,33 @@ curl -s -X PATCH "$URL/api/v1/books/101" -H "Authorization: Bearer $KEY" -H 'Con
 
 **The context search** (`q`) finds books by their titles, people, places, times, events and reviews: `Крым 1941-1945`,
 `шпион 1970-е`, `Japan 17th century`. Every word must be found somewhere, in any grammatical form (Russian words are
-compared by their stems), and may be only started. The index is built in the memory of the Lambda from the table
+compared by their stems), and may be only started. When no book has every word of a longer description, such as `Лыков с
+помощником вверх по Лене`, the ones with most of it come back with `"match": "partial"`; a rare word counts more than a common one. The index is built in the memory of the Lambda from the table
 ([ContextIndex](src/main/java/org/krmdemo/litres/ContextIndex.java)); a search takes a few milliseconds.
+
+### AI assistants
+
+The [MCP](https://modelcontextprotocol.io) server is at `https://books.krm-demo.org/mcp`. Anybody may connect it, without a
+sign-in. It only reads and knows no key: it shows what a visitor of the site sees.
+
+| Tool | What it does |
+|---|---|
+| `search_books` | Finds books by anything known about them (`query`), by `title`, `author`, `place`, `event`, `genre` and the years described. Says how well they match, and gives the links |
+| `get_book` | Everything about one book, with its review |
+
+| Assistant | How to connect (checked on 26 Dec 2026) |
+|---|---|
+| Claude | Settings → Connectors → add a custom connector with the address, sign-in "No sign-in". Every plan; the free one allows one such connector |
+| ChatGPT | On the web: Plugins → + → add a custom MCP server, "No authentication". Not on every plan |
+| Gemini | gemini.google.com → Settings → Connected Apps → add a custom app. Google asks for a personal account, age 18+, the US, English and History turned on. Its help does not say whether a server without a sign-in is accepted |
+
+Google Search and its AI Mode have no such setting. The server speaks MCP 2026-07-28 and the versions from 2025-03-26 to 2025-11-25
+([McpServer](src/main/java/org/krmdemo/litres/McpServer.java)), without an SDK: it has two tools and keeps no sessions.
+
+```bash
+curl -s https://books.krm-demo.org/mcp -H 'content-type: application/json' -d '{"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+  "params": {"name": "search_books", "arguments": {"query": "Лыков с помощником вверх по Лене"}}}'
+```
 
 **Pages:** `/` (the best rated books, search while typing, filters), `/books/{id}`, `/stats`. `/docs` (the API reference, where requests can be
 tried; its viewer Scalar comes from the jsDelivr CDN, pinned by hash). `/login` asks for the key and keeps the browser
@@ -93,6 +118,7 @@ nothing is written per request.
 | `gist`, `review_ru`, `review_en` | One sentence and a review, written by an AI model |
 | `places`, `periods`, `people`, `keywords`, `setting` | What the book describes: where, when and who. Years BCE are negative. The `kind` of a place tells a city from a `river`, `mountains`, a `sea` or a `lake` |
 | `events` | Historical events in the book: a list of `{id, names, kind, from, to, within, role}`. `within` names the larger events, so a search for the Second World War also finds the books about Stalingrad. `role` is `main`, `episode` or `mentioned` (found by a search, not shown) |
+| `reader_words` | Up to 40 words that several litres readers used about this book and few used about others: heroes, places, things of the plot. Counted by a program, for the search |
 | `index_basis`, `indexed_on`, `indexed_by` | What the model worked from (`full_text`, `text_names` or `description`), when, and which model |
 | `description` | The publisher's text; searched, but shown only to the owner |
 | `is_public` | Visible to everybody; false unless set |
@@ -124,6 +150,7 @@ Package `org.krmdemo.litres`:
 | `ReviewStore` | The reviews of the readers in a table of their own, one item per page of a book |
 | `AuthorStore`, `AuthorFields` | The authors in a table of their own, and the checks of their fields |
 | `BookStore`, `DynamoBookStore` | The table: one item per book. A change writes only its own fields, so two edits do not undo each other |
+| `McpServer` | The MCP server for AI assistants: the protocol and its two tools |
 | `LibraryApi`, `Pages`, `OwnerKey` | HTTP and JSON; th-tool templates in `src/main/resources/pages`; the owner's key |
 | `LambdaCalls`, `CloudWatchCalls` | How often the Lambda was called; asked from CloudWatch at most every 10 minutes |
 | `openapi.yaml` (resources) | The description of the REST API; `OpenApiTest` compares it with the code |
@@ -159,6 +186,10 @@ scripts/import.sh <url> details.json
 # rivers, mountains and historical events, counted in the texts of the books: only for new books or new names
 scripts/count-names.py <folder with *.txt.zip> > counts.json
 scripts/tag-names.py counts.json               # writes them into library/index.json; then build the details as above
+
+# words of the readers for the search, counted in their reviews
+scripts/reader-words.py reviews.jsonl.gz > reader-words.json
+scripts/import.sh <url> reader-words.json
 
 # the owner's own reviews at litres: they are only in the table, not in this repository
 scripts/my-reviews.sh my-reviews.json > mine.json
@@ -221,8 +252,9 @@ certificate or the CloudFront plan. An update that needs more fails, and CloudFo
 
 **The data** is private, so it is in the private repository `krm-demo/ai-litres-data`, with its own workflow
 ([the original](infra/data-repo/load.yml)). A push of `books/*.json` or `reviews/<name>/*.json` to its `main` imports these
-files. Pictures go into a release of that repository, and the workflow is started by hand with its tag. The owner's key is
-the secret `LIBRARY_KEY` there, never here.
+files, and a push of `pictures/*.tar` (up to about 50 MB) uploads the pictures. A bigger set of pictures goes into a release
+of that repository, and the workflow is started by hand with its tag. The owner's key is the secret `LIBRARY_KEY` there,
+never here.
 
 ### The book files
 

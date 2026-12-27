@@ -40,7 +40,7 @@ wins; the old row is changed, not left beside it.
 | 1.3 | Add, change and delete a book | live |
 | 1.4 | Give the same answers as JSON (REST) and as HTML pages | live |
 | 1.5 | Describe the API on a page where requests can be tried | live |
-| 1.6 | Answer AI assistants through an MCP server | on hold |
+| 1.6 | Answer AI assistants through an MCP server, which anybody can connect without a sign-in. It only reads, and shows what a visitor may see (decided on 26 Dec 2026) | live |
 | 1.7 | Show the litres rating on the 5-point scale, with the number of votes | live |
 | 1.8 | Show the owner their own stars next to it (proposed) | live |
 | 1.9 | Show the LiveLib rating too (proposed) | next |
@@ -89,6 +89,8 @@ They win over litres: the priority of litres in 1.12 is about the content of a b
 | 3.8 | Rivers (Volga, Lena, Amazon) and mountains (Caucasus, Carpathians, Alps) are attributes of a Book, and can be searched like cities and countries | live |
 | 3.9 | Historical events are attributes of a Book, and can be searched: the Second World War, the Napoleonic Wars, the Crimean War | live |
 | 3.10 | A well-known battle may be a part of a larger event: Stalingrad belongs to the Second World War. A search for the war also finds the books about the battle (the last part is proposed) | live |
+| 3.11 | Find a book by a loose description of its plot, for people and for AI assistants alike: "Лыков с помощником вверх по Лене". When no book has every word, show those that have most of them (the last part is proposed) | live |
+| 3.12 | The words that several litres readers used about a book help to find it. Only single words are kept, no text of a review (proposed) | live |
 
 For fantasy and science fiction the place and the period may stay unknown. Unknown is empty, never guessed.
 

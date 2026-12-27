@@ -16,6 +16,7 @@ its own Lambda and role: [the last part](#the-closed-shelf-a-stack-of-its-own).
 | CloudFront | `books.krm-demo.org` | No. It signs its requests as the service `cloudfront.amazonaws.com` | Everybody, after the firewall |
 | Firewall (WAF) | `ai-litres` | No | Only CloudFront uses it |
 | Lambda | `ai-litres-api`, alias `live` | **Yes, the only one: `FunctionRole`** | Its guest list: only our CloudFront |
+| The same Lambda for AI assistants | alias `mcp` | The same | Everybody, but it answers only `/mcp` and only reads |
 | Tables | `ai-litres-books`, `ai-litres-reviews`, `ai-litres-authors` | No, they never call anybody | Nothing on the tables themselves. `FunctionRole` says that the Lambda may |
 | Log | `/aws/lambda/ai-litres-api` | No | The same: `FunctionRole` says that the Lambda may write |
 | Bucket with the jar | `ai-litres-artifacts-<account>` | No | Your own AWS user, when `scripts/deploy.sh` runs |
@@ -76,6 +77,16 @@ the AWS library in our code signs every request to DynamoDB with them.
 
 AWS wants both lines for one address. The address has the type `AWS_IAM`, so AWS checks this list before our code
 starts. Someone who finds the long `lambda-url` address gets `403`, and nobody can go around the firewall.
+
+**The open door `mcp`.** AI assistants send every question as a request with a body. To sign such a request, CloudFront needs
+the SHA-256 of the body from the client, and no assistant sends it. So `/mcp` goes to a second address of the same Lambda, under the
+alias `mcp`, with the type `NONE`: AWS checks nothing there. Our code does:
+
+- behind this alias it answers only `/mcp`, everything else is `404`;
+- the MCP server has no tool that changes anything, and never looks at a key or a cookie: everybody is a visitor there.
+
+Requests to `books.krm-demo.org/mcp` pass the firewall as all others do. Someone who finds the long address of this door gets around the
+firewall, and can only read there what the site shows to everybody; a flood would cost calls of the Lambda.
 
 ### 2. CloudFront `books.krm-demo.org` and its firewall
 
@@ -145,6 +156,7 @@ single call to DynamoDB is checked against the role.
 | Somebody reads or changes your books | The owner's key |
 | A bug in our code | `FunctionRole`: three tables, only reading and writing items |
 | Listening on the network | HTTPS |
+| Requests past the firewall, to the open door `mcp` | It only reads what is public; the limit of parallel requests caps the cost |
 
 A flood from very many addresses can still make the site slow or unavailable for a while. It cannot make it expensive.
 

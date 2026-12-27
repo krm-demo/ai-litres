@@ -47,7 +47,8 @@
   <span class="soft"><th:block th:if="${!asked}" th:text="${'out of ' + #numbers.formatInteger(total, 1, 'COMMA')}"></th:block><a th:if="${asked}" href="/">Clear</a></span>
 </div>
 <p class="note" th:if="${total == 0}"><span th:text="${asked ? 'No book matches.' : 'No books to show yet.'}"></span> <a th:if="${asked}" href="/">Clear the search</a></p>
-<p class="note" th:if="${similar}">Nothing matches exactly. These are similar.</p>
+<p class="note" th:if="${match == 'SIMILAR'}">Nothing matches exactly. These are similar.</p>
+<p class="note" th:if="${match == 'PARTIAL'}">No book has all of these words. These have most of them.</p>
 <ol class="books" th:if="${total > 0}">
   <li th:each="b : ${books}" th:class="${b.cover != null ? 'has-cover' : null}">
     <a class="cover" th:if="${b.cover != null}" th:href="${'/books/' + b.id}" tabindex="-1" aria-hidden="true"><img alt="" loading="lazy" decoding="async" sizes="(max-width:40rem) 72px, 96px" th:src="${fmt.picture(b.cover, 160)}" th:srcset="${fmt.pictures(b.cover)}" th:width="${b.cover.width}" th:height="${b.cover.height}"></a>
