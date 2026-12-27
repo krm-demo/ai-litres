@@ -355,7 +355,7 @@ class ShelfSiteTest {
         assertEquals(List.of("101 2026-12-27T12:00:00.000Z", "101 2026-12-27T13:00:00.000Z"), downloads());
         String page = get("/", READER).body();
         assertTrue(page.contains("<time datetime=\"2026-12-27T13:00:00.000Z\">27.12.2026, 08:00</time>"), page);
-        assertEquals(1, page.split("✓ Недавно скачана", -1).length - 1);
+        assertTrue(line(page, "101").contains("✓ Недавно скачана") && !line(page, "102").contains("Недавно"));
         // The table of the books, with the marks of sent ones, stays as it was.
         assertEquals(version, table.store.version());
         assertEquals(2, ((List<?>) table.store.get("101").orElseThrow().get("sent")).size());
