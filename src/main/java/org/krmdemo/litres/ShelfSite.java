@@ -24,7 +24,10 @@ import com.fasterxml.jackson.core.JsonProcessingException;
  */
 final class ShelfSite {
 
-    static final String TRY_AGAIN = "Вход не завершился. Попробуйте ещё раз.";
+    static final String TRY_AGAIN = "{{Вход не завершился. Попробуйте ещё раз.|The sign-in was not finished. Please try again.}}";
+
+    private static final String CLOSED = "{{Закрытая полка|A closed shelf}}";
+    private static final String WITH_GOOGLE = "{{Войти через Google|Sign in with Google}}";
 
     /** Lives while the visitor is at Google, and ties the answer of Google to this browser. */
     static final String SIGN_IN_COOKIE = "__Host-shelf-sign-in";
@@ -71,11 +74,13 @@ final class ShelfSite {
         try {
             return answer(r, r.path());
         } catch (Refusal e) {
-            return message(r, e.status(), "Не получилось", e.getMessage(), "На полку", "/");
+            return message(r, e.status(), "{{Не получилось|This did not work}}", e.getMessage(), "{{На полку|To the shelf}}", "/");
         } catch (RuntimeException e) {
             // Logged for CloudWatch, without the visitor; no exception here carries a secret or an address.
             System.err.println("ERROR " + r.method() + " " + r.path() + ": " + e);
-            return message(r, 500, "Не получилось", "Полка сейчас не отвечает. Попробуйте ещё раз чуть позже.", "На полку", "/");
+            return message(r, 500, "{{Не получилось|This did not work}}",
+                "{{Полка сейчас не отвечает. Попробуйте ещё раз чуть позже.|The shelf does not answer now. Please try again a little later.}}",
+                "{{На полку|To the shelf}}", "/");
         }
     }
 
@@ -95,12 +100,12 @@ final class ShelfSite {
         }
         Optional<Visitor> signedIn = visitor(r);
         if (signedIn.isEmpty()) {
-            return message(r, 401, "Закрытая полка", "Войдите, чтобы увидеть книги.", "Войти через Google", "/login");
+            return message(r, 401, CLOSED, "{{Войдите, чтобы увидеть книги.|Sign in to see the books.}}", WITH_GOOGLE, "/login");
         }
         Visitor v = signedIn.get();
         if (path.equals("/")) {
             only(r, "GET");
-            return html(200, pages.list(skin(r), v.config().heading(), v.account().email(), v.owner(), computer(r.headers()),
+            return html(200, pages.list(look(r), v.config().heading(), v.account().email(), v.owner(), computer(r.headers()),
                 shelf.contents(v.owner(), v.config()::name)));
         }
         if (path.startsWith("/download/file/")) {
@@ -120,14 +125,14 @@ final class ShelfSite {
         }
         if (path.startsWith("/history/")) {
             only(r, "GET");
-            return html(200, pages.history(skin(r), v.account().email(),
+            return html(200, pages.history(look(r), v.account().email(),
                 shelf.history(v.owner(), path.substring("/history/".length()), v.config()::name)));
         }
         Matcher change = CHANGE.matcher(path);
         if (change.matches()) {
             only(r, "POST");
             if (!site.equals(r.headers().get("origin"))) {
-                throw new Refusal(403, "Это можно сделать только на самой полке.");
+                throw new Refusal(403, "{{Это можно сделать только на самой полке.|This works only on the shelf itself.}}");
             }
             if (change.group(1).equals("clear")) {
                 shelf.clear(v.owner(), change.group(2));
@@ -136,7 +141,7 @@ final class ShelfSite {
             }
             return new Response(204, headers("text/plain; charset=utf-8"), "");
         }
-        throw new Refusal(404, "Такой страницы нет.");
+        throw new Refusal(404, "{{Такой страницы нет.|There is no such page.}}");
     }
 
     /** Google sent the visitor back. */
@@ -145,14 +150,16 @@ final class ShelfSite {
         String code = r.query().getOrDefault("code", "");
         if (once.isEmpty() || !once.equals(r.query().get("state")) || code.isEmpty()) {
             // Too late, cancelled at Google, or not started in this browser.
-            return message(r, 400, "Закрытая полка", TRY_AGAIN, "Войти через Google", "/login");
+            return message(r, 400, CLOSED, TRY_AGAIN, WITH_GOOGLE, "/login");
         }
         ShelfSecrets s = secrets.get();
         ShelfSession.Account account = google.account(s, code, once);
         String email = account.email();
         if (config.get().role(email).isEmpty()) {
-            return message(r, 403, "Доступа нет", "Вы вошли как " + email + ", а этого адреса нет в списке читателей полки. "
-                + "Попробуйте другой аккаунт Google или попросите владельца полки добавить этот адрес.", "Выбрать другой аккаунт", "/login");
+            return message(r, 403, "{{Доступа нет|No access}}", "{{Вы вошли как|You signed in as}} " + email
+                + "{{, а этого адреса нет в списке читателей полки. Попробуйте другой аккаунт Google или попросите владельца полки "
+                + "добавить этот адрес.|, and this address is not on the list of the readers. Try another account of Google, or ask the "
+                + "owner of the shelf to add this address.}}", "{{Выбрать другой аккаунт|Choose another account}}", "/login");
         }
         return redirect("/", ShelfSession.signIn(account, s.cookieKey(), clock.get()));
     }
@@ -193,7 +200,7 @@ final class ShelfSite {
     // -------------------------------------------------------------------------------------------------------- answers
 
     private Response message(Request r, int status, String title, String text, String link, String href) {
-        return html(status, pages.message(skin(r), title, text, link, href));
+        return html(status, pages.message(look(r), title, text, link, href));
     }
 
     private Response html(int status, String body) {
@@ -233,15 +240,18 @@ final class ShelfSite {
         return h;
     }
 
-    /** krm-demo.org keeps the chosen skin in a cookie for all its subdomains. */
-    private static String skin(Request r) {
-        Matcher m = SKIN.matcher(ShelfSession.read(r.headers(), "skin"));
-        return m.matches() ? m.group() : null;
+    /**
+     * krm-demo.org keeps the chosen skin and language in cookies for all its subdomains. Until somebody chooses, the shelf
+     * speaks Russian, whatever the browser asks for: its readers do.
+     */
+    private static ShelfPages.Look look(Request r) {
+        Matcher skin = SKIN.matcher(ShelfSession.read(r.headers(), "skin"));
+        return new ShelfPages.Look(skin.matches() ? skin.group() : null, !ShelfSession.read(r.headers(), "lang").equals("en"));
     }
 
     private static void only(Request r, String method) {
         if (!r.method().equals(method) && !(method.equals("GET") && r.method().equals("HEAD"))) {
-            throw new Refusal(405, "Так эта страница не открывается.");
+            throw new Refusal(405, "{{Так эта страница не открывается.|This page does not open this way.}}");
         }
     }
 

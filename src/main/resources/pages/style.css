@@ -20,7 +20,6 @@ th{color:var(--soft);font-weight:500}
 .pages{display:flex;gap:1rem;margin:1rem 0}
 .columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));gap:1rem 2.5rem}
 .columns td:last-child{text-align:right;font-variant-numeric:tabular-nums}
-.login{display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0 1rem}
 /* a book: what it is on the left, the way to litres on the right */
 .book-head{display:flex;flex-wrap:wrap;gap:.75rem 2rem;align-items:flex-start}
 .book-head>div{flex:1 1 20rem;min-width:0}
@@ -87,6 +86,8 @@ th{color:var(--soft);font-weight:500}
 @media(max-width:40rem){.photo{width:6rem}.author .about{flex-basis:12rem}.book-head>.cover{width:9rem}main{padding:1rem}.facts th{width:7.5rem}}
 footer{max-width:72rem;margin:2rem auto 0;padding:.6rem 1.25rem 1rem;text-align:center;font-size:.8125rem;color:var(--soft)}
 footer p{margin:.4rem 0}
+/* The script writes a line shorter until it fits; without scripts, or on the narrowest screens, it breaks */
+footer .one-line{white-space:nowrap;overflow:hidden}
 .tip-line a{color:inherit;text-decoration-color:var(--line);text-underline-offset:.2em}
 .tip-line a:hover{color:var(--link);text-decoration-color:currentColor}
 .visits{border-top:1px solid var(--line);padding-top:.6rem}

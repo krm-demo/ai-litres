@@ -1,11 +1,18 @@
-/* The closed shelf: the way to the file and the mark of the last download in one line under a book, a second one for the owner */
+/* The closed shelf: who is signed in, and the switch of the languages in the header, on a narrow screen beside the links */
+.who{margin:0;text-align:right;font-size:.85rem;overflow-wrap:anywhere}
+.krm-head .lang-switch{position:static;flex:none}
+.krm-head .lang-switch button{padding:.2rem .45rem;font-size:.8rem}
+@media(max-width:64rem){.krm-head-row{flex-wrap:wrap;row-gap:.35rem}.krm-head .skin-switch{margin-left:auto}.krm-head .top{order:1;flex:1 0 calc(100% - 6rem);margin:0;justify-content:space-between}.krm-head .lang-switch{order:2}}
+/* "bookshelf" is a longer name than "books" */
+@media(max-width:40rem){.krm-head .krm-brand{font-size:min(1.3rem,5.2vw)}}
+@media(max-width:24rem){.krm-head .krm-brand{font-size:4.4vw}.krm-head .top{gap:.5rem;font-size:.85rem}}
+/* The way to the file and the mark of the last download in one line under a book, a second one for the owner */
 .shelf>li[hidden]{display:none}
 .shelf .take{display:flex;flex-wrap:wrap;gap:.4rem .9rem;align-items:center;margin-top:.6rem;font-size:.9rem}
 .shelf .open{font-size:1rem}
 .done{padding:.1rem .6rem;border-radius:99px;background:#1e7b3a;color:#fff;font-weight:600}
 .shelf .again{padding:.1rem .6rem;border:1px solid var(--line);border-radius:6px;color:var(--link);text-decoration:none}
 .shelf .again:hover{border-color:currentColor}
-.part{margin:2rem 0 0;padding-bottom:.4rem;border-bottom:1px solid var(--line);font-size:1.2rem;color:var(--soft)}
 .change{padding:.1rem .6rem;border-color:var(--line);background:none;color:var(--link);font-size:.85rem}
 .shelf .take+.take{margin-top:.4rem;font-size:.85rem}
 .toggles{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0 0}
@@ -16,7 +23,6 @@
 .lost{padding-left:1.2rem;overflow-wrap:anywhere}
 .lost li{margin:.3rem 0}
 .message{max-width:40rem;overflow-wrap:anywhere}
-.krm-head .who{overflow:hidden;text-overflow:ellipsis;opacity:.8}
 .history td{min-width:9rem}
 .history td:nth-child(2){white-space:nowrap}
 .history td:last-child{min-width:16rem;font-size:.85rem;overflow-wrap:anywhere}

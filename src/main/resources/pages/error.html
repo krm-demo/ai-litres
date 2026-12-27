@@ -12,7 +12,7 @@
 <body>
 <!--HEADER-->
 <main>
-<h1 th:text="${status == 404 ? 'Not found' : status == 401 ? 'Sign-in needed' : 'This did not work'}"></h1>
+<h1 th:text="${status == 404 ? 'Not found' : 'This did not work'}"></h1>
 <p th:text="${message}"></p>
 <p><a href="/">All books</a></p>
 </main>

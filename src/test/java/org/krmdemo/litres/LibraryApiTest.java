@@ -704,10 +704,12 @@ class LibraryApiTest {
 
     @Test
     void everyPageLinksHomeAndTheTipsAndCountsItsVisits() {
-        for (String page : List.of("/", "/books/101", "/stats", "/login", "/nothing")) {
+        for (String page : List.of("/", "/books/101", "/stats", "/nothing")) {
             var r = anonymous(page);
-            assertEquals(page.equals("/") || page.equals("/login") ? 3 : 2, runsOnlyItsScripts(r), page);
-            assertTrue(r.body().contains("<a href=\"https://krm-demo.org/\">Home</a><a href=\"/\">Books</a>"), page);
+            assertEquals(page.equals("/") ? 3 : 2, runsOnlyItsScripts(r), page);
+            assertTrue(r.body().contains("<a href=\"https://krm-demo.org/\">Home</a><a href=\"/\">Books</a><a href=\"/stats\">Totals</a>"
+                + "<a href=\"https://bookshelf.krm-demo.org/\">Bookshelf</a></nav>"), page);
+            assertTrue(r.body().contains("<p id=\"build\"><a href=\"/docs\">API</a> · <a href=\"https://github.com/krm-demo/ai-litres\""), page);
             assertTrue(r.body().contains("https://krm-demo.org/tips.en.html?from=books"), page);
             assertFalse(r.body().contains("<!--") || r.body().contains("/*S"), page);
         }
@@ -752,18 +754,26 @@ class LibraryApiTest {
     }
 
     @Test
-    void aBrowserSignsInWithACookie() {
-        assertEquals(401, anonymous("/session").status());
-        assertEquals(401, call("GET", "/session", "Bearer wrong", null).status());
-        String set = call("GET", "/session", "Bearer " + KEY, null).headers().get("set-cookie");
-        for (String rule : List.of("Secure", "HttpOnly", "SameSite=Lax", "Path=/")) {
-            assertTrue(set.contains(rule), rule);
+    void noPageSignsABrowserIn() {
+        for (String gone : List.of("/login", "/logout", "/session")) {
+            assertEquals(404, anonymous(gone).status(), gone);
+            assertEquals(404, owner("GET", gone, null).status(), gone);
         }
-        assertTrue(withCookie("/", set.split(";")[0]).body().contains("Тестова"));
-        var old = withCookie("/", "a=b; " + set.split("=")[0] + "=old");
-        assertEquals(200, old.status(), "an old key only means signed out");
+        // The cookie of the former sign-in page opens nothing any more; the header still does.
+        var old = withCookie("/", "a=b; __Host-ai-litres-key=" + KEY);
+        assertEquals(200, old.status());
         assertFalse(old.body().contains("Тестова"));
-        assertTrue(anonymous("/logout").headers().get("set-cookie").contains("Max-Age=0"));
+        assertTrue(owner("GET", "/", null).body().contains("Тестова"));
+    }
+
+    @Test
+    void booksBoughtTogetherStandWithTheNewestFirst() {
+        String together = "{\"title\": \"Книга\", \"authors\": [\"Автор\"], \"is_public\": true, \"purchased_at\": \"2030-01-01T10:00:00\", ";
+        owner("POST", BOOKS + "/import", "[" + together + "\"litres_id\": 901, \"on_sale_at\": \"2029-01-01T00:00:00\"},"
+            + together + "\"litres_id\": 902, \"on_sale_at\": \"2029-03-01T00:00:00\"},"
+            + together + "\"litres_id\": 903, \"publication_date\": \"2029-02-01\"}]");
+        assertEquals(List.of("902", "903", "901"), ids(anonymous(BOOKS)).subList(0, 3));
+        assertEquals(List.of("902", "903", "901"), ids(anonymous(BOOKS + "?sort=bought")).subList(0, 3));
     }
 
     @Test
@@ -778,9 +788,7 @@ class LibraryApiTest {
     }
 
     @Test
-    void theSignInPageMayRunOnlyItsOwnScript() {
-        var r = anonymous("/login");
-        assertEquals(3, runsOnlyItsScripts(r));
+    void anUnknownPageAndTheCheckOfTheHealth() {
         assertEquals(404, anonymous("/nothing").status());
         assertEquals("ok", anonymous("/health").body());
     }
@@ -808,9 +816,9 @@ class LibraryApiTest {
 
     @Test
     void theLambdaPacksLongAnswersForThoseWhoCanUnpack() throws Exception {
-        Map<String, Object> plain = new LibraryHandler().handleRequest(Map.of("rawPath", "/login"), null);
+        Map<String, Object> plain = new LibraryHandler().handleRequest(Map.of("rawPath", "/docs"), null);
         Map<String, Object> packed = new LibraryHandler().handleRequest(
-            Map.of("rawPath", "/login", "headers", Map.of("Accept-Encoding", "br, gzip")), null);
+            Map.of("rawPath", "/docs", "headers", Map.of("Accept-Encoding", "br, gzip")), null);
         assertEquals(true, packed.get("isBase64Encoded"));
         assertEquals("gzip", ((Map<?, ?>) packed.get("headers")).get("content-encoding"));
         byte[] bytes = Base64.getDecoder().decode((String) packed.get("body"));

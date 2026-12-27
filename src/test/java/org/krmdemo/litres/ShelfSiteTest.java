@@ -340,18 +340,20 @@ class ShelfSiteTest {
         assertTrue(get("/", READER).headers().get("content-security-policy").contains("; connect-src 'self' https://visits.krm-demo.org; "));
         assertTrue(get("/", READER).body().contains("<a href=\"https://krm-demo.org/tips.ru.html?from=bookshelf\" target=\"_blank\""));
         for (Response r : List.of(get("/history/101", OWNER), get("/download/999", READER), call("GET", "/", COMPUTER, null, Map.of()))) {
-            assertFalse(r.body().contains("visits.krm-demo.org"));
+            assertFalse(r.body().contains("visits.js") || r.body().contains("id=\"visits\""));
         }
     }
 
     @Test
     void theLastLineNamesTheBuild() {
-        assertEquals("<p class=\"build\"><a href=\"https://github.com/krm-demo/ai-litres/actions/runs/123\" target=\"_blank\""
-            + " rel=\"noopener noreferrer\">Build #45</a> · updated <time datetime=\"2026-12-27T07:50:00Z\">2026-12-27T07:50:00Z</time></p>",
+        assertEquals(" · <a href=\"https://github.com/krm-demo/ai-litres/actions/runs/123\" target=\"_blank\""
+            + " rel=\"noopener noreferrer\">Build #45</a> · updated <time datetime=\"2026-12-27T07:50:00Z\">2026-12-27T07:50:00Z</time>",
             Pages.build("{\"number\": \"45\", \"run\": \"123\", \"at\": \"2026-12-27T07:50:00Z\"}", "Build #", "updated"));
         // GitHub writes the file before the tests; a build by hand has none.
-        String line = Pages.build("Сборка №", "сайт обновлён");
-        assertTrue(get("/", READER).body().contains(line) && !get("/", READER).body().contains("<!--BUILD"));
+        String line = Pages.build("Сборка #", "обновлено");
+        String last = "<p id=\"build\"><a href=\"https://books.krm-demo.org/docs\">API</a> · <a href=\"https://github.com/krm-demo/ai-litres\""
+            + " target=\"_blank\" rel=\"noopener noreferrer\">GitHub</a>" + line + "</p>";
+        assertTrue(get("/", READER).body().contains(last), last);
         assertEquals(line.isEmpty(), getClass().getResource("/build.json") == null);
     }
 
@@ -367,9 +369,56 @@ class ShelfSiteTest {
     void thePageRunsItsOwnScriptAndFollowsTheSkin() {
         Response page = call("GET", "/", COMPUTER, session(READER) + "; skin=pulp", Map.of());
         assertTrue(page.body().contains("<html lang=\"ru\" data-skin=\"pulp\">"));
-        String script = page.body().substring(page.body().lastIndexOf("<script>") + 8, page.body().lastIndexOf("</script>"));
-        assertTrue(page.headers().get("content-security-policy").contains(Pages.source(script)));
         assertTrue(call("GET", "/", COMPUTER, "skin=<x>", Map.of()).body().contains("<html lang=\"ru\">"));
+        // Each page has the switches of the header, the sign-in page too.
+        for (String language : List.of("", "; lang=en")) {
+            for (Map.Entry<Response, Integer> r : Map.of(call("GET", "/", COMPUTER, session(READER) + language, Map.of()), 2,
+                call("GET", "/history/101", COMPUTER, session(OWNER) + language, Map.of()), 1,
+                call("GET", "/", COMPUTER, "a=b" + language, Map.of()), 1).entrySet()) {
+                List<String> scripts = Pattern.compile("<script>(.*?)</script>", Pattern.DOTALL).matcher(r.getKey().body()).results()
+                    .map(m -> m.group(1)).toList();
+                assertEquals(r.getValue(), scripts.size());
+                assertTrue(scripts.getFirst().contains("skin-switch") && scripts.getFirst().contains("lang-switch"));
+                for (String script : scripts) {
+                    assertTrue(r.getKey().headers().get("content-security-policy").contains(Pages.source(script)));
+                }
+            }
+        }
+    }
+
+    @Test
+    void thePagesSpeakRussianUntilTheReaderChoosesEnglish() {
+        get("/download/102", READER);
+        String reader = session(READER);
+        String owner = session(OWNER);
+        String russian = call("GET", "/", COMPUTER, owner + "; lang=ru", Map.of("accept-language", "en-US")).body();
+        assertEquals(russian, call("GET", "/", COMPUTER, owner, Map.of("accept-language", "en-US")).body());
+        assertTrue(russian.contains("<html lang=\"ru\">") && russian.contains(">Выйти</a>") && russian.contains(">Полка</a>"));
+        String english = call("GET", "/", COMPUTER, owner + "; lang=en", Map.of()).body();
+        assertTrue(english.contains("<html lang=\"en\">") && english.contains(">Sign out</a>") && english.contains(">Bookshelf</a>"));
+        assertTrue(english.contains("Recommended: 3 · not downloaded of them: 1 · all on the shelf: 3"), english);
+        assertTrue(line(english, "101").contains(">Download again<") && line(english, "101").contains("Sent by email Feb 3, 2021"));
+        assertTrue(line(english, "102").contains("✓ Downloaded recently") && line(english, "102").contains(">Dec 27, 2026, 7:00 AM<"));
+        assertTrue(english.contains("https://krm-demo.org/tips.en.html?from=bookshelf"));
+        assertEquals(order(russian), order(english));
+        assertEquals(shown(russian), shown(english));
+        // A review stands in the chosen language, as far as there is one.
+        assertTrue(line(english, "101").contains("Дьявол приезжает в Москву"));
+        table.store.merge(Map.of("id", "101", "review_en", "The devil comes to Moscow"));
+        table.store.changed();
+        assertTrue(line(call("GET", "/", COMPUTER, reader + "; lang=en", Map.of()).body(), "101").contains("The devil comes to Moscow"));
+        assertTrue(line(get("/", READER).body(), "101").contains("Дьявол приезжает в Москву"));
+
+        String history = call("GET", "/history/102", COMPUTER, owner + "; lang=en", Map.of()).body();
+        assertTrue(history.contains("All downloads, the last one first") && history.contains(">Dec 27, 2026, 7:00 AM<"));
+        assertTrue(call("GET", "/", COMPUTER, "lang=en", Map.of()).body().contains("Sign in with Google"));
+        assertTrue(call("GET", "/download/999", COMPUTER, reader + "; lang=en", Map.of()).body().contains("There is no such book on the shelf."));
+        for (String page : List.of(russian, english, history, get("/history/102", OWNER).body(), get("/nothing", READER).body())) {
+            assertFalse(page.contains("{{") || page.contains("/*COMMON*/"), page);
+        }
+        // Only what the readers and the books say stays Russian.
+        String words = Pattern.compile("<script>.*?</script>|<style>.*?</style>|<ol.*</ol>|<details.*</details>", Pattern.DOTALL).matcher(english).replaceAll("");
+        assertFalse(Pattern.compile("[а-яё]", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(words).find(), words);
     }
 
     // ---- the downloads
@@ -393,7 +442,7 @@ class ShelfSiteTest {
     }
 
     @Test
-    void theOrderIsRecommendedThenBoughtThenOnSaleThenWritten() {
+    void theOrderIsThatOfThePublicSite() {
         table.store.merge(Map.of("id", "102", "purchased_at", "2026-01-01T00:00:00"));
         table.store.merge(Map.of("id", "101", "purchased_at", "2026-12-01T00:00:00"));
         Map<String, Map<String, Object>> more = Map.of(
@@ -409,8 +458,12 @@ class ShelfSiteTest {
         });
         table.store.changed();
         String page = get("/", READER).body();
-        // 101 was sent by email, 115 is not recommended.
-        assertEquals(List.of("113", "114", "112", "111", "102", "116", "101", "115"), order(page));
+        // 101 was sent by email, 115 is not recommended: that hides them at first, and moves nothing.
+        assertEquals(List.of("101", "115", "113", "114", "112", "111", "102", "116"), order(page));
+        List<String> all = new Library(table.store, table.reviews, table.authors, () -> now)
+            .list(Caller.ANONYMOUS, Library.Filter.NONE, 0, 100)
+            .books().stream().map(b -> (String) b.get("id")).filter(id -> !id.equals("104")).toList();
+        assertEquals(all, order(page));
         assertEquals(List.of("113", "114", "112", "111", "102", "116"), shown(page));
         assertTrue(page.contains("Рекомендовано: 7 · из них не скачано: 6 · всего на полке: 8"));
         assertTrue(line(get("/", OWNER).body(), "111").contains("Куплена 01.06.2026"));
@@ -431,7 +484,7 @@ class ShelfSiteTest {
     }
 
     @Test
-    void aDownloadedBookKeepsItsPlaceForADay() {
+    void aDownloadMovesNoBookAndHidesItAfterADay() {
         book("105", "Новая", true, Map.of("purchased_at", "2026-12-01T00:00:00"));
         file("e1", "105", "2026-05-05T00:00:00Z", "New.prc");
         table.store.changed();
@@ -441,7 +494,7 @@ class ShelfSiteTest {
         String page = get("/", OWNER).body();
         assertEquals(List.of("105", "103", "102", "101"), order(page));
         assertEquals(List.of("105", "102", "101"), order(get("/", READER).body()));
-        // Also the one that was sent long ago is shown again, at its place among the downloaded ones.
+        // Also the one that was sent long ago is shown again.
         assertEquals(List.of("105", "102", "101"), shown(get("/", READER).body()));
         assertTrue(line(page, "105").contains("✓ Недавно скачана") && line(page, "105").contains(">Скачать ещё раз<"));
         assertTrue(line(page, "105").contains("Читатель · Mac, Safari"));
@@ -449,7 +502,7 @@ class ShelfSiteTest {
 
         now = now.plus(Duration.ofDays(1));
         page = get("/", READER).body();
-        assertEquals(List.of("102", "105", "101"), order(page));
+        assertEquals(List.of("105", "102", "101"), order(page));
         assertEquals(List.of("102"), shown(page));
         assertTrue(line(page, "105").contains("✓ Скачана"));
     }

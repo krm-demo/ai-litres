@@ -2,9 +2,6 @@ package org.krmdemo.litres;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -26,33 +23,21 @@ final class Shelf {
     record BookFile(String s3Key, String name) {
     }
 
-    /**
-     * What the page shows: the books in three parts, and for the owner the files that match no book. The parts are the
-     * recommended books that nobody has got yet, the recommended ones already downloaded or sent by email, and all others.
-     */
-    record Contents(List<List<Map<String, Object>>> parts, List<Map<String, Object>> files) {
+    /** What the page shows: the books in the order of the public site, and for the owner the files that match no book. */
+    record Contents(List<Map<String, Object>> books, List<Map<String, Object>> files) {
     }
 
     /** The books as they were at this version of their table. */
     private record Books(String version, Map<String, Map<String, Object>> byId) {
     }
 
-    /** So long a downloaded book keeps its place, and stays in the list of those that were not downloaded. */
+    /** So long a downloaded book stays in the list of those that were not downloaded. */
     static final Duration RECENTLY = Duration.ofDays(1);
-    /** The last bought book first, then the last one on sale at litres, then the last written; an unknown date comes last. */
-    private static final Comparator<Map<String, Object>> ORDER = Comparator
-        .comparing((Map<String, Object> b) -> text(b, "purchased_at"))
-        .thenComparing(b -> text(b, text(b, "on_sale_at").isEmpty() ? "publication_date" : "on_sale_at"))
-        .thenComparing(b -> text(b, "date_written_at")).thenComparing(b -> text(b, "id")).reversed();
     /** The fields of a book that the shelf needs. */
-    private static final List<String> FIELDS = List.of("id", "title", "authors", "review_ru", "gist", "cover", "sent", "is_public",
+    private static final List<String> FIELDS = List.of("id", "title", "authors", "review_ru", "review_en", "gist", "cover", "sent", "is_public",
         "url", "recommended", "purchased_at", "on_sale_at", "publication_date", "date_written_at");
     private static final Comparator<Map<String, Object>> NEWEST =
         Comparator.comparing((Map<String, Object> f) -> text(f, "fileDate")).thenComparing(f -> text(f, "sha256")).reversed();
-    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-    /** The page shows the time of the reader; this one is only for a browser without scripts. */
-    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd.MM.yyyy, HH:mm")
-        .withZone(ZoneId.of("America/New_York"));
 
     private final BookStore store;
     private final ShelfStore shelf;
@@ -89,12 +74,8 @@ final class Shelf {
                 unknown.add(file);
             }
         }
-        List<List<Map<String, Object>>> parts = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
-        for (Map<String, Object> book : onShelf.values().stream().sorted(ORDER).toList()) {
-            Map<String, Object> view = view(owner, book, downloads.getOrDefault(text(book, "id"), List.of()), names);
-            parts.get((int) view.get("part")).add(view);
-        }
-        return new Contents(parts, unknown);
+        return new Contents(onShelf.values().stream().sorted(Library.NEWEST)
+            .map(book -> view(owner, book, downloads.getOrDefault(text(book, "id"), List.of()), names)).toList(), unknown);
     }
 
     /** A download makes the mark when it came from a computer. */
@@ -109,28 +90,23 @@ final class Shelf {
         String recently = ShelfStore.TIME.format(clock.get().minus(RECENTLY));
         boolean recent = last != null && text(last, "downloadedAt").compareTo(recently) > 0;
         String sent = sent(book);
-        boolean recommended = Library.recommended(book);
-        // A recent download does not count here, or the book would jump away under the pointer.
-        boolean settled = sent != null || marks.stream().anyMatch(d -> text(d, "downloadedAt").compareTo(recently) <= 0);
         boolean downloaded = sent != null || last != null;
         Map<String, Object> out = new HashMap<>();
         for (String field : List.of("id", "title", "authors", "cover", "url")) {
             out.put(field, book.get(field));
         }
-        out.put("review", book.getOrDefault("review_ru", book.get("gist")));
+        out.put("review_ru", book.getOrDefault("review_ru", book.get("gist")));
+        out.put("review_en", book.getOrDefault("review_en", out.get("review_ru")));
         out.put("hidden", !isPublic(book));
-        out.put("recommended", recommended);
-        out.put("part", !recommended ? 2 : settled ? 1 : 0);
+        out.put("recommended", Library.recommended(book));
         out.put("downloaded", downloaded);
         out.put("recent", recent);
-        // Whether the book stays when only those are asked for that were not downloaded.
+        // Whether the book is shown when only those are asked for that were not downloaded: a recent one does not vanish at once.
         out.put("waiting", !downloaded || recent);
-        out.put("sent", sent == null ? null : DAY.format(LocalDate.parse(sent)));
+        out.put("sent", sent);
         out.put("history", !downloads.isEmpty());
-        out.put("bought", !owner || text(book, "purchased_at").isEmpty() ? null
-            : DAY.format(LocalDate.parse(text(book, "purchased_at").substring(0, 10))));
+        out.put("bought", !owner || text(book, "purchased_at").isEmpty() ? null : text(book, "purchased_at"));
         out.put("markedAt", last == null ? null : text(last, "downloadedAt"));
-        out.put("marked", last == null ? null : TIME.format(Instant.parse(text(last, "downloadedAt"))));
         out.put("who", last == null ? null : who(owner, text(last, "email"), names));
         out.put("device", last == null ? null : device(text(last, "userAgent")));
         return out;
@@ -148,7 +124,7 @@ final class Shelf {
             .filter(userAgent::contains).findFirst().map(d -> d.replace("Macintosh", "Mac").replace("CrOS", "Chromebook")).orElse(null);
         // Most browsers also name Chrome and Safari, so those come last.
         String browser = Stream.of("YaBrowser", "Edg", "OPR", "Firefox", "Chrome", "Safari").filter(userAgent::contains).findFirst()
-            .map(b -> b.replace("YaBrowser", "Яндекс Браузер").replace("Edg", "Edge").replace("OPR", "Opera")).orElse(null);
+            .map(b -> b.replace("YaBrowser", "Yandex").replace("Edg", "Edge").replace("OPR", "Opera")).orElse(null);
         return device == null ? browser : browser == null ? device : device + ", " + browser;
     }
 
@@ -191,7 +167,6 @@ final class Shelf {
         List<Map<String, Object>> downloads = new ArrayList<>();
         for (Map<String, Object> d : shelf.downloads(bookId)) {
             Map<String, Object> row = new HashMap<>(d);
-            row.put("time", TIME.format(Instant.parse(text(d, "downloadedAt"))));
             row.put("name", names.apply(text(d, "email")));
             row.put("device", device(text(d, "userAgent")));
             downloads.add(row);
@@ -226,7 +201,7 @@ final class Shelf {
 
     private String existing(boolean owner, String bookId) {
         if (!owner) {
-            throw new Refusal(403, "Это может только владелец полки.");
+            throw new Refusal(403, "{{Это может только владелец полки.|Only the owner of the shelf can do this.}}");
         }
         if (bookId.isEmpty() || store.get(bookId).isEmpty()) {
             throw noSuchBook();
@@ -235,7 +210,7 @@ final class Shelf {
     }
 
     private static Refusal noSuchBook() {
-        return new Refusal(404, "Такой книги на полке нет.");
+        return new Refusal(404, "{{Такой книги на полке нет.|There is no such book on the shelf.}}");
     }
 
     /** The name that the file had on the computer of the owner: it has the real extension, .prc or .mobi. */

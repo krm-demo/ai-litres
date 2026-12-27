@@ -87,6 +87,14 @@ public final class Library {
     /** Fields only the owner sees, even on a public book; {@code my_rating} is for everybody beside the owner's review. */
     static final Set<String> OWNER_ONLY = Set.of("download_links", "is_public", "description", "purchased_at", "status",
         "is_finished", "read_percent", "finished_on", "last_read_at", "my_rating", "sent", "recommended");
+    /**
+     * The order of the public site and of the closed shelf: the last bought book first; of those bought together the last
+     * one on sale at litres, then the last written. An unknown date comes last.
+     */
+    static final Comparator<Map<String, Object>> NEWEST = Comparator
+        .comparing((Map<String, Object> b) -> text(b, "purchased_at"))
+        .thenComparing(b -> text(b, text(b, "on_sale_at").isEmpty() ? "publication_date" : "on_sale_at"))
+        .thenComparing(b -> text(b, "date_written_at")).thenComparing(b -> text(b, "id")).reversed();
     /** Long fields that a list leaves out; one book has them. */
     static final Set<String> DETAILS = Set.of("description", "people", "keywords", "reader_words", "review_ru", "review_en");
     /** What people call the kinds of nature, so that "река Лена" finds the Lena. */
@@ -395,19 +403,19 @@ public final class Library {
     }
 
     private static Comparator<Hit> order(Filter f) {
+        // Visitors get this order too, but never the dates behind it (OWNER_ONLY).
+        Comparator<Hit> newest = Comparator.comparing(h -> h.row().stored(), NEWEST);
         Comparator<Hit> rating = Comparator.comparingDouble(h -> -h.row().rating());
-        // Visitors get this order too, but never the dates behind it (OWNER_ONLY); a book without a date comes last.
-        Comparator<Hit> bought = Comparator.comparing(h -> text(h.row().stored(), "purchased_at"), Comparator.reverseOrder());
         Comparator<Hit> order = switch (f.sort() == null ? "" : f.sort()) {
             case "rating" -> rating;
-            case "bought" -> bought;
+            case "bought" -> newest;
             case "written" -> Comparator.comparing(h -> h.row().written(), Comparator.nullsLast(Comparator.reverseOrder()));
             case "published" -> Comparator.comparing(h -> h.row().published(), Comparator.nullsLast(Comparator.reverseOrder()));
             case "title" -> Comparator.comparing(h -> String.join(" ", h.row().titles().getFirst()));
             default -> f.q() == null ? Comparator.comparingInt(Hit::distance)
                 : Comparator.comparingDouble((Hit h) -> -h.relevance()).thenComparingInt(Hit::distance);
         };
-        return order.thenComparing(bought).thenComparing(h -> text(h.row().stored(), "id"));
+        return order.thenComparing(newest);
     }
 
     private static boolean describes(Map<String, Object> book, Range epoch) {
