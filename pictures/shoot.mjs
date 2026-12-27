@@ -29,7 +29,7 @@ async function shot(name, who, w, h, skin, lang, {open = true, long = false, tap
   if (who !== 'computer' && open) {
     await page.tap('#device summary');
     info.window = await box(page, '#device .note');
-    info.model = await page.$eval('#device .note .soft', e => e.textContent);
+    info.model = await page.$eval('#device .note p:last-child', e => e.textContent);
   }
   info.wide = await page.evaluate(() => document.documentElement.scrollWidth + '/' + innerWidth);
   info.hint = await page.$eval('#q', e => {
@@ -45,6 +45,7 @@ async function shot(name, who, w, h, skin, lang, {open = true, long = false, tap
     await page.focus('#device summary');
     await page.keyboard.press('Enter');
     info.afterEnter = await state();
+    if (skin === 'dark' || skin === 'pulp') await picture(page, name + '-key');
     await page.keyboard.press('Escape');
     info.afterEscape = await state();
     info.focus = await page.evaluate(() => document.activeElement.tagName);
