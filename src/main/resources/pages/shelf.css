@@ -2,10 +2,10 @@
 .who{margin:0;text-align:right;font-size:.85rem;overflow-wrap:anywhere}
 .krm-head .lang-switch{position:static;flex:none}
 .krm-head .lang-switch button{padding:.2rem .45rem;font-size:.8rem}
-@media(max-width:64rem){.krm-head-row{flex-wrap:wrap;row-gap:.35rem}.krm-head .skin-switch{margin-left:auto}.krm-head .top{order:1;flex:1 0 calc(100% - 6rem);margin:0;justify-content:space-between}.krm-head .lang-switch{order:2}}
+@media(max-width:64rem){.krm-head-row{flex-wrap:wrap;row-gap:.35rem}.krm-head .skin-switch{margin-left:auto}.krm-head .top{order:1;flex:1 0 calc(100% - 6rem);margin:0}.krm-head .lang-switch{order:2}}
 /* "bookshelf" is a longer name than "books" */
 @media(max-width:40rem){.krm-head .krm-brand{font-size:min(1.3rem,5.2vw)}}
-@media(max-width:24rem){.krm-head .krm-brand{font-size:4.4vw}.krm-head .top{gap:.5rem;font-size:.85rem}}
+@media(max-width:24rem){.krm-head .krm-brand{font-size:4.4vw}}
 /* The way to the file and the mark of the last download in one line under a book, a second one for the owner */
 .shelf>li[hidden]{display:none}
 .shelf .take{display:flex;flex-wrap:wrap;gap:.4rem .9rem;align-items:center;margin-top:.6rem;font-size:.9rem}

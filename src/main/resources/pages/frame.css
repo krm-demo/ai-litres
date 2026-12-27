@@ -19,7 +19,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--text)}
 .krm-head [data-skin-option=dark] .swatch{background:linear-gradient(135deg,#14181f 50%,#8fc1ff 50%)}
 .krm-head [data-skin-option=scientific] .swatch{background:linear-gradient(135deg,#fff 50%,#7a1f2b 50%)}
 .krm-head [data-skin-option=pulp] .swatch{background:linear-gradient(135deg,#efb81f 50%,#c62a1d 50%)}
+/* The parts of the wordmark are the way home and to the list, so each one is as high as a finger needs */
+.krm-head .krm-brand a{padding-block:.65rem;margin-block:-.65rem}
+.krm-head .krm-page{padding-inline:.5em;margin-inline:-.5em -.25em}
 /* A narrow screen: the switch beside the wordmark, the links in a row of their own */
-@media(max-width:56rem){.krm-head-row{flex-wrap:wrap;row-gap:.35rem}.krm-head .skin-switch{margin-left:auto}.krm-head .top{order:1;flex:1 0 100%;margin:0;justify-content:space-between}}
-@media(max-width:40rem){.krm-head .top{gap:.7rem;font-size:.9rem}.krm-head .krm-brand{font-size:min(1.45rem,5.8vw)}.krm-head .skin-switch{gap:.1rem}.krm-head .skin-switch button,.krm-head .skin-switch [aria-pressed=true]{padding:.15rem}.krm-head [aria-pressed=true] .skin-name{display:none}}
+@media(max-width:56rem){.krm-head-row{flex-wrap:wrap;row-gap:.35rem}.krm-head .skin-switch{margin-left:auto}.krm-head .top{order:1;flex:1 0 100%;margin:0}}
+@media(max-width:40rem){.krm-head .top{font-size:.9rem}.krm-head .krm-brand{font-size:min(1.45rem,5.8vw)}.krm-head .skin-switch{gap:.1rem}.krm-head .skin-switch button,.krm-head .skin-switch [aria-pressed=true]{padding:.15rem}.krm-head [aria-pressed=true] .skin-name{display:none}}
 @media(max-width:24rem){.krm-head .krm-brand{font-size:min(1.45rem,5vw)}}

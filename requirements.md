@@ -158,7 +158,7 @@ the shelf and tells nothing about it.
 | 7.16 | At the bottom the visits of the shelf, from the visit counter of krm-demo.org, and a link to its tips page in a new window. The counter gets only that the list was opened, never a book, a search or a name | live |
 | 7.17 | The last line says when the site was updated: the number of the build, which leads to its run in GitHub, the time of the reader and how long ago that was. The same line is on every page of the public site, and on both it leads to the API reference and to this repository | live |
 | 7.18 | The skins and the languages, English and Russian, are switched in the header as on krm-demo.org, and a choice there or on the public site is the choice here. Until somebody chooses, the shelf speaks Russian | live |
-| 7.19 | The same menu on both sites: from the public site to the shelf and back. The public site has no sign-in | live |
+| 7.19 | The menu leads from the public site to the shelf and back. It has no items for what the wordmark does: `krm-demo` leads to krm-demo.org, the name after it to the start page of the site. The public site has no sign-in | live |
 | 7.20 | On a narrow screen each of the last lines stays one line: it gets shorter | live |
 
 These rules are from the owner, 27 Dec 2026.

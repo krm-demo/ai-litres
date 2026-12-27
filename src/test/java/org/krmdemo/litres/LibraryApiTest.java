@@ -707,7 +707,7 @@ class LibraryApiTest {
         for (String page : List.of("/", "/books/101", "/stats", "/nothing")) {
             var r = anonymous(page);
             assertEquals(page.equals("/") ? 3 : 2, runsOnlyItsScripts(r), page);
-            assertTrue(r.body().contains("<a href=\"https://krm-demo.org/\">Home</a><a href=\"/\">Books</a><a href=\"/stats\">Totals</a>"
+            assertTrue(r.body().contains("<nav class=\"top\" aria-label=\"Site\"><a href=\"/stats\">Totals</a>"
                 + "<a href=\"https://bookshelf.krm-demo.org/\">Bookshelf</a></nav>"), page);
             assertTrue(r.body().contains("<p id=\"build\"><a href=\"/docs\">API</a> · <a href=\"https://github.com/krm-demo/ai-litres\""), page);
             assertTrue(r.body().contains("https://krm-demo.org/tips.en.html?from=books"), page);
