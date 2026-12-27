@@ -35,7 +35,7 @@
 
   const refresh = async () => {
     const answer = await fetch('/');
-    if (!answer.ok) return location.reload(); // The session is over.
+    if (!answer.ok) return;
     const fresh = new DOMParser().parseFromString(await answer.text(), 'text/html');
     for (const b of books) {
       const line = fresh.getElementById(b.li.id)?.querySelector('.take');
@@ -56,7 +56,15 @@
       if (!answer.ok) alert('Не получилось сбросить отметку. Попробуйте ещё раз.');
       await refresh();
     } else if (event.target.closest('.open') && list.dataset.computer === 'true') {
-      setTimeout(refresh, 2000); // The download itself goes on beside the page.
+      // The download goes on beside the page. After a long pause the server needs some seconds to wake up and to mark it.
+      const li = event.target.closest('li');
+      const mark = () => li.querySelector('time')?.dateTime;
+      const before = mark();
+      for (const seconds of [2, 3, 5, 10]) {
+        await new Promise(done => setTimeout(done, seconds * 1000));
+        await refresh();
+        if (mark() !== before) break;
+      }
     }
   });
 })();

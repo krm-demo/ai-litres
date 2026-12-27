@@ -73,9 +73,10 @@ final class Shelf {
 
     private static Map<String, Object> view(Map<String, Object> book, String downloadedAt) {
         Map<String, Object> out = new HashMap<>();
-        for (String field : List.of("id", "title", "authors", "gist", "cover")) {
+        for (String field : List.of("id", "title", "authors", "cover")) {
             out.put(field, book.get(field));
         }
+        out.put("review", book.getOrDefault("review_ru", book.get("gist")));
         out.put("hidden", !isPublic(book));
         out.put("sent", sent(book));
         out.put("downloadedAt", downloadedAt);
@@ -141,7 +142,7 @@ final class Shelf {
             Map<String, Map<String, Object>> byId = new HashMap<>();
             for (Map<String, Object> book : store.all()) {
                 Map<String, Object> kept = new HashMap<>(book);
-                kept.keySet().retainAll(List.of("id", "title", "authors", "gist", "cover", "sent", "is_public"));
+                kept.keySet().retainAll(List.of("id", "title", "authors", "review_ru", "gist", "cover", "sent", "is_public"));
                 byId.put(text(book, "id"), kept);
             }
             b = new Books(version, byId);

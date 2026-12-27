@@ -15,8 +15,8 @@ Parameters:
     Type: String
     Default: bookshelf.krm-demo.org
   HostedZoneId:
-    Type: AWS::Route53::HostedZone::Id
-    Description: The Route 53 hosted zone that holds DomainName
+    Type: String
+    Description: ID of the Route 53 hosted zone that holds DomainName
   CodeBucket:
     Type: String
     Description: The S3 bucket with the jar, the same one as for the stack ai-litres
@@ -36,7 +36,7 @@ Resources:
   # The last download of a book: bookId and downloadedAt. A reset deletes the item.
   Table:
     Type: AWS::DynamoDB::Table
-    DeletionPolicy: Retain
+    DeletionPolicy: RetainExceptOnCreate   # a failed first deployment leaves no table in the way of the next try
     UpdateReplacePolicy: Retain
     Properties:
       TableName: ai-litres-bookshelf
@@ -122,12 +122,13 @@ Resources:
           SITE_URL: !Sub https://${DomainName}
           JAVA_TOOL_OPTIONS: -XX:+TieredCompilation -XX:TieredStopAtLevel=1
 
-  # SnapStart works on published versions only. A changed description publishes a new version.
+  # SnapStart works on published versions only. A changed description publishes a new version, so it names the settings that a
+  # version freezes.
   Version:
     Type: AWS::Lambda::Version
     Properties:
       FunctionName: !Ref Function
-      Description: !Ref CodeKey
+      Description: !Sub '${CodeKey} ${DomainName} ${GoogleClientParameter} ${CookieKeyParameter}'
   LiveAlias:
     Type: AWS::Lambda::Alias
     Properties:
@@ -295,6 +296,10 @@ Resources:
                 Action: iam:PassRole
                 Resource: !GetAtt FunctionRole.Arn
                 Condition: { StringEquals: { iam:PassedToService: lambda.amazonaws.com } }
+              - Sid: ReadThatRole
+                Effect: Allow
+                Action: iam:GetRole
+                Resource: !GetAtt FunctionRole.Arn
 
 Outputs:
   Url:

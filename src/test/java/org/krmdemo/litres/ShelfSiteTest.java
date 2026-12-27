@@ -67,9 +67,9 @@ class ShelfSiteTest {
     @BeforeEach
     void setUp() throws Exception {
         table = new LocalTable();
-        book("101", "Мастер и Маргарита", true, Map.of("gist", "Дьявол приезжает в Москву",
+        book("101", "Мастер и Маргарита", true, Map.of("gist", "Одна строка", "review_ru", "Дьявол приезжает в Москву",
             "sent", List.of(Map.of("to", "somebody", "date", "2020-01-05"), Map.of("to", "somebody", "date", "2021-02-03", "by", "email"))));
-        book("102", "Ёжик <b>в тумане</b>", true, Map.of("cover",
+        book("102", "Ёжик <b>в тумане</b>", true, Map.of("gist", "Ёжик идёт в гости", "cover",
             Map.of("path", "/pictures/covers/102/0123456789ab", "widths", List.of(160, 320), "width", 640, "height", 900)));
         book("103", "Тайная книга", false, Map.of());
         book("104", "Книга без файла", true, Map.of());
@@ -265,7 +265,7 @@ class ShelfSiteTest {
         assertTrue(page.indexOf("в тумане") < page.indexOf("Мастер и Маргарита"));
         assertEquals(2, page.split("<li ", -1).length - 1);
         assertTrue(page.contains("Книг: 2"));
-        assertTrue(page.contains("Дьявол приезжает в Москву"));
+        assertTrue(page.contains("Дьявол приезжает в Москву") && page.contains("Ёжик идёт в гости") && !page.contains("Одна строка"));
         assertTrue(page.contains("Отправлена по почте 03.02.2021"));
         assertFalse(page.contains("somebody"));
         assertTrue(page.contains("Ёжик &lt;b&gt;в тумане&lt;/b&gt;"));
@@ -383,7 +383,8 @@ class ShelfSiteTest {
             .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create("AKIDEXAMPLE", "secret"))).build()) {
             String link = URLDecoder.decode(new ShelfLinks(presigner, "files").apply(new Shelf.BookFile("books/b1.mobi", "Ёж 1.prc")),
                 StandardCharsets.UTF_8);
-            assertTrue(link.contains("files") && link.contains("/books/b1.mobi?") && link.contains("X-Amz-Expires=60"), link);
+            assertTrue(link.contains("files") && link.contains("/books/b1.mobi?") && link.contains("X-Amz-Expires=60")
+                && link.contains("X-Amz-SignedHeaders=host&"), link);
             assertTrue(link.contains("attachment; filename=\"__ 1.prc\"; filename*=UTF-8''%D0%81%D0%B6%201.prc"), link);
         }
     }

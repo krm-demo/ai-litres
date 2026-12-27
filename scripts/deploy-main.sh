@@ -54,7 +54,7 @@ for NAME in $(stack 'Parameters[].ParameterKey'); do
 done
 CHANGES="github-$(git rev-parse --short HEAD)-$(date +%s)"
 aws cloudformation create-change-set --stack-name "$STACK" --change-set-name "$CHANGES" --change-set-type UPDATE \
-  --template-body "file://$TEMPLATE" --capabilities CAPABILITY_NAMED_IAM --parameters "${PARAMETERS[@]}" "${ROLE[@]}" >/dev/null
+  --template-body "file://$TEMPLATE" --capabilities CAPABILITY_NAMED_IAM --parameters "${PARAMETERS[@]}" ${ROLE[@]+"${ROLE[@]}"} >/dev/null
 changes() { aws cloudformation describe-change-set --stack-name "$STACK" --change-set-name "$CHANGES" --query "$1" --output text; }
 aws cloudformation wait change-set-create-complete --stack-name "$STACK" --change-set-name "$CHANGES" || {
   changes StatusReason >&2

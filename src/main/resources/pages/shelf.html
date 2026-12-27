@@ -23,7 +23,7 @@
     <div>
     <h2><a th:href="${library + '/books/' + b.id}" target="_blank" rel="noopener noreferrer" th:text="${b.title}"></a></h2>
     <p class="soft" th:if="${b.authors != null}" th:text="${#strings.listJoin(b.authors, ', ')}"></p>
-    <p th:if="${b.gist != null}" th:text="${b.gist}"></p>
+    <p th:if="${b.review != null}" th:text="${b.review}"></p>
     <div class="take">
       <a class="open" th:href="${'/download/' + b.id}" th:aria-label="${'Скачать: ' + b.title}">Скачать</a>
       <span class="done" th:if="${b.downloadedAt != null}">✓ Скачана <time th:datetime="${b.downloadedAt}" th:text="${b.downloaded}"></time></span>

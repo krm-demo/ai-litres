@@ -139,7 +139,7 @@ the shelf and tells nothing about it.
 | # | Requirement | Status |
 |---|---|---|
 | 7.1 | Sign in with Google, which is asked only for the email address. The owner keeps the list of addresses in a private configuration file; an address that is taken off it loses access at once. Everybody else sees only the sign-in page | next |
-| 7.2 | A list of the books that have a file, the newest file first, with title, author, one sentence about the book and the cover, and a search in this list | next |
+| 7.2 | A list of the books that have a file, the newest file first, with title, author, a short review and the cover, and a search in this list | next |
 | 7.3 | Download the file of a book. The link to it works for one minute, and the bucket stays closed | next |
 | 7.4 | A mark with the date and time of the last download, without a history. Another download replaces it. Only a download from a desktop or a laptop counts, because from there the file goes to the Kindle | next |
 | 7.5 | The owner can reset a mark, as if the book had never been downloaded | next |
