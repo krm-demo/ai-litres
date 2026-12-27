@@ -1,8 +1,9 @@
-// The closed shelf: the search and the two switches, the time of the reader, the downloads, the buttons of the owner.
+// The closed shelf: the search and the two switches, the number at the top, the downloads, the history of a book.
 (() => {
+  const {lang, local, change} = shelfPage;
   const by = id => document.getElementById(id);
-  const [shelf, q, count, none, recommended, waiting] =
-    ['shelf', 'q', 'count', 'none', 'only-recommended', 'only-waiting'].map(by);
+  const [shelf, state, past, q, count, none, recommended, waiting] =
+    ['shelf', 'state', 'past', 'q', 'count', 'none', 'only-recommended', 'only-waiting'].map(by);
   const words = text => text.toLowerCase().replaceAll('ё', 'е').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const books = () => [...shelf.querySelectorAll('.shelf > li')];
 
@@ -13,7 +14,6 @@
     if (!known.has(li)) known.set(li, words([...li.querySelectorAll('h2, h2 ~ p')].map(e => e.textContent).join(' ')));
     return known.get(li);
   };
-  let all = count.textContent;
   const find = () => {
     const asked = words(q.value);
     let found = 0, behind = 0, taken = 0;
@@ -26,27 +26,26 @@
       else if (fits) behind++;
       if (may && li.dataset.downloaded === 'yes') taken++;
     }
-    count.textContent = !asked.length ? all : !found && !behind ? '{{Ничего не нашлось|Nothing found}}'
+    count.textContent = !asked.length ? '' : !found && !behind ? '{{Ничего не нашлось|Nothing found}}'
       : `{{Найдено|Found}}: ${found}` + (behind ? ` · {{не показаны из-за отметок выше|not shown because of the switches above}}: ${behind}` : '');
     none.hidden = found > 0 || asked.length > 0;
-    none.textContent = !waiting.checked ? '{{Рекомендованных книг сейчас нет.|No books are recommended now.}}'
-      : `{{Нескачанных книг нет.|Everything is downloaded.}} ${recommended.checked ? '{{Рекомендованные книги|Recommended books}}' : '{{Книги|Books}}'}`
-        + `{{, которые уже скачаны или отправлены по почте| already downloaded or sent by email}}: ${taken}. `
+    none.textContent = !waiting.checked || !taken ? '{{Рекомендованных книг сейчас нет.|No books are recommended now.}}'
+      : `{{Скачаны или отправлены по почте|Downloaded or sent by email}}: ${taken}. `
         + '{{Чтобы увидеть их, снимите отметку «Только нескачанные».|To see them, switch off “Only not downloaded”.}}';
   };
   q.addEventListener('input', find);
   recommended.addEventListener('change', find);
   waiting.addEventListener('change', find);
 
-  // ---- the marks: the server says UTC, the page shows the time of the reader
+  // ---- the number at the top and the marks
 
-  const lang = document.documentElement.lang;
-  const form = lang === 'ru' ? {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'}
-    : {day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit'};
-  const local = root => {
-    for (const t of root.querySelectorAll('time')) {
-      t.textContent = new Date(t.dateTime).toLocaleString(lang, form);
-    }
+  /** At once after a download; everything else about it comes from the server a moment later. */
+  const recount = () => {
+    const left = shelf.querySelectorAll('.shelf > li[data-recommended=yes][data-downloaded=no]').length;
+    const form = {one: '{{книга ждёт|book}}', few: '{{книги ждут|books}}'}[new Intl.PluralRules(lang).select(left)] ?? '{{книг ждут|books}}';
+    state.classList.toggle('zero', !left);
+    state.querySelector('b').textContent = left.toLocaleString(lang);
+    state.querySelector('p').textContent = form + ' {{скачивания|to download}}';
   };
 
   /** Asks the server how the shelf is now. A book keeps its element with the cover, so nothing blinks. */
@@ -68,7 +67,10 @@
     });
     old.forEach(li => li.remove());
     local(shelf);
-    all = fresh.getElementById('count').textContent;
+    const top = fresh.getElementById('state');
+    state.className = top.className;
+    state.replaceChildren(...top.childNodes);
+    local(state);
     find();
   };
   let later;
@@ -96,24 +98,15 @@
     if (!a.parentNode.querySelector('.done')) {
       a.insertAdjacentHTML('afterend', '<span class="done">✓ {{Недавно скачана|Downloaded recently}}</span>');
     }
+    a.closest('li').dataset.downloaded = 'yes';
+    recount();
     refreshSoon();
-  };
-
-  const change = async button => {
-    if (button.dataset.ask && !confirm(button.dataset.ask)) return;
-    button.disabled = true;
-    // CloudFront signs the request and needs the SHA-256 of its body, here of an empty one.
-    const answer = await fetch(button.dataset.path, {method: 'POST', headers:
-      {'x-amz-content-sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'}}).catch(() => null);
-    button.disabled = false;
-    if (!answer?.ok) alert('{{Не получилось. Попробуйте ещё раз.|This did not work. Please try again.}}');
-    await refresh();
   };
 
   shelf.addEventListener('click', event => {
     const button = event.target.closest('.change');
     const a = event.target.closest('a[href^="/download/"]');
-    if (button) change(button);
+    if (button) change(button).then(refresh);
     if (a && shelf.dataset.computer === 'false' && !a.parentNode.querySelector('.unmarked')) {
       a.insertAdjacentHTML('afterend', '<span class="soft unmarked" role="status">{{Отметки не будет: это не компьютер|No mark: this is not a computer}}</span>');
     }
@@ -122,6 +115,28 @@
       event.preventDefault();
       download(a);
     }
+  });
+
+  // ---- the history of a book in a window over the list, so the place in the list stays
+
+  const open = async href => {
+    const answer = await fetch(href).catch(() => null);
+    const book = answer?.ok && new DOMParser().parseFromString(await answer.text(), 'text/html').getElementById('history');
+    if (!book) return location.assign(href);
+    local(book);
+    past.querySelector('div > div').replaceChildren(book);
+    past.showModal();
+  };
+  shelf.addEventListener('click', event => {
+    const a = event.target.closest('a[href^="/history/"]');
+    if (!a || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    open(a.getAttribute('href'));
+  });
+  past.addEventListener('click', event => {
+    const button = event.target.closest('.change');
+    if (button) change(button).then(done => done && past.close()).then(refresh);
+    else if (event.target === past || event.target.closest('.close')) past.close();
   });
 
   // ---- the icon of a phone or a tablet: a touch elsewhere or Escape closes its window
@@ -143,6 +158,7 @@
   }
 
   local(shelf);
+  local(state);
   find(); // The browser may bring back an old search and old switches with the page.
   addEventListener('pageshow', find); // Some do it only now.
 })();

@@ -124,9 +124,14 @@ final class ShelfSite {
             // The script of the page asks for the link itself: a second click must not break off the first download.
             return "application/json".equals(r.headers().get("accept")) ? json(Map.of("link", link)) : redirect(link, null);
         }
+        if (path.equals("/history")) {
+            only(r, "GET");
+            return html(200, pages.history(look(r), v.account().email(), v.owner(), shelf.history(v.owner(), v.config()::name),
+                shelf.contents(v.owner(), v.config()::name)));
+        }
         if (path.startsWith("/history/")) {
             only(r, "GET");
-            return html(200, pages.history(look(r), v.account().email(),
+            return html(200, pages.history(look(r), v.account().email(), v.owner(),
                 shelf.history(v.owner(), path.substring("/history/".length()), v.config()::name)));
         }
         Matcher change = CHANGE.matcher(path);

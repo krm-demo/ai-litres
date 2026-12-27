@@ -6,10 +6,14 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Base64;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The pages of the closed shelf, in Russian or in English. Every text stands in the templates in both languages, as
@@ -26,13 +30,15 @@ final class ShelfPages {
 
     /** What every page of the shelf runs. */
     private static final String COMMON = Pages.resource("common.js");
+    private static final Comparator<Map<String, Object>> LAST_MARK = Comparator.comparing(b -> (String) b.get("markedAt"));
 
     /** The templates in one language. */
-    private record Words(String list, String history, String message, String script, When when, Pages.Format format) {
+    private record Words(String list, String history, String message, String script, String historyScript,
+                         When when, Pages.Format format) {
 
         Words(boolean russian) {
             this(template("shelf", russian), template("shelf-history", russian), template("shelf-message", russian),
-                Pages.say(Pages.resource("shelf.js"), russian), new When(russian), new Pages.Format(russian));
+                script("shelf", russian), script("shelf-history", russian), new When(russian), new Pages.Format(russian));
         }
     }
 
@@ -81,22 +87,52 @@ final class ShelfPages {
         vars.put("tablet", device.tablet());
         vars.put("device", device.name());
         vars.put("books", contents.books());
-        List<Map<String, Object>> recommended = contents.books().stream().filter(b -> (boolean) b.get("recommended")).toList();
-        vars.put("recommended", recommended.size());
-        vars.put("missing", recommended.stream().filter(b -> !(boolean) b.get("downloaded")).count());
-        vars.put("all", contents.books().size());
+        List<Map<String, Object>> recommended = recommended(contents);
+        long missing = recommended.stream().filter(b -> !(boolean) b.get("downloaded")).count();
+        vars.put("missing", missing);
+        // Nothing to download, and the last downloads are not in the list any more.
+        vars.put("calm", missing == 0 && !recommended.isEmpty() && recommended.stream().noneMatch(b -> (boolean) b.get("recent")));
+        vars.put("last", contents.books().stream().filter(b -> b.get("markedAt") != null).max(LAST_MARK).orElse(null));
+        vars.put("sent", lastSent(recommended));
         vars.put("files", contents.files());
         vars.put("library", LIBRARY);
         return render(words(look).list(), look, vars).replace("/*SCRIPT*/", words(look).script());
     }
 
-    /** The downloads of one book, for the owner only. */
-    String history(Look look, String email, Map<String, Object> book) {
-        Map<String, Object> vars = new HashMap<>(book);
+    private static List<Map<String, Object>> recommended(Shelf.Contents contents) {
+        return contents.books().stream().filter(b -> (boolean) b.get("recommended")).toList();
+    }
+
+    /** The day when the last of these books was sent by email, or {@code null}. */
+    private static String lastSent(List<Map<String, Object>> books) {
+        return books.stream().map(b -> (String) b.get("sent")).filter(Objects::nonNull).max(Comparator.naturalOrder()).orElse(null);
+    }
+
+    /** The downloads of the whole shelf, book by book. */
+    String history(Look look, String email, boolean owner, List<Map<String, Object>> books, Shelf.Contents contents) {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("one", false);
+        vars.put("books", books);
+        vars.put("empty", books.isEmpty());
+        vars.put("all", contents.books().size());
+        vars.put("recommended", recommended(contents).size());
+        vars.put("mailed", contents.books().stream().filter(b -> b.get("sent") != null).count());
+        vars.put("sent", lastSent(contents.books()));
+        return historyPage(look, email, owner, vars);
+    }
+
+    /** The downloads of one book. */
+    String history(Look look, String email, boolean owner, Map<String, Object> book) {
+        return historyPage(look, email, owner, new HashMap<>(Map.of("one", true, "books", List.of(book),
+            "empty", ((List<?>) book.get("downloads")).isEmpty())));
+    }
+
+    private String historyPage(Look look, String email, boolean owner, Map<String, Object> vars) {
         vars.put("skin", look.skin());
         vars.put("when", words(look).when());
         vars.put("email", email);
-        return render(words(look).history(), look, vars);
+        vars.put("owner", owner);
+        return render(words(look).history(), look, vars).replace("/*SCRIPT*/", words(look).historyScript());
     }
 
     /** A page with one message and one way on, each text in both languages; it names no book and not the heading of the shelf. */
@@ -112,8 +148,8 @@ final class ShelfPages {
 
     /** The scripts that a page of the shelf may run, for the Content-Security-Policy: its own and that of the visit counter. */
     String scriptSource() {
-        return Pages.source(COMMON) + " " + Pages.source(russian.script()) + " " + Pages.source(english.script())
-            + " " + Pages.VISITS + "/visits.js";
+        return Stream.of(COMMON, russian.script(), english.script(), russian.historyScript(), english.historyScript())
+            .map(Pages::source).collect(Collectors.joining(" ")) + " " + Pages.VISITS + "/visits.js";
     }
 
     /** The scripts come last: a template engine must not read them. */
@@ -121,10 +157,15 @@ final class ShelfPages {
         return Pages.render(template, Caller.ANONYMOUS, words(look).format(), vars).replace("/*COMMON*/", COMMON);
     }
 
+    private static String script(String name, boolean russian) {
+        return Pages.say(Pages.resource("shelf-common.js") + Pages.resource(name + ".js"), russian);
+    }
+
     private static String template(String name, boolean russian) {
         // The icon travels inside the page: without a session no address answers with anything but the sign-in.
         String icon = Base64.getEncoder().encodeToString(Pages.resource("icon.svg").getBytes(StandardCharsets.UTF_8));
         return Pages.say(Pages.resource(name + ".html").replace("<!--HEADER-->", Pages.resource("shelf-header.html"))
+                .replace("<!--CLEAR-->", Pages.resource("shelf-clear.html"))
                 .replace("<!--BUILD-->", Pages.build(Pages.BUILD, Pages.UPDATED)), russian)
             .replace("/*ICON*/", icon)
             .replace("/*STYLE*/", Pages.resource("head.css") + Pages.resource("frame.css") + Pages.resource("style.css")

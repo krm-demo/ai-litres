@@ -24,9 +24,14 @@
 <p class="soft who"><span th:text="${email}"></span> · <a href="/logout">{{Выйти|Sign out}}</a></p>
 </div>
 <h1 th:text="${heading}"></h1>
+<section id="state" role="status" th:class="${calm ? 'calm' : missing == 0 ? 'zero' : null}">
+  <b th:text="${calm ? '✓' : fmt.count(missing)}"></b>
+  <p th:text="${calm ? '{{Всё рекомендованное уже скачано, приятного чтения!|Everything recommended is downloaded, enjoy reading!}}' : fmt.waiting(missing)}"></p>
+  <a href="/history"><th:block th:if="${last != null}">{{Последнее скачивание|Last download}}: <th:block th:if="${last.who != null}" th:text="${last.who + ', '}"></th:block><time th:datetime="${last.markedAt}" th:text="${when.time(last.markedAt)}"></time></th:block><th:block th:if="${last == null and sent != null}" th:text="${(missing == 0 ? '{{Все отправлены по почте, последняя|All were sent by email, the last one on}} ' : '{{Остальные отправлены по почте, последняя|The others were sent by email, the last one on}} ') + when.day(sent)}"></th:block><th:block th:if="${last == null and sent == null}">{{Скачиваний пока не было|No downloads yet}}</th:block> · <span>{{История|History}}</span></a>
+</section>
 <div class="find"><div class="box"><input id="q" type="search" autocomplete="off" aria-label="{{Поиск на полке|Search the shelf}}" placeholder="{{Название, автор, слово…|Title, author, word…}}"></div>
 <div class="toggles"><label><input type="checkbox" id="only-recommended" checked> {{Только рекомендованные|Only recommended}}</label><label><input type="checkbox" id="only-waiting" checked> {{Только нескачанные|Only not downloaded}}</label></div></div>
-<p class="soft" id="count" role="status" th:text="${'{{Рекомендовано|Recommended}}: ' + recommended + ' · {{из них не скачано|not downloaded of them}}: ' + missing + ' · {{всего на полке|all on the shelf}}: ' + all}"></p>
+<p class="soft" id="count" role="status"></p>
 <p class="note" id="none" hidden></p>
 <div id="shelf" th:data-computer="${computer}">
 <ol class="books shelf">
@@ -41,14 +46,14 @@
       <span class="done" th:if="${b.markedAt != null}"><th:block th:text="${b.recent ? '✓ {{Недавно скачана|Downloaded recently}}' : '✓ {{Скачана|Downloaded}}'}"></th:block> <time th:datetime="${b.markedAt}" th:text="${when.time(b.markedAt)}"></time></span>
       <span class="soft" th:if="${b.who != null or b.device != null}" th:text="${b.who == null ? b.device : b.device == null ? b.who : b.who + ' · ' + b.device}"></span>
       <span class="soft" th:if="${b.sent != null}" th:text="${'{{Отправлена по почте|Sent by email}} ' + when.day(b.sent)}"></span>
+      <a th:if="${b.history}" th:href="${'/history/' + b.id}" th:aria-label="${'{{История скачиваний|History of the downloads}}: ' + b.title}">{{История|History}}</a>
       <a th:if="${b.url != null}" th:href="${b.url}" target="_blank" rel="noopener noreferrer" th:aria-label="${'{{Открыть на litres|Open on litres}}: ' + b.title}">{{Открыть на litres|Open on litres}} ↗</a>
       <span class="soft" th:if="${b.hidden}">{{Скрытая книга, её видите только вы|A hidden book, only you see it}}</span>
     </div>
     <div class="take" th:if="${owner}">
       <span class="soft" th:if="${b.bought != null}" th:text="${'{{Куплена|Bought}} ' + when.day(b.bought)}"></span>
       <button type="button" class="change" th:attr="data-path=${(b.recommended ? '/unrecommend/' : '/recommend/') + b.id}" th:aria-label="${(b.recommended ? '{{Не рекомендовать|Do not recommend}}: ' : '{{Рекомендовать|Recommend}}: ') + b.title}" th:text="${b.recommended ? '{{Не рекомендовать|Do not recommend}}' : '{{Рекомендовать|Recommend}}'}"></button>
-      <a class="soft" th:if="${b.history}" th:href="${'/history/' + b.id}" th:aria-label="${'{{История скачиваний|History of the downloads}}: ' + b.title}">{{История|History}}</a>
-      <button type="button" class="change" th:if="${b.history}" th:attr="data-path=${'/clear/' + b.id},data-ask=${'{{Удалить все записи о скачивании этой книги? Вернуть их нельзя.|Delete the whole download history of this book? It cannot be brought back.}}' + (b.sent != null ? ' {{Она отправлена по почте, поэтому всё равно останется среди скачанных.|The book was sent by email, so it still counts as downloaded.}}' : '')}" th:aria-label="${'{{Очистить историю скачиваний|Clear the history of the downloads}}: ' + b.title}">{{Очистить историю|Clear the history}}</button>
+      <th:block th:if="${b.history}"><!--CLEAR--></th:block>
     </div>
     </div>
   </li>
@@ -62,6 +67,7 @@
   </ul>
 </details>
 </main>
+<dialog id="past" aria-label="{{История скачиваний книги|History of the downloads of a book}}"><div><button type="button" class="close" aria-label="{{Закрыть|Close}}">✕</button><div></div></div></dialog>
 <footer>
 <p class="tip-line"><a href="https://krm-demo.org/tips.{{ru|en}}.html?from=bookshelf" target="_blank" rel="noopener noreferrer">{{Понравилась полка? Забашлять её автору|Like the shelf? Tip its author}} →</a></p>
 <p class="visits" id="visits"><span>{{Посещения полки|Shelf visits}}</span></p>

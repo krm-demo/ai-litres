@@ -178,6 +178,12 @@ class ShelfSiteTest {
         return page.substring(page.indexOf("<li id=\"b-" + id + "\"")).split("</li>")[0];
     }
 
+    /** What stands at the top: the number, its words and the last download. */
+    static String state(String page) {
+        return Pattern.compile("<section id=\"state\".*?</section>", Pattern.DOTALL).matcher(page).results().findFirst().orElseThrow()
+            .group().replaceAll("<[^>]*>", "").replaceAll("\\s+", " ").strip();
+    }
+
     static void noBooks(Response r) {
         for (String secret : List.of("Мастер", "тумане", "Тайная", HEADING, OWNER)) {
             assertFalse(r.body().contains(secret), secret);
@@ -189,7 +195,7 @@ class ShelfSiteTest {
 
     @Test
     void aStrangerSeesOnlyTheSignInPageAtEveryAddress() {
-        for (String path : List.of("/", "/download/101", "/download/file/d1", "/history/101", "/books/101", "/robots.txt", "/icon.svg")) {
+        for (String path : List.of("/", "/download/101", "/download/file/d1", "/history", "/history/101", "/books/101", "/robots.txt", "/icon.svg")) {
             Response r = call("GET", path, COMPUTER, null, Map.of());
             assertEquals(401, r.status(), path);
             assertTrue(r.body().contains("Войти через Google"), path);
@@ -275,7 +281,7 @@ class ShelfSiteTest {
     void anAddressOutsideTheListGetsNothingEvenWithAGoodCookie() {
         get("/download/101", READER);
         String cookie = session("stranger@example.com");
-        for (String path : List.of("/", "/download/101", "/download/103", "/download/file/d1", "/history/101", "/clear/101", "/recommend/101", "/anything")) {
+        for (String path : List.of("/", "/download/101", "/download/103", "/download/file/d1", "/history", "/history/101", "/clear/101", "/recommend/101", "/anything")) {
             Response r = call("GET", path, COMPUTER, cookie, Map.of());
             assertEquals(401, r.status(), path);
             noBooks(r);
@@ -303,7 +309,7 @@ class ShelfSiteTest {
         String page = get("/", READER).body();
         assertTrue(page.indexOf("в тумане") < page.indexOf("Мастер и Маргарита"));
         assertEquals(2, page.split("<li ", -1).length - 1);
-        assertTrue(page.contains("Рекомендовано: 2 · из них не скачано: 1 · всего на полке: 2"));
+        assertEquals("1 книга ждёт скачивания", state(page).split(" Остальные")[0]);
         assertTrue(page.contains("Дьявол приезжает в Москву") && page.contains("Ёжик идёт в гости") && !page.contains("Одна строка"));
         assertTrue(page.contains("Отправлена по почте 03.02.2021"));
         assertFalse(page.contains("somebody"));
@@ -340,7 +346,7 @@ class ShelfSiteTest {
         assertTrue(get("/", READER).body().contains(counter));
         assertTrue(get("/", READER).headers().get("content-security-policy").contains("; connect-src 'self' https://visits.krm-demo.org; "));
         assertTrue(get("/", READER).body().contains("<a href=\"https://krm-demo.org/tips.ru.html?from=bookshelf\" target=\"_blank\""));
-        for (Response r : List.of(get("/history/101", OWNER), get("/download/999", READER), call("GET", "/", COMPUTER, null, Map.of()))) {
+        for (Response r : List.of(get("/history", READER), get("/history/101", OWNER), get("/download/999", READER), call("GET", "/", COMPUTER, null, Map.of()))) {
             assertFalse(r.body().contains("visits.js") || r.body().contains("id=\"visits\""));
         }
     }
@@ -374,7 +380,7 @@ class ShelfSiteTest {
         // Each page has the switches of the header, the sign-in page too.
         for (String language : List.of("", "; lang=en")) {
             for (Map.Entry<Response, Integer> r : Map.of(call("GET", "/", COMPUTER, session(READER) + language, Map.of()), 2,
-                call("GET", "/history/101", COMPUTER, session(OWNER) + language, Map.of()), 1,
+                call("GET", "/history/101", COMPUTER, session(OWNER) + language, Map.of()), 2,
                 call("GET", "/", COMPUTER, "a=b" + language, Map.of()), 1).entrySet()) {
                 List<String> scripts = Pattern.compile("<script>(.*?)</script>", Pattern.DOTALL).matcher(r.getKey().body()).results()
                     .map(m -> m.group(1)).toList();
@@ -397,7 +403,9 @@ class ShelfSiteTest {
         assertTrue(russian.contains("<html lang=\"ru\">") && russian.contains(">Выйти</a>") && russian.contains(">Книги</a>"));
         String english = call("GET", "/", COMPUTER, owner + "; lang=en", Map.of()).body();
         assertTrue(english.contains("<html lang=\"en\">") && english.contains(">Sign out</a>") && english.contains(">Books</a>"));
-        assertTrue(english.contains("Recommended: 3 · not downloaded of them: 1 · all on the shelf: 3"), english);
+        assertEquals("1 book to download Last download: Читатель, Dec 27, 2026, 7:00 AM · History", state(english));
+        assertTrue(call("GET", "/history", COMPUTER, owner + "; lang=en", Map.of()).body()
+            .contains("All on the shelf: 3 · recommended: 3 · sent by email: 1, the last one on Feb 3, 2021"));
         assertTrue(line(english, "101").contains(">Download again<") && line(english, "101").contains("Sent by email Feb 3, 2021"));
         assertTrue(line(english, "102").contains("✓ Downloaded recently") && line(english, "102").contains(">Dec 27, 2026, 7:00 AM<"));
         assertTrue(english.contains("https://krm-demo.org/tips.en.html?from=bookshelf"));
@@ -411,14 +419,14 @@ class ShelfSiteTest {
         assertTrue(line(get("/", READER).body(), "101").contains("Дьявол приезжает в Москву"));
 
         String history = call("GET", "/history/102", COMPUTER, owner + "; lang=en", Map.of()).body();
-        assertTrue(history.contains("All downloads, the last one first") && history.contains(">Dec 27, 2026, 7:00 AM<"));
+        assertTrue(history.contains(">History of the whole shelf<") && history.contains(">Dec 27, 2026, 7:00 AM<"));
         assertTrue(call("GET", "/", COMPUTER, "lang=en", Map.of()).body().contains("Sign in with Google"));
         assertTrue(call("GET", "/download/999", COMPUTER, reader + "; lang=en", Map.of()).body().contains("There is no such book on the shelf."));
         for (String page : List.of(russian, english, history, get("/history/102", OWNER).body(), get("/nothing", READER).body())) {
             assertFalse(page.contains("{{") || page.contains("/*COMMON*/"), page);
         }
         // Only what the readers and the books say stays Russian.
-        String words = Pattern.compile("<script>.*?</script>|<style>.*?</style>|<ol.*</ol>|<details.*</details>", Pattern.DOTALL).matcher(english).replaceAll("");
+        String words = Pattern.compile("<script>.*?</script>|<style>.*?</style>|<ol.*</ol>|<details.*</details>", Pattern.DOTALL).matcher(english).replaceAll("").replace("Читатель", "");
         assertFalse(Pattern.compile("[а-яё]", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(words).find(), words);
     }
 
@@ -466,7 +474,8 @@ class ShelfSiteTest {
             .books().stream().map(b -> (String) b.get("id")).filter(id -> !id.equals("104")).toList();
         assertEquals(all, order(page));
         assertEquals(List.of("113", "114", "112", "111", "102", "116"), shown(page));
-        assertTrue(page.contains("Рекомендовано: 7 · из них не скачано: 6 · всего на полке: 8"));
+        assertTrue(state(page).startsWith("6 книг ждут скачивания "), state(page));
+        assertTrue(get("/history", READER).body().contains("Всего на полке: 8 · рекомендовано: 7 · отправлено по почте: 1, последняя 03.02.2021"));
         assertTrue(line(get("/", OWNER).body(), "111").contains("Куплена 01.06.2026"));
         assertFalse(page.contains("Куплена"));
     }
@@ -499,7 +508,7 @@ class ShelfSiteTest {
         assertEquals(List.of("105", "102", "101"), shown(get("/", READER).body()));
         assertTrue(line(page, "105").contains("✓ Недавно скачана") && line(page, "105").contains(">Скачать ещё раз<"));
         assertTrue(line(page, "105").contains("Читатель · Mac, Safari"));
-        assertTrue(get("/", READER).body().contains("из них не скачано: 1"));
+        assertTrue(get("/", READER).body().contains("<b>1</b>"));
 
         now = now.plus(Duration.ofDays(1));
         page = get("/", READER).body();
@@ -559,7 +568,7 @@ class ShelfSiteTest {
     }
 
     @Test
-    void theHistoryOfABookKeepsEveryDownloadForTheOwner() {
+    void theHistoryOfABookKeepsEveryDownload() {
         get("/download/102", READER);
         now = now.plusMillis(1);
         call("GET", "/download/102", PHONE, session(OWNER), Map.of());
@@ -576,24 +585,114 @@ class ShelfSiteTest {
         get("/download/102", READER);
         String page = get("/history/102", OWNER).body();
         assertEquals(4, page.split("203\\.0\\.113\\.7", -1).length - 1, page);
-        assertEquals(3, page.split(">с компьютера<", -1).length - 1, page);
-        assertTrue(page.contains(">Читатель<") && page.contains(">Mac, Safari<") && page.contains(">iPhone, Safari<"));
-        assertEquals(1, page.split(">с телефона или планшета, без отметки<", -1).length - 1);
+        assertTrue(page.contains(" · Читатель<") && page.contains(">Mac, Safari · 203.0.113.7<") && page.contains(">iPhone, Safari · 203.0.113.7<"), page);
+        assertEquals(1, page.split("с телефона или планшета, без отметки", -1).length - 1);
         assertTrue(page.indexOf("27.12.2026, 07:02") < page.indexOf("27.12.2026, 07:00"));
         assertTrue(page.contains("Ёжик &lt;b&gt;в тумане&lt;/b&gt;") && page.contains("&lt;b&gt;xxx") && page.contains(READER));
         assertFalse(page.contains("Мастер") || page.contains(" th:") || page.contains("<!--"));
 
         assertTrue(get("/history/103", OWNER).body().contains("Эту книгу ещё не скачивали"));
-        assertEquals(404, get("/history/999", OWNER).status());
-        assertEquals(404, get("/history/", OWNER).status());
-        for (String path : List.of("/history/102", "/history/103", "/history/999")) {
-            Response r = get(path, READER);
-            assertEquals(404, r.status(), path);
-            assertFalse(r.body().contains("203.0.113.7"));
+        assertFalse(get("/history/103", OWNER).body().contains("/clear/"));
+        for (String path : List.of("/history/999", "/history/")) {
+            assertEquals(404, get(path, OWNER).status());
         }
         assertTrue(get("/", OWNER).body().contains("href=\"/history/102\""));
         assertFalse(get("/", OWNER).body().contains("href=\"/history/103\""));
-        assertFalse(get("/", READER).body().contains("/history/"));
+    }
+
+    @Test
+    void theReadersSeeInTheHistoryOnlyWhenAndWho() {
+        get("/download/102", READER);
+        now = now.plusSeconds(60);
+        get("/download/103", OWNER);
+        now = now.plusSeconds(60);
+        call("GET", "/download/101", PHONE, session(OWNER), Map.of());
+        now = now.plusSeconds(60);
+        get("/download/102", OWNER);
+        String all = get("/history", READER).body();
+        // The last downloaded book first, a hidden one not at all, and an account without a name stays unknown.
+        assertTrue(all.indexOf("в тумане") < all.indexOf("Мастер") && all.contains(">27.12.2026, 07:00</time> · Читатель"), all);
+        assertEquals(3, all.split("<time ", -1).length - 1);
+        assertEquals(1, all.split(" · без отметки<", -1).length - 1);
+        String one = get("/history/102", READER).body();
+        assertEquals(2, one.split("<time ", -1).length - 1);
+        String list = get("/", READER).body();
+        assertTrue(line(list, "102").contains("href=\"/history/102\""));
+        assertEquals("0 книг ждут скачивания Последнее скачивание: 27.12.2026, 07:03 · История", state(list));
+        for (String page : List.of(all, one, list)) {
+            assertTrue(page.contains("<a href=\"/history\">История</a>"));
+            for (String secret : List.of("Тайная", OWNER, "203.0.113.7", "id-of-", "Mozilla", "iPhone", "/clear/", "class=\"change\"")) {
+                assertFalse(page.contains(secret), secret);
+            }
+        }
+        for (String path : List.of("/history/103", "/history/999", "/history/")) {
+            Response r = get(path, READER);
+            assertEquals(404, r.status(), path);
+            noBooks(r);
+        }
+        for (String id : List.of("101", "102", "103")) {
+            assertEquals(403, call("POST", "/clear/" + id, COMPUTER, session(READER), Map.of("origin", SITE)).status());
+        }
+        assertEquals(405, call("POST", "/history", COMPUTER, session(READER), Map.of("origin", SITE)).status());
+        assertEquals(4, downloads().size());
+
+        String owners = get("/history", OWNER).body();
+        assertTrue(owners.contains("Тайная") && owners.contains(">iPhone, Safari · 203.0.113.7<"));
+        for (String id : List.of("101", "102", "103")) {
+            assertTrue(owners.contains("data-path=\"/clear/" + id + "\""));
+        }
+        // Nobody who has not signed in is led there.
+        assertFalse(call("GET", "/", COMPUTER, null, Map.of()).body().contains("/history"));
+    }
+
+    @Test
+    void theTopSaysHowManyBooksWaitAndWhoDownloadedLast() {
+        String page = get("/", READER).body();
+        assertEquals("1 книга ждёт скачивания Остальные отправлены по почте, последняя 03.02.2021 · История", state(page));
+        assertTrue(get("/history", READER).body().contains("С полки ещё ничего не скачивали"));
+        // From a phone there is no mark, so the book still waits.
+        call("GET", "/download/102", PHONE, session(READER), Map.of());
+        assertEquals(state(page), state(get("/", READER).body()));
+
+        get("/download/102", READER);
+        page = get("/", READER).body();
+        assertEquals("0 книг ждут скачивания Последнее скачивание: Читатель, 27.12.2026, 07:00 · История", state(page));
+        assertTrue(page.contains("class=\"zero\""));
+
+        now = now.plus(Duration.ofDays(1));
+        page = get("/", READER).body();
+        assertEquals("✓ Всё рекомендованное уже скачано, приятного чтения! Последнее скачивание: Читатель, 27.12.2026, 07:00 · История", state(page));
+        assertTrue(page.contains("class=\"calm\""));
+
+        // The history is cleared: nobody is named, and the book waits again.
+        assertEquals(204, call("POST", "/clear/102", COMPUTER, session(OWNER), Map.of("origin", SITE)).status());
+        assertEquals("1 книга ждёт скачивания Остальные отправлены по почте, последняя 03.02.2021 · История", state(get("/", READER).body()));
+
+        // A new book ends the calm.
+        table.store.merge(Map.of("id", "102", "sent", List.of(Map.of("to", "somebody", "date", "2026-12-20"))));
+        table.store.changed();
+        assertEquals("✓ Всё рекомендованное уже скачано, приятного чтения! Все отправлены по почте, последняя 20.12.2026 · История",
+            state(get("/", READER).body()));
+        book("105", "Новая", true, Map.of());
+        file("e1", "105", "2026-05-05T00:00:00Z", "New.prc");
+        table.store.changed();
+        assertTrue(state(get("/", READER).body()).startsWith("1 книга ждёт"));
+    }
+
+    @Test
+    void theWordsFitTheNumber() {
+        Pages.Format russian = new Pages.Format(true);
+        for (int n : List.of(1, 21, 101)) {
+            assertEquals("книга ждёт скачивания", russian.waiting(n));
+        }
+        for (int n : List.of(2, 4, 22, 134)) {
+            assertEquals("книги ждут скачивания", russian.waiting(n));
+        }
+        for (int n : List.of(0, 5, 9, 11, 12, 14, 20, 111)) {
+            assertEquals("книг ждут скачивания", russian.waiting(n));
+        }
+        assertEquals("book to download", new Pages.Format(false).waiting(1));
+        assertEquals("books to download", new Pages.Format(false).waiting(0));
     }
 
     @Test
