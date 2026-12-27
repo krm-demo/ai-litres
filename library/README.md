@@ -27,6 +27,8 @@ and the model; `basis` in the reviews (`processed.method` in the index) says wha
 
 The reviews are in the model's own words, without quotes from the books or from the Litres descriptions.
 
+A single book was corrected later from what several readers tell about it at litres; such facts have the `basis` `reader_reviews` in the index.
+
 ## Rivers, mountains and historical events
 
 These were not written by the model: `scripts/count-names.py` counted the names of `names/features.txt` and

@@ -23,7 +23,7 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
- * The core library: every rule about finding, showing and changing books. REST, the HTML pages and a future MCP
+ * The core library: every rule about finding, showing and changing books. REST, the HTML pages and the MCP
  * server only call it, so they cannot give different answers.
  *
  * <p>Books are hidden unless {@code is_public} is true: for an anonymous caller a hidden book does not exist.
@@ -55,10 +55,15 @@ public final class Library {
     }
 
     /**
-     * One page of a list. {@code total} counts all matches, {@code exact} is false when they needed typos forgiven,
+     * How well the books of a list match: as written, only with typos forgiven, or only most of a long description.
+     */
+    public enum Match { EXACT, SIMILAR, PARTIAL }
+
+    /**
+     * One page of a list. {@code total} counts all matches, {@code match} says how well they do,
      * {@code found} says by the id of a book which of its parts matched {@code q}.
      */
-    public record Page(int total, int offset, int limit, boolean exact, List<Map<String, Object>> books,
+    public record Page(int total, int offset, int limit, Match match, List<Map<String, Object>> books,
                        Map<String, List<String>> found) {
     }
 
@@ -83,7 +88,10 @@ public final class Library {
     static final Set<String> OWNER_ONLY = Set.of("download_links", "is_public", "description", "purchased_at", "status",
         "is_finished", "read_percent", "finished_on", "last_read_at", "my_rating", "sent");
     /** Long fields that a list leaves out; one book has them. */
-    static final Set<String> DETAILS = Set.of("description", "people", "keywords", "review_ru", "review_en");
+    static final Set<String> DETAILS = Set.of("description", "people", "keywords", "reader_words", "review_ru", "review_en");
+    /** What people call the kinds of nature, so that "река Лена" finds the Lena. */
+    private static final Map<String, String> NATURE = Map.of("river", "река river", "mountains", "горы mountains", "sea", "море sea",
+        "lake", "озеро lake");
     /** A rating counts as if this many readers more had given the average one: 5.0 by two readers is not the best. */
     private static final int DOUBTING_READERS = 200;
 
@@ -334,51 +342,56 @@ public final class Library {
         }
         Snapshot s = snapshot();
         List<Hit> hits = f.q() == null ? hits(caller, f, s, null) : List.of();
-        boolean exact = true;
+        Match match = Match.EXACT;
         if (f.q() != null) {
             // Typos are forgiven only when nothing that this caller may see matches as written.
             ContextIndex.Query q = s.index().query(f.q());
             hits = hits(caller, f, s, q.search(false));
-            if (hits.isEmpty()) {
+            if (hits.isEmpty() && q.isLong()) {
+                ContextIndex.Closest closest = q.closest(i -> distance(caller, f, s.rows().get(i)) != TextMatch.NONE);
+                hits = hits(caller, f, s, closest.result());
+                match = hits.isEmpty() ? Match.EXACT : !closest.all() ? Match.PARTIAL : closest.typos() ? Match.SIMILAR : Match.EXACT;
+            } else if (hits.isEmpty()) {
                 hits = hits(caller, f, s, q.search(true));
-                exact = hits.isEmpty();
+                match = hits.isEmpty() ? Match.EXACT : Match.SIMILAR;
             }
         }
         // The same for the filters by words.
         if (hits.stream().anyMatch(h -> h.distance() < TextMatch.SIMILAR)) {
             hits = hits.stream().filter(h -> h.distance() < TextMatch.SIMILAR).toList();
         } else if (!hits.isEmpty()) {
-            exact = false;
+            match = match == Match.PARTIAL ? match : Match.SIMILAR;
         }
         List<Hit> sorted = hits.stream().sorted(order(f)).toList();
         List<Hit> page = sorted.stream().skip(offset).limit(limit).toList();
         Map<String, List<String>> found = new LinkedHashMap<>();
         page.stream().filter(h -> !h.found().isEmpty()).forEach(h -> found.put(text(h.row().stored(), "id"), h.found()));
-        return new Page(sorted.size(), offset, limit, exact, page.stream().map(h -> listed(caller, h.row())).toList(), found);
+        return new Page(sorted.size(), offset, limit, match, page.stream().map(h -> listed(caller, h.row())).toList(), found);
     }
 
     private static List<Hit> hits(Caller caller, Filter f, Snapshot s, ContextIndex.Result context) {
         List<Hit> hits = new ArrayList<>();
         for (int i = 0; i < s.rows().size(); i++) {
             Row r = s.rows().get(i);
-            if (caller != Caller.OWNER && !r.isPublic()
-                || context != null && context.scores()[i] == 0
-                || f.status() != null && !f.status().equals(r.view().get("status"))
-                || f.format() != null && !f.format().equals(r.view().get("format"))
-                || f.language() != null && !f.language().equalsIgnoreCase(text(r.stored(), "language"))
-                || f.year() != null && !f.year().equals(r.bought())
-                || !f.written().overlaps(r.written(), r.written())
-                || !f.published().overlaps(r.published(), r.published())
-                || !describes(r.stored(), f.epoch())) {
-                continue;
-            }
-            int distance = distance(f, r);
+            int distance = context != null && context.scores()[i] == 0 ? TextMatch.NONE : distance(caller, f, r);
             if (distance != TextMatch.NONE) {
                 hits.add(new Hit(r, context == null ? 0 : context.scores()[i], distance,
                     context == null ? List.of() : context.found(i)));
             }
         }
         return hits;
+    }
+
+    /** How far a book is from all filters but {@code q}, or {@link TextMatch#NONE}: also for one that the caller may not see. */
+    private static int distance(Caller caller, Filter f, Row r) {
+        return caller != Caller.OWNER && !r.isPublic()
+                || f.status() != null && !f.status().equals(r.view().get("status"))
+                || f.format() != null && !f.format().equals(r.view().get("format"))
+                || f.language() != null && !f.language().equalsIgnoreCase(text(r.stored(), "language"))
+                || f.year() != null && !f.year().equals(r.bought())
+                || !f.written().overlaps(r.written(), r.written())
+                || !f.published().overlaps(r.published(), r.published())
+                || !describes(r.stored(), f.epoch()) ? TextMatch.NONE : distance(f, r);
     }
 
     private static Comparator<Hit> order(Filter f) {
@@ -619,6 +632,10 @@ public final class Library {
             boolean main = "main".equals(p.get("role"));
             texts(p, "names").forEach(t -> index.text(main ? ContextIndex.Field.PLACE : ContextIndex.Field.MINOR_PLACE, t));
             texts(p, "within").forEach(t -> index.text(ContextIndex.Field.AREA, t));
+            if (NATURE.containsKey(text(p, "kind"))) {
+                texts(p, "names").forEach(index::nature);
+                index.text(ContextIndex.Field.AREA, "mentioned".equals(p.get("role")) ? null : NATURE.get(text(p, "kind")));
+            }
         }
         for (Map<String, Object> e : objects(b, "events")) {
             boolean main = "main".equals(e.get("role"));
@@ -638,6 +655,7 @@ public final class Library {
         for (Map<String, Object> p : objects(b, "periods")) {
             index.years(ContextIndex.Field.PERIOD, ((Long) p.get("from")).intValue(), ((Long) p.get("to")).intValue());
         }
+        texts(b, "reader_words").forEach(t -> index.text(ContextIndex.Field.READERS, t));
         index.text(ContextIndex.Field.GIST, text(b, "gist"))
             .text(ContextIndex.Field.REVIEW, text(b, "review_ru")).text(ContextIndex.Field.REVIEW, text(b, "review_en"))
             .text(ContextIndex.Field.DESCRIPTION, text(b, "description"));

@@ -18,7 +18,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * HTTP on top of the {@link Library}, independent of AWS Lambda: REST with JSON under {@code /api/v1}, HTML pages for
- * people everywhere else. It only translates; every rule about books is in the library.
+ * people everywhere else, and the {@link McpServer} for AI assistants. It only translates; every rule about books is in the library.
  */
 public final class LibraryApi {
 
@@ -41,6 +41,9 @@ public final class LibraryApi {
     private static final Pattern LANG = Pattern.compile("(?:^|;\\s*)lang=(en|ru)(?:;|$)");
     private static final Pattern SKIN = Pattern.compile("(?:^|;\\s*)skin=(light|dark|scientific|pulp)(?:;|$)");
 
+    /** The longest text of a filter. */
+    static final int MAX_WORDS = 200;
+
     static final ObjectMapper JSON = new ObjectMapper()
         .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
         .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
@@ -49,16 +52,21 @@ public final class LibraryApi {
     private final OwnerKey ownerKey;
     private final LambdaCalls calls;
     private final Pages pages = new Pages();
+    private final McpServer mcp;
 
     public LibraryApi(Library library, OwnerKey ownerKey, LambdaCalls calls) {
         this.library = library;
         this.ownerKey = ownerKey;
         this.calls = calls;
+        this.mcp = new McpServer(library);
     }
 
     /** Answers one request; whatever goes wrong becomes an answer too. */
     public Response handle(Request r) {
         String path = r.path() == null || r.path().isEmpty() ? "/" : r.path();
+        if (isMcp(path)) {
+            return mcp.handle(r);
+        }
         boolean api = path.equals("/api") || path.startsWith("/api/");
         try {
             Caller caller = ownerKey.caller(r.headers());
@@ -71,6 +79,11 @@ public final class LibraryApi {
             e.printStackTrace();
             return failure(api, 500, "internal error");
         }
+    }
+
+    /** Whether a path belongs to the MCP server, which knows no owner. */
+    static boolean isMcp(String path) {
+        return path.equals(McpServer.PATH) || path.equals(McpServer.PATH + "/");
     }
 
     // ---------------------------------------------------------------------------------------------------------- REST
@@ -197,9 +210,13 @@ public final class LibraryApi {
         out.put("total", p.total());
         out.put("offset", p.offset());
         out.put("limit", p.limit());
-        out.put("match", p.total() == 0 ? "none" : p.exact() ? "exact" : "similar");
+        out.put("match", match(p));
         out.put("books", p.books());
         return out;
+    }
+
+    static String match(Library.Page p) {
+        return p.total() == 0 ? "none" : p.match().name().toLowerCase(Locale.ROOT);
     }
 
     // ---------------------------------------------------------------------------------------------------------- HTML
@@ -342,7 +359,7 @@ public final class LibraryApi {
 
     private static String value(Map<String, String> q, String name) {
         String v = q.get(name);
-        if (v != null && v.length() > 200) {
+        if (v != null && v.length() > MAX_WORDS) {
             throw new Refusal(400, name + " is too long");
         }
         return blank(v) ? null : v.strip();
@@ -375,7 +392,7 @@ public final class LibraryApi {
         return r;
     }
 
-    private static Response json(int status, Object body) {
+    static Response json(int status, Object body) {
         try {
             return new Response(status, headers("application/json; charset=utf-8"), JSON.writeValueAsString(body));
         } catch (JsonProcessingException e) {
@@ -384,7 +401,7 @@ public final class LibraryApi {
     }
 
     /** Nothing is cached: the same address answers differently to the owner and to others. */
-    private static Map<String, String> headers(String contentType) {
+    static Map<String, String> headers(String contentType) {
         Map<String, String> h = new LinkedHashMap<>();
         h.put("content-type", contentType);
         h.put("cache-control", "no-store");

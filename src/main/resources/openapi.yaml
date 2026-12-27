@@ -15,6 +15,9 @@ info:
 
     **A request with a body** sent from elsewhere also needs the header `x-amz-content-sha256`: the SHA-256 of the body
     in hex. Without it AWS answers 403. This page adds it by itself, also when its code samples do not show it.
+
+    **AI assistants** search the same library through the MCP server at `https://books.krm-demo.org/mcp`: add this address
+    to an assistant as a custom connector, without a sign-in.
   license:
     name: Apache 2.0
     identifier: Apache-2.0
@@ -43,8 +46,11 @@ paths:
         Every word must be found somewhere, in any grammatical form, and may be only started. Years, decades and
         centuries work too: `Крым 1941-1945`, `шпион 1970-е`, `Japan 17th century`.
 
+        When no book has every word of a longer description (three words or more), the books with most of it are returned with
+        `"match": "partial"`, the best ones first: `Лыков с помощником едет в Якутию за золотом`.
+
         The best matches come first when words are searched, otherwise the newest purchases; `sort` changes that.
-        A list leaves out the long fields (`description`, `people`, `keywords`, `review_ru`, `review_en`): read one book for them.
+        A list leaves out the long fields (`description`, `people`, `keywords`, `reader_words`, `review_ru`, `review_en`): read one book for them.
       parameters:
         - {name: q, in: query, description: "Anything about the book, its place and its time", schema: {$ref: "#/components/schemas/Words"}, example: Крым 1941-1945}
         - $ref: "#/components/parameters/title"
@@ -833,6 +839,7 @@ components:
               from: {type: integer}
               to: {type: integer}
               places: {type: array, items: {type: string}, description: Ids of places}
+        reader_words: {type: [array, "null"], maxItems: 100, items: {type: string}, description: "Words that several readers used about this book and few used about others, counted by a program in their reviews at litres; for the search"}
         review_ru: {type: [string, "null"], maxLength: 6000, description: A review written by an AI model}
         review_en: {type: [string, "null"], maxLength: 6000}
         index_basis:
@@ -862,8 +869,8 @@ components:
         limit: {type: integer}
         match:
           type: string
-          enum: [exact, similar, none]
-          description: "`similar`: nothing matched as written, these titles are close to it"
+          enum: [exact, similar, partial, none]
+          description: "`similar`: nothing matched as written, these books do with typos forgiven. `partial`: no book has every word of a longer description, these have most of them"
         books: {type: array, items: {$ref: "#/components/schemas/Book"}}
     ImportResult:
       type: object
