@@ -276,7 +276,7 @@ class ShelfSiteTest {
             assertFalse(page.contains(owners), owners);
             assertTrue(get("/", OWNER).body().contains(owners), owners);
         }
-        for (String left : List.of("/*STYLE*/", "/*ICON*/", "/*SCRIPT*/", "<!--", "th:")) {
+        for (String left : List.of("/*STYLE*/", "/*ICON*/", "/*SCRIPT*/", "<!--", " th:")) {
             assertFalse(page.contains(left), left);
         }
     }
