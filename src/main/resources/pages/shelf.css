@@ -8,7 +8,7 @@
    the piece under the icon reaches down behind the sheet, which begins where the header ends */
 .krm-head-row{position:relative}
 .krm-head .top{gap:1rem;font-size:.92rem}
-.krm-brand{font-size:1.9rem}
+.krm-brand{font-size:1.8rem}
 .help summary{position:relative;display:flex;align-items:center;gap:.4em;margin:-.3rem -.5rem;padding:.3rem .5rem;border-radius:6px 6px 0 0;list-style:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .help summary::-webkit-details-marker{display:none}
 .help:not([open]) summary:hover .word{text-decoration:underline}
