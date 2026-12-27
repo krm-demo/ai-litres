@@ -66,7 +66,7 @@ final class Pages {
         vars.put("books", page.books());
         vars.put("found", page.found());
         vars.put("total", page.total());
-        vars.put("similar", !page.exact());
+        vars.put("match", page.match().name());
         vars.put("from", page.offset() + 1);
         vars.put("to", page.offset() + page.books().size());
         vars.put("previous", page.offset() == 0 ? null : link(query, Math.max(0, page.offset() - page.limit())));

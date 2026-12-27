@@ -10,8 +10,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.IntPredicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * The search by context: which books are about this, there and then? An inverted index of every word that describes a
@@ -21,6 +23,7 @@ import java.util.regex.Pattern;
  *
  * <p>Every word of the query must be found, whichever part of the book it is in. A year ("1942"), years
  * ("1941-1945", "1970-е") and a century ("XIX век", "19th century") also match the time that a book describes.
+ * For a longer description that no book has completely, {@link Query#closest} finds the books that have most of it.
  */
 final class ContextIndex {
 
@@ -29,7 +32,7 @@ final class ContextIndex {
         TITLE(10, "title"), AUTHOR(9, "author"), SERIES(7, "series"), PLACE(6, "place"), PERSON(6, "character"),
         EVENT(6, "event"),         KEYWORD(5, "topic"), PERIOD(4, "period"), MINOR_PLACE(3, "place"), MINOR_PERSON(3, "character"),
         MINOR_EVENT(3, "event"), LARGER_EVENT(4, "event"),
-        GENRE(3, "genre"), GIST(3, "summary"), AREA(2, "place"), EVENT_PERIOD(2, "period"), REVIEW(2, "review"), DESCRIPTION(1, "description");
+        GENRE(3, "genre"), GIST(3, "summary"), AREA(2, "place"), EVENT_PERIOD(2, "period"), REVIEW(2, "review"), READERS(2, "readers' words"), DESCRIPTION(1, "description");
 
         final float weight;
         final String label;
@@ -61,11 +64,19 @@ final class ContextIndex {
         }
     }
 
-    /** One part of a query: a word, or years, or a number that may be either. */
-    private record Part(String word, Years years) {
+    /** One part of a query: a word, or years, or a number that may be either. {@code nature}: it follows a word like "river". */
+    private record Part(String word, Years years, boolean nature) {
     }
 
+    /** After one of these words a name like "Лена" means the river and not a heroine. */
+    private static final Set<String> NATURE = Set.of("река", "горы", "гора", "море", "озеро", "river", "mountains", "sea", "lake").stream()
+        .map(Stem::of).collect(Collectors.toUnmodifiableSet());
+    /** Where a name of nature may be found then. */
+    private static final Set<Field> NOT_PEOPLE = EnumSet.of(Field.TITLE, Field.SERIES, Field.PLACE, Field.MINOR_PLACE, Field.AREA,
+        Field.EVENT, Field.MINOR_EVENT, Field.GIST, Field.REVIEW);
+
     private static final float SAME = 1f;
+    private static final Set<Field> ANYWHERE = EnumSet.allOf(Field.class);
     private static final float SAME_STEM = 0.85f;
     private static final float STARTED = 0.6f;
     private static final float TYPO = 0.2f;
@@ -74,6 +85,24 @@ final class ContextIndex {
     private static final Set<String> STOP = Set.of("в", "во", "на", "и", "с", "со", "о", "об", "про", "из", "за", "по",
         "у", "к", "от", "до", "для", "при", "год", "году", "года", "годы", "гг", "г", "книга", "книги", "the", "of", "in",
         "on", "a", "an", "and", "about", "to", "from", "book", "books", "year", "years");
+
+    /**
+     * More words of a question that say nothing about a book: "which book did I read where..." Left out only when the closest
+     * books are looked for, because a title may have them.
+     */
+    private static final Set<String> ASKING = Set.of("какой", "какая", "какое", "какие", "какую", "каких", "который", "которая",
+        "которой", "которые", "которую", "что", "чтобы", "кто", "где", "когда", "как", "там", "тут", "это", "эта", "эту", "этой", "этот",
+        "я", "мы", "ты", "вы", "он", "она", "они", "мне", "меня", "мной", "тебе", "вам", "его", "ее", "их", "мой", "моя", "мою", "моей",
+        "моих", "мои", "свой", "своя", "свою", "своим", "своей", "своего", "есть", "был", "была", "были", "быть", "не", "ни", "ли", "но", "а",
+        "же", "бы", "то", "со", "ко", "под", "над", "между", "или", "еще", "уже", "очень", "книгу", "книге", "книг", "книжка", "книжку",
+        "роман", "романа", "романе", "историю", "история", "читал", "читала", "прочитал", "найди", "найти", "посоветуй", "порекомендуй",
+        "порекомендуешь", "посоветуешь", "нибудь", "which", "what", "who", "where", "when", "how", "is", "are", "was", "were", "do", "does",
+        "did", "have", "has", "i", "me", "my", "you", "your", "he", "she", "his", "her", "their", "they", "it", "its", "that", "this", "there",
+        "with", "for", "by", "at", "or", "not", "some", "any", "find", "read", "recommend", "novel", "story", "please");
+    /** The closest books have at least this share of what the query tells, and of what the best of them has. */
+    private static final double ENOUGH = 0.4;
+    private static final double NEAR_THE_BEST = 0.6;
+    private static final int MAX_PARTS = 24;
 
     private static final String DASH = "\\s*[-–—]\\s*";
     private static final Pattern TIME = Pattern.compile(
@@ -89,10 +118,12 @@ final class ContextIndex {
     private final int[][] postings;
     private final Map<String, int[]> stems = new HashMap<>();
     private final List<List<Dated>> years;
+    private final Set<String> nature;
 
     private ContextIndex(Builder b) {
         size = b.years.size();
         years = b.years;
+        nature = b.nature;
         words = b.words.keySet().toArray(String[]::new);
         postings = new int[words.length][];
         Map<String, List<Integer>> byStem = new HashMap<>();
@@ -110,6 +141,7 @@ final class ContextIndex {
 
         private final TreeMap<String, Set<Integer>> words = new TreeMap<>();
         private final List<List<Dated>> years = new ArrayList<>();
+        private final Set<String> nature = new HashSet<>();
 
         /** Starts the next book. */
         Builder book() {
@@ -122,6 +154,12 @@ final class ContextIndex {
             for (String w : TextMatch.words(text)) {
                 words.computeIfAbsent(w, k -> new HashSet<>()).add(posting);
             }
+            return this;
+        }
+
+        /** Tells that this is the name of a river, mountains, a sea or a lake. */
+        Builder nature(String name) {
+            TextMatch.words(name).forEach(w -> nature.add(Stem.of(w)));
             return this;
         }
 
@@ -156,6 +194,88 @@ final class ContextIndex {
         Result search(boolean typos) {
             return ContextIndex.this.search(parts, typos);
         }
+
+        /** Whether this is a description rather than a few words that must all be there. */
+        boolean isLong() {
+            return parts.size() > 2;
+        }
+
+        /** The books that have the most of the query; only the {@code visible} ones are looked at. */
+        Closest closest(IntPredicate visible) {
+            return ContextIndex.this.closest(parts, visible);
+        }
+    }
+
+    /** {@code all} tells that these books have every telling word, {@code typos} that some were forgiven. */
+    record Closest(Result result, boolean all, boolean typos) {
+    }
+
+    /**
+     * Compares books by how much of the query they have. A rare word tells more than a common one, and a word that no book
+     * has tells nothing. Books far behind the best one are left out.
+     */
+    private Closest closest(List<Part> query, IntPredicate visible) {
+        List<Part> parts = query.stream().filter(p -> p.word() == null || !ASKING.contains(p.word())).limit(MAX_PARTS).toList();
+        float[] scores = new float[size];
+        double[] has = new double[size];
+        int[] count = new int[size];
+        List<Set<Field>> fields = new ArrayList<>(size);
+        for (int i = 0; i < size; i++) {
+            fields.add(EnumSet.noneOf(Field.class));
+        }
+        double all = 0;
+        int known = 0;
+        boolean typos = false;
+        for (Part p : parts) {
+            float[] best = new float[size];
+            Field[] where = new Field[size];
+            int books = find(p, best, where, false, visible);
+            if (books == 0 && p.word() != null) {
+                books = find(p, best, where, true, visible);
+                typos |= books > 0;
+            }
+            if (books == 0) {
+                continue;
+            }
+            double tells = Math.log(1 + (double) size / books);
+            all += tells;
+            known++;
+            for (int i = 0; i < size; i++) {
+                if (best[i] > 0) {
+                    has[i] += tells;
+                    count[i]++;
+                    scores[i] += (float) (tells * (0.4 + 0.06 * best[i]));
+                    fields.get(i).add(where[i]);
+                }
+            }
+        }
+        double top = Arrays.stream(has).max().orElse(0);
+        boolean complete = known == parts.size() && Arrays.stream(count).anyMatch(n -> n == parts.size() && n > 0);
+        for (int i = 0; i < size; i++) {
+            if (complete ? count[i] < known : count[i] < Math.min(2, parts.size()) || has[i] < Math.max(all * ENOUGH, top * NEAR_THE_BEST)) {
+                scores[i] = 0;
+            }
+        }
+        return new Closest(new Result(scores, fields), complete, typos);
+    }
+
+    /** Looks for one part in the visible books and counts those that have it. */
+    private int find(Part p, float[] best, Field[] where, boolean typos, IntPredicate visible) {
+        if (p.word() != null) {
+            word(p.word(), best, where, typos, p.nature() && nature.contains(Stem.of(p.word())) ? NOT_PEOPLE : ANYWHERE);
+        }
+        if (p.years() != null) {
+            time(p.years(), best, where);
+        }
+        int books = 0;
+        for (int i = 0; i < size; i++) {
+            if (best[i] > 0 && visible.test(i)) {
+                books++;
+            } else {
+                best[i] = 0;
+            }
+        }
+        return books;
     }
 
     private Result search(List<Part> parts, boolean typos) {
@@ -168,12 +288,7 @@ final class ContextIndex {
         for (Part p : parts) {
             float[] best = new float[size];
             Field[] where = new Field[size];
-            if (p.word() != null) {
-                word(p.word(), best, where, typos);
-            }
-            if (p.years() != null) {
-                time(p.years(), best, where);
-            }
+            find(p, best, where, typos, i -> true);
             for (int i = 0; i < size; i++) {
                 total[i] = best[i] == 0 || total[i] == 0 ? 0 : total[i] + best[i];
                 if (where[i] != null) {
@@ -184,39 +299,41 @@ final class ContextIndex {
         return new Result(total, fields);
     }
 
-    private void word(String q, float[] best, Field[] where, boolean typos) {
+    private void word(String q, float[] best, Field[] where, boolean typos, Set<Field> in) {
         int at = Arrays.binarySearch(words, q);
         int first = at >= 0 ? at : -at - 1;
         if (at >= 0) {
-            add(at, SAME, best, where);
+            add(at, SAME, best, where, in);
         }
         boolean number = Character.isDigit(q.charAt(0));
         if (number) {
             return;     // volume 6 is not volume 61
         }
         for (int i : stems.getOrDefault(Stem.of(q), new int[0])) {
-            add(i, SAME_STEM, best, where);
+            add(i, SAME_STEM, best, where, in);
         }
         if (q.length() >= 2) {
             for (int i = first; i < words.length && words[i].startsWith(q); i++) {
-                add(i, STARTED, best, where);
+                add(i, STARTED, best, where, in);
             }
         }
         if (typos) {
             List<String> one = List.of(q);
             for (int i = 0; i < words.length; i++) {
                 if (TextMatch.score(one, List.of(words[i])) >= TextMatch.SIMILAR) {
-                    add(i, TYPO, best, where);
+                    add(i, TYPO, best, where, in);
                 }
             }
         }
     }
 
-    private void add(int word, float quality, float[] best, Field[] where) {
+    private void add(int word, float quality, float[] best, Field[] where, Set<Field> in) {
         for (int posting : postings[word]) {
             int book = posting >> Builder.FIELD_BITS;
             Field f = Field.values()[posting & (1 << Builder.FIELD_BITS) - 1];
-            better(book, f.weight * quality, f, best, where);
+            if (in.contains(f)) {
+                better(book, f.weight * quality, f, best, where);
+            }
         }
     }
 
@@ -247,16 +364,18 @@ final class ContextIndex {
         while (m.find()) {
             Years y = years(m);
             if (y != null) {
-                out.add(new Part(null, y));
+                out.add(new Part(null, y, false));
                 m.appendReplacement(rest, " ");
             }
         }
         m.appendTail(rest);
         List<String> words = TextMatch.words(rest.toString());
         List<String> telling = words.stream().filter(w -> !STOP.contains(w)).toList();
+        String before = "";
         for (String w : telling.isEmpty() && out.isEmpty() ? words : telling) {
             Integer year = YEAR.matcher(w).matches() ? Integer.valueOf(w) : null;
-            out.add(new Part(w, year == null ? null : new Years(year, year)));
+            out.add(new Part(w, year == null ? null : new Years(year, year), NATURE.contains(Stem.of(before))));
+            before = w;
         }
         return out;
     }

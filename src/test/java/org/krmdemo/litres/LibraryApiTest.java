@@ -213,6 +213,36 @@ class LibraryApiTest {
     }
 
     @Test
+    void aLongDescriptionFindsTheBooksThatHaveMostOfIt() {
+        describeBooks();
+        for (String q : List.of("Воланд со своей свитой гуляет в Москве", "which book is about Woland or Воланд in Moscow please",
+            "дьявол Москва подводная лодка")) {
+            var r = owner("GET", BOOKS + "?q=" + q, null);
+            assertEquals(List.of("101"), ids(r), q);
+            assertEquals("partial", json(r).get("match").asText(), q);
+        }
+        assertTrue(owner("GET", "/?q=дьявол Москва подводная лодка", null).body().contains("These have most of them"));
+        var all = owner("GET", BOOKS + "?q=какие книги есть про Воланда", null);
+        assertEquals("exact", json(all).get("match").asText(), "words of asking are no part of the description");
+        var typo = owner("GET", BOOKS + "?q=Валанд Москва дьявол", null);
+        assertEquals(List.of("101"), ids(typo));
+        assertEquals("similar", json(typo).get("match").asText());
+        assertEquals(List.of(), ids(owner("GET", BOOKS + "?q=Воланд космический корабль", null)), "one word is not enough");
+        assertEquals("none", json(anonymous(BOOKS + "?q=Севастополь ежик туман")).get("match").asText(), "hidden from a visitor");
+        assertEquals(List.of(), ids(owner("GET", BOOKS + "?q=дьявол Москва подводная лодка&place=Крым", null)));
+    }
+
+    @Test
+    void theWordsOfTheReadersAndTheRiverAreFound() {
+        describeBooks();
+        owner("PATCH", BOOKS + "/103", "{\"people\": [{\"name\": \"Альма\"}], \"reader_words\": [\"лошадку\", \"тумане\"]}");
+        assertEquals(List.of("103"), ids(owner("GET", BOOKS + "?q=лошадка", null)));
+        assertFalse(json(owner("GET", BOOKS, null)).get("books").get(0).has("reader_words"));
+        assertEquals(Set.of("102", "103"), Set.copyOf(ids(owner("GET", BOOKS + "?q=Альма", null))));
+        assertEquals(List.of("102"), ids(owner("GET", BOOKS + "?q=на реке Альме", null)), "the river, not a person of that name");
+    }
+
+    @Test
     void placesAndYearsAreFiltersToo() {
         describeBooks();
         assertEquals(List.of("102"), ids(owner("GET", BOOKS + "?place=Крым", null)));

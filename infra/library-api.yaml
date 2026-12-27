@@ -206,6 +206,14 @@ Resources:
       FunctionName: !Ref Function
       FunctionVersion: !GetAtt Version.Version
       Name: live
+  # The same version for AI assistants. Behind this name the code answers only /mcp, and always as to a visitor.
+  McpAlias:
+    Type: AWS::Lambda::Alias
+    Condition: HasDomain
+    Properties:
+      FunctionName: !Ref Function
+      FunctionVersion: !GetAtt Version.Version
+      Name: mcp
 
   # Without a domain: open to the internet. With one: only requests signed by our CloudFront (IAM).
   # Either way the Lambda itself checks the owner's key and shows others only the public books.
@@ -233,6 +241,32 @@ Resources:
       Principal: '*'
 
   # ---- Everything below exists only with DomainName ----
+
+  # An address of its own, open to the internet: a request with a body that CloudFront signs needs the SHA-256 of the body from
+  # the client, and AI assistants do not send it. CloudFront still stands in front of it; who finds the address itself gets
+  # around the firewall, but only to what every visitor may read.
+  McpUrl:
+    Type: AWS::Lambda::Url
+    Condition: HasDomain
+    Properties:
+      TargetFunctionArn: !Ref McpAlias
+      AuthType: NONE
+  McpInvokeUrl:
+    Type: AWS::Lambda::Permission
+    Condition: HasDomain
+    Properties:
+      FunctionName: !Ref McpAlias
+      Action: lambda:InvokeFunctionUrl
+      FunctionUrlAuthType: NONE
+      Principal: '*'
+  McpInvoke:
+    Type: AWS::Lambda::Permission
+    Condition: HasDomain
+    Properties:
+      FunctionName: !Ref McpAlias
+      Action: lambda:InvokeFunction
+      InvokedViaFunctionUrl: true
+      Principal: '*'
 
   CloudFrontInvokeUrl:
     Type: AWS::Lambda::Permission
@@ -361,6 +395,11 @@ Resources:
             CustomOriginConfig:
               OriginProtocolPolicy: https-only
               OriginSSLProtocols: [TLSv1.2]
+          - Id: mcp
+            DomainName: !Select [2, !Split ['/', !GetAtt McpUrl.FunctionUrl]]
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+              OriginSSLProtocols: [TLSv1.2]
           - Id: pictures
             DomainName: !GetAtt PicturesBucket.RegionalDomainName
             OriginAccessControlId: !GetAtt PicturesAccess.Id
@@ -373,6 +412,14 @@ Resources:
             CachedMethods: [GET, HEAD]
             CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6            # Managed-CachingOptimized
             ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03  # Managed-SecurityHeadersPolicy
+          - PathPattern: /mcp*
+            TargetOriginId: mcp
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad          # Managed-CachingDisabled
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac  # Managed-AllViewerExceptHostHeader
         DefaultCacheBehavior:
           TargetOriginId: api
           ViewerProtocolPolicy: redirect-to-https

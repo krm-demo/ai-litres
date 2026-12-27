@@ -64,7 +64,8 @@ public final class LibraryHandler implements RequestHandler<Map<String, Object>,
     @Override
     public Map<String, Object> handleRequest(Map<String, Object> event, Context context) {
         LibraryApi.Request request = request(event);
-        LibraryApi.Response r = API.handle(request);
+        LibraryApi.Response r = isOpenDoor(context) && !LibraryApi.isMcp(request.path())
+            ? LibraryApi.json(404, Map.of("error", "only " + McpServer.PATH + " is here")) : API.handle(request);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("statusCode", r.status());
         Map<String, String> responseHeaders = new LinkedHashMap<>(r.headers());
@@ -83,6 +84,14 @@ public final class LibraryHandler implements RequestHandler<Map<String, Object>,
         }
         out.put("body", body);
         return out;
+    }
+
+    /**
+     * Whether the request came through the alias "mcp", whose address needs no signature (infra/library-api.yaml). Everything but
+     * the MCP server stays behind the other address, which opens only to our CloudFront.
+     */
+    private static boolean isOpenDoor(Context context) {
+        return context != null && context.getInvokedFunctionArn() != null && context.getInvokedFunctionArn().endsWith(":mcp");
     }
 
     private static byte[] gzip(String text) {
