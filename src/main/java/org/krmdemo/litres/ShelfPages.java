@@ -23,7 +23,8 @@ final class ShelfPages {
         vars.put("email", email);
         vars.put("owner", owner);
         vars.put("computer", computer);
-        vars.put("books", contents.books());
+        vars.put("fresh", contents.fresh());
+        vars.put("taken", contents.taken());
         vars.put("files", contents.files());
         vars.put("library", LIBRARY);
         return Pages.render(list, Caller.ANONYMOUS, vars).replace("/*SCRIPT*/", script);

@@ -3,6 +3,9 @@
 .shelf .take{display:flex;flex-wrap:wrap;gap:.4rem .9rem;align-items:center;margin-top:.6rem;font-size:.9rem}
 .shelf .open{font-size:1rem}
 .done{padding:.1rem .6rem;border-radius:99px;background:#1e7b3a;color:#fff;font-weight:600}
+.shelf .again{padding:.1rem .6rem;border:1px solid var(--line);border-radius:6px;color:var(--link);text-decoration:none}
+.shelf .again:hover{border-color:currentColor}
+.part{margin:2rem 0 0;padding-bottom:.4rem;border-bottom:1px solid var(--line);font-size:1.2rem;color:var(--soft)}
 .reset{padding:.1rem .6rem;border-color:var(--line);background:none;color:var(--link);font-size:.85rem}
 .lost{padding-left:1.2rem;overflow-wrap:anywhere}
 .lost li{margin:.3rem 0}

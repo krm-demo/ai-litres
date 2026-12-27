@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
  * Every rule of the closed shelf: which books are on it, who sees which, and the mark of the last download. It reads the
@@ -23,8 +24,11 @@ final class Shelf {
     record BookFile(String s3Key, String name) {
     }
 
-    /** What the page shows: the books with a file, and for the owner the files that match no book. */
-    record Contents(List<Map<String, Object>> books, List<Map<String, Object>> files) {
+    /**
+     * What the page shows: the books that nobody has got yet, those already downloaded or sent by email, and for the owner the
+     * files that match no book.
+     */
+    record Contents(List<Map<String, Object>> fresh, List<Map<String, Object>> taken, List<Map<String, Object>> files) {
     }
 
     /** The books as they were at this version of their table. */
@@ -54,7 +58,10 @@ final class Shelf {
         books();
     }
 
-    /** The newest file first; a book with several files stands here once, with its newest one. */
+    /**
+     * The newest file first, and among the books already taken the last one taken. A book with several files stands here once,
+     * with its newest one.
+     */
     Contents contents(boolean owner) {
         Map<String, Map<String, Object>> known = books();
         Map<String, String> downloads = shelf.downloads();
@@ -68,7 +75,14 @@ final class Shelf {
                 unknown.add(file);
             }
         }
-        return new Contents(List.copyOf(onShelf.values()), unknown);
+        return new Contents(onShelf.values().stream().filter(b -> !taken(b)).toList(),
+            onShelf.values().stream().filter(Shelf::taken)
+                .sorted(Comparator.comparing((Map<String, Object> b) -> text(b, "takenAt")).reversed()).toList(), unknown);
+    }
+
+    /** Whether a book needs no attention any more: it goes down the page, and its button is quiet. */
+    private static boolean taken(Map<String, Object> view) {
+        return view.get("takenAt") != null;
     }
 
     private static Map<String, Object> view(Map<String, Object> book, String downloadedAt) {
@@ -78,7 +92,10 @@ final class Shelf {
         }
         out.put("review", book.getOrDefault("review_ru", book.get("gist")));
         out.put("hidden", !isPublic(book));
-        out.put("sent", sent(book));
+        String sent = sent(book);
+        out.put("sent", sent == null ? null : DAY.format(LocalDate.parse(sent)));
+        // Both begin with the date, year first, so the later one is the greater text. An emailed book counts as downloaded.
+        out.put("takenAt", Stream.of(sent, downloadedAt).filter(Objects::nonNull).max(Comparator.naturalOrder()).orElse(null));
         out.put("downloadedAt", downloadedAt);
         out.put("downloaded", downloadedAt == null ? null : TIME.format(Instant.parse(downloadedAt)));
         return out;
@@ -88,7 +105,7 @@ final class Shelf {
     private static String sent(Map<String, Object> book) {
         return !(book.get("sent") instanceof List<?> list) ? null : list.stream()
             .map(s -> s instanceof Map<?, ?> m && m.get("date") instanceof String date ? date : null).filter(Objects::nonNull)
-            .max(Comparator.naturalOrder()).map(date -> DAY.format(LocalDate.parse(date))).orElse(null);
+            .max(Comparator.naturalOrder()).orElse(null);
     }
 
     /**

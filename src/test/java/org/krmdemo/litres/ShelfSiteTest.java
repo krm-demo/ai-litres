@@ -154,6 +154,11 @@ class ShelfSiteTest {
             Map.of("code", "4/abc", "state", state.group(1)), null));
     }
 
+    /** The ids of the books from the top of the page to its end. */
+    static List<String> order(String page) {
+        return Pattern.compile("<li id=\"b-([0-9]+)\"").matcher(page).results().map(m -> m.group(1)).toList();
+    }
+
     static void noBooks(Response r) {
         for (String secret : List.of("Мастер", "тумане", "Тайная", HEADING, OWNER)) {
             assertFalse(r.body().contains(secret), secret);
@@ -246,6 +251,19 @@ class ShelfSiteTest {
     }
 
     @Test
+    void anAddressOutsideTheListGetsNothingEvenWithAGoodCookie() {
+        get("/download/101", READER);
+        String cookie = session("stranger@example.com");
+        for (String path : List.of("/", "/download/101", "/download/103", "/download/file/d1", "/anything")) {
+            Response r = call("GET", path, COMPUTER, cookie, Map.of());
+            assertEquals(401, r.status(), path);
+            noBooks(r);
+        }
+        assertEquals(401, call("POST", "/reset/101", COMPUTER, cookie, Map.of("origin", SITE)).status());
+        assertEquals(1, table.shelf.downloads().size());
+    }
+
+    @Test
     void aBrokenConfigurationLetsNobodyInAndTellsNothing() {
         config = "{\"heading\": \"Secret heading\", \"people\": [{\"email\": \"owner@example.com\"}]}";
         Response r = get("/", OWNER);
@@ -264,7 +282,7 @@ class ShelfSiteTest {
         String page = get("/", READER).body();
         assertTrue(page.indexOf("в тумане") < page.indexOf("Мастер и Маргарита"));
         assertEquals(2, page.split("<li ", -1).length - 1);
-        assertTrue(page.contains("Книг: 2"));
+        assertTrue(page.contains("Новых: 1 · Уже скачаны или отправлены: 1"));
         assertTrue(page.contains("Дьявол приезжает в Москву") && page.contains("Ёжик идёт в гости") && !page.contains("Одна строка"));
         assertTrue(page.contains("Отправлена по почте 03.02.2021"));
         assertFalse(page.contains("somebody"));
@@ -316,6 +334,29 @@ class ShelfSiteTest {
         // The table of the books, with the marks of sent ones, stays as it was.
         assertEquals(version, table.store.version());
         assertEquals(2, ((List<?>) table.store.get("101").orElseThrow().get("sent")).size());
+    }
+
+    @Test
+    void downloadedBooksGoDownAndTheirButtonIsQuiet() {
+        // The newest file of all is that of 105, then 102. The book 101 was sent by email, which counts as downloaded.
+        book("105", "Самая новая", true, Map.of());
+        table.store.changed();
+        file("e1", "105", "2026-05-05T00:00:00Z", "New.prc");
+        String heading = "Уже скачаны или отправлены по почте</h2>";
+        String page = get("/", READER).body();
+        assertTrue(page.contains("Новых: 2 · Уже скачаны или отправлены: 1"));
+        assertEquals(List.of("105", "102", "101"), order(page));
+        assertTrue(page.indexOf("id=\"b-102\"") < page.indexOf(heading) && page.indexOf(heading) < page.indexOf("id=\"b-101\""));
+        assertTrue(page.contains("<a class=\"open\" href=\"/download/105\"") && page.contains("<a class=\"again\" href=\"/download/101\""));
+        assertFalse(page.contains("<a class=\"open\" href=\"/download/101\"") || page.contains("<a class=\"again\" href=\"/download/105\""));
+        // The last one taken comes first in its part, and a reset brings a book back to the top.
+        get("/download/105", READER);
+        assertEquals(List.of("102", "105", "101"), order(get("/", READER).body()));
+        now = now.plusSeconds(60);
+        get("/download/101", READER);
+        assertEquals(List.of("102", "101", "105"), order(get("/", READER).body()));
+        call("POST", "/reset/105", COMPUTER, session(OWNER), Map.of("origin", SITE));
+        assertEquals(List.of("105", "102", "101"), order(get("/", READER).body()));
     }
 
     @Test
