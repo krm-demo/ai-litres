@@ -14,6 +14,7 @@ jobs:
           mvn -B -q test-compile dependency:build-classpath -Dmdep.outputFile=target/classpath.txt -Dmdep.includeScope=test
           export DDB_LOCAL_TELEMETRY=0
           java -cp "target/test-classes:target/classes:$(cat target/classpath.txt)" org.krmdemo.litres.ShelfPictureServer >server.log 2>&1 &
+          sudo apt-get install -y -q fonts-paratype fonts-roboto fonts-open-sans >/dev/null
           (cd pictures && npm install --no-save --silent puppeteer-core)
           for i in $(seq 60); do curl -sf -o /dev/null http://localhost:8090/ && break; sleep 1; done
           (cd pictures && node shoot.mjs) || { tail -40 server.log; exit 1; }
