@@ -13,6 +13,7 @@ One AWS Lambda (Java 21) over three DynamoDB tables answers in three ways:
 It runs at https://books.krm-demo.org.
 
 The architecture, privacy rules and stages are in [PROJECT.md](PROJECT.md).
+The DynamoDB tables with all attributes, and commands for the Terminal, are in [docs/api-and-tables.md](docs/api-and-tables.md).
 
 The service stores only facts about books (title, author, dates, reading status). It never shares book files ([the owner's own](#the-book-files) are kept apart from it), and it never needs Litres credentials. The people on a private list take files from a separate [closed shelf](#the-closed-shelf).
 
