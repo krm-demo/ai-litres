@@ -148,7 +148,7 @@ the shelf and tells nothing about it.
 | 7.6 | A book that was sent by email before (`sent`) says when, but not to whom. A download never changes `sent` | live |
 | 7.7 | The owner also sees the hidden books, and the files that match no book | live |
 | 7.8 | There is one shelf with one page. Its heading is in the configuration file and not in this repository | live |
-| 7.9 | The books that were not downloaded yet come first, the newest file at the top, with a loud button. The downloaded ones stand below them, the last download at the top, with a quiet button to download again (decided on 27 Dec 2026) | next |
+| 7.9 | The books that were not downloaded yet come first, the newest file at the top, with a loud button. The downloaded ones stand below them, the last one at the top, with a quiet button to download again. A book sent by email counts as downloaded here (decided on 27 Dec 2026) | live |
 
 Nobody opens the shelf on the Kindle itself. What a browser says about itself is not always true: an iPad may call itself
 a Mac. The reset is for such cases.
