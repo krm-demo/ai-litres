@@ -55,9 +55,9 @@ final class ShelfPages {
         return Pages.render(message, Caller.ANONYMOUS, vars);
     }
 
-    /** The only script that a page of the shelf may run, for the Content-Security-Policy. */
+    /** The scripts that a page of the shelf may run, for the Content-Security-Policy: its own and that of the visit counter. */
     String scriptSource() {
-        return Pages.source(script);
+        return Pages.source(script) + " " + Pages.VISITS + "/visits.js";
     }
 
     private static String template(String name) {

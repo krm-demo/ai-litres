@@ -1,4 +1,4 @@
-// The closed shelf: the search and the two switches, the time of the reader, the downloads, and the buttons of the owner.
+// The closed shelf: the search and the two switches, the time of the reader, the downloads, the buttons of the owner, the visits.
 (() => {
   const by = id => document.getElementById(id);
   const [shelf, q, count, none, recommended, waiting] =
@@ -120,6 +120,21 @@
       download(a);
     }
   });
+
+  // ---- the visits of the shelf, from the counter that krm-demo.org uses (https://github.com/krm-demo/ai-sites-visits)
+
+  fetch('https://visits.krm-demo.org/stats?days=92', {credentials: 'omit'})
+    .then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(({today, rows}) => {
+      const spans = [[1, 'сегодня'], [7, 'за 7 дней'], [30, 'за 30 дней'], [92, 'за 92 дня']];
+      by('visits').append(': ', ...spans.flatMap(([days, name], i) => {
+        const b = document.createElement('b');
+        b.textContent = rows.filter(r => (Date.parse(today) - Date.parse(r.day)) / 86400000 < days)
+          .reduce((sum, r) => sum + r.n, 0).toLocaleString('ru');
+        return [i ? ' · ' : '', b, ' ' + name];
+      }));
+    })
+    .catch(() => {}); // Blocked by the browser, for example: the line stays without numbers.
 
   local(shelf);
   find(); // The browser may bring back an old search and old switches with the page.

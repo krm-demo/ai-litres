@@ -334,6 +334,17 @@ class ShelfSiteTest {
     }
 
     @Test
+    void onlyTheListIsCountedAndNoAddressOfItNamesABook() {
+        String counter = "<script src=\"https://visits.krm-demo.org/visits.js\"";
+        assertTrue(get("/", READER).body().contains(counter));
+        assertTrue(get("/", READER).headers().get("content-security-policy").contains("; connect-src 'self' https://visits.krm-demo.org; "));
+        assertTrue(get("/", READER).body().contains("<a href=\"https://krm-demo.org/tips.ru.html?from=bookshelf\" target=\"_blank\""));
+        for (Response r : List.of(get("/history/101", OWNER), get("/download/999", READER), call("GET", "/", COMPUTER, null, Map.of()))) {
+            assertFalse(r.body().contains("visits.krm-demo.org"));
+        }
+    }
+
+    @Test
     void aChangeOfABookReachesThePage() {
         assertFalse(get("/", READER).body().contains("Новое название"));
         table.store.update("101", Map.of("title", "Новое название"), Set.of());

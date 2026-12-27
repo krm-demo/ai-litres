@@ -330,6 +330,10 @@ aws cloudformation deploy --region us-east-1 --stack-name ai-litres-bookshelf --
 After that every merge into `main` puts the new code on the shelf: the job `deploy-bookshelf` of
 [build.yml](.github/workflows/build.yml). It may change only the Lambda; other changes of the template are deployed by hand, as in step 4.
 
+The list has the [visit counter](https://github.com/krm-demo/ai-sites-visits) of krm-demo.org at the bottom. Only the list is counted, as the
+page `/`; the counter learns no book, search or name. It must know the address once, as [the public site](#deploy-aws-account-owner):
+`scripts/add-site.sh bookshelf.krm-demo.org America/New_York https://bookshelf.krm-demo.org`. Its numbers are public.
+
 To let somebody in or out, copy the list from S3, change it and copy it back. To end all sessions, delete the parameter
 `cookie-key` and run `scripts/bookshelf-secrets.sh` again; the old key is forgotten within 5 minutes.
 
