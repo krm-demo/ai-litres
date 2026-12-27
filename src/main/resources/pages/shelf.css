@@ -6,6 +6,15 @@
 .reader{display:none}
 .reader .chair{fill:var(--button)}
 .reader .line{stroke:var(--soft)}
+/* Her dress and slippers change with the skin, like the armchair, and never get its color */
+.reader{--dress:#5b9ad8;--sleeve:#7db4e8;--slippers:#f07f63}
+@media(prefers-color-scheme:dark){html:not([data-skin]) .reader{--dress:#8d72cf;--sleeve:#a78fe0;--slippers:#7fd1c0}}
+[data-skin=dark] .reader{--dress:#8d72cf;--sleeve:#a78fe0;--slippers:#7fd1c0}
+[data-skin=scientific] .reader{--dress:#56697e;--sleeve:#7288a0;--slippers:#c4a46c}
+[data-skin=pulp] .reader{--dress:#2f8079;--sleeve:#46a096;--slippers:#efb81f}
+.reader .dress{fill:var(--dress)}
+.reader .sleeve{fill:var(--sleeve)}
+.reader .slippers{fill:var(--slippers)}
 @media(min-width:48rem){.welcome{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem 1.5rem;align-items:start}.welcome+.find{margin-top:0}.welcome h1{grid-area:1/1;margin:0}.welcome .who{grid-area:1/2;max-width:21rem;justify-self:end}.welcome #state{grid-area:2/1/auto/3;margin-top:0}}
 @media(min-width:74rem){.welcome #state{grid-column:1}.reader{display:block;grid-area:1/2/3;align-self:end;width:32.5rem;height:8.25rem;margin-top:-1rem;pointer-events:none}}
 .shelf .unmarked{font-size:.8rem}
