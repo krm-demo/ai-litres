@@ -321,7 +321,7 @@ items are deleted.
 
 | What | Where |
 |---|---|
-| The heading and the people, each with `email`, `role` (`owner` or `reader`) and a `name`, which the other readers see in the history and at the books that this person downloaded | `config/bookshelf.json` in the bucket `ai-litres-files-<account>`; the shape is in [bookshelf.example.json](infra/bookshelf.example.json). It is read on every request, so a change works at once |
+| The heading, in English too as `heading_en`, and the people, each with `email`, `role` (`owner` or `reader`) and a `name`, which the other readers see in the history and at the books that this person downloaded | `config/bookshelf.json` in the bucket `ai-litres-files-<account>`; the shape is in [bookshelf.example.json](infra/bookshelf.example.json). It is read on every request, so a change works at once |
 | The sign-in client of Google, and the key that signs the cookies | SSM Parameter Store, encrypted: `/ai-litres/bookshelf/google-client` and `/ai-litres/bookshelf/cookie-key` |
 
 **The first deployment**, by the owner:

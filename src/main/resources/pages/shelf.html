@@ -13,6 +13,7 @@
 <body>
 <!--HEADER-->
 <main>
+<div class="welcome">
 <p class="soft who"><span th:text="${email}"></span> · <a href="/logout">{{Выйти|Sign out}}</a></p>
 <h1 th:text="${heading}"></h1>
 <section id="state" role="status" th:class="${calm ? 'calm' : missing == 0 ? 'zero' : null}">
@@ -20,6 +21,8 @@
   <p th:text="${calm ? '{{Всё рекомендованное уже скачано, приятного чтения!|Everything recommended is downloaded, enjoy reading!}}' : fmt.waiting(missing)}"></p>
   <a href="/history"><th:block th:if="${last != null}">{{Последнее скачивание|Last download}}: <th:block th:if="${last.who != null}" th:text="${last.who + ', '}"></th:block><time th:datetime="${last.markedAt}" th:text="${when.time(last.markedAt)}"></time></th:block><th:block th:if="${last == null and sent != null}" th:text="${(missing == 0 ? '{{Все отправлены по почте, последняя|All were sent by email, the last one on}} ' : '{{Остальные отправлены по почте, последняя|The others were sent by email, the last one on}} ') + when.day(sent)}"></th:block><th:block th:if="${last == null and sent == null}">{{Скачиваний пока не было|No downloads yet}}</th:block>&#160;· <span>{{Все скачивания|All downloads}}</span></a>
 </section>
+<!--READER-->
+</div>
 <div class="find"><div class="box"><input id="q" type="search" autocomplete="off" aria-label="{{Поиск на полке|Search the shelf}}" placeholder="{{Название, автор, слово…|Title, author, word…}}"></div>
 <div class="toggles"><label><input type="checkbox" id="only-recommended" checked> {{Только рекомендованные|Only recommended}}</label><label><input type="checkbox" id="only-waiting" checked> {{Только нескачанные|Only not downloaded}}</label></div></div>
 <p class="soft" id="count" role="status"></p>

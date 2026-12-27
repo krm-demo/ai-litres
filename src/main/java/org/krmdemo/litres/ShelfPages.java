@@ -76,11 +76,11 @@ final class ShelfPages {
     }
 
     /** The page with the books. */
-    String list(Look look, String heading, String email, boolean owner, Device device, Shelf.Contents contents) {
+    String list(Look look, ShelfConfig.Heading heading, String email, boolean owner, Device device, Shelf.Contents contents) {
         Map<String, Object> vars = new HashMap<>();
         vars.put("skin", look.skin());
         vars.put("when", words(look).when());
-        vars.put("heading", heading);
+        vars.put("heading", heading.in(look));
         vars.put("email", email);
         vars.put("owner", owner);
         help(vars, device);
@@ -171,6 +171,7 @@ final class ShelfPages {
         // The icon travels inside the page: without a session no address answers with anything but the sign-in.
         String icon = Base64.getEncoder().encodeToString(Pages.resource("icon.svg").getBytes(StandardCharsets.UTF_8));
         return Pages.say(Pages.resource(name + ".html").replace("<!--HEADER-->", Pages.resource("shelf-header.html"))
+                .replace("<!--READER-->", Pages.resource("reader.svg"))
                 .replace("<!--CLEAR-->", Pages.resource("shelf-clear.html"))
                 .replace("<!--BUILD-->", Pages.build(Pages.BUILD, Pages.UPDATED)), russian)
             .replace("/*ICON*/", icon)
