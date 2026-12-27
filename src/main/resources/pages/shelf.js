@@ -139,24 +139,6 @@
     else if (event.target === past || event.target.closest('.close')) past.close();
   });
 
-  // ---- the icon of a phone or a tablet: a touch elsewhere or Escape closes its window
-
-  const device = by('device');
-  if (device) {
-    document.addEventListener('click', event => {
-      if (!device.contains(event.target)) device.open = false;
-    });
-    document.addEventListener('keydown', event => {
-      if (event.key !== 'Escape' || !device.open) return;
-      device.open = false;
-      device.querySelector('summary').focus();
-    });
-    // Chrome on Android tells the model only when asked, Safari and Firefox never do. It is shown here and sent nowhere.
-    navigator.userAgentData?.getHighEntropyValues(['model']).then(({model}) => {
-      if (model) by('model')?.prepend(model.replace(/^SM-/, 'Samsung $&') + ', ');
-    }).catch(() => {});
-  }
-
   local(shelf);
   local(state);
   find(); // The browser may bring back an old search and old switches with the page.

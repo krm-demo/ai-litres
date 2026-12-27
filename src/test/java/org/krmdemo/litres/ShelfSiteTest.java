@@ -711,6 +711,18 @@ class ShelfSiteTest {
     }
 
     @Test
+    void theHelpInTheMenuIsForThoseWhoSignedIn() {
+        for (String path : List.of("/", "/history", "/history/102")) {
+            String computer = get(path, READER).body();
+            assertTrue(computer.contains("id=\"help\"") && computer.contains("папку documents") && computer.contains(">Mac, Safari<"), path);
+            String phone = call("GET", path, PHONE, session(READER), Map.of()).body();
+            assertTrue(phone.contains("отметка о скачивании не появится") && phone.contains(">iPhone, Safari<"), path);
+            assertFalse(phone.contains("папку documents") || phone.contains(" th:") || phone.contains("th:block"), path);
+        }
+        assertFalse(call("GET", "/", PHONE, null, Map.of()).body().contains("id=\"help\""));
+    }
+
+    @Test
     void onlyThePressedButtonOfThePageCounts() {
         for (var headers : List.of(Map.of("sec-fetch-site", "cross-site"), Map.of("sec-purpose", "prefetch"))) {
             assertEquals("/", call("GET", "/download/101", COMPUTER, session(READER), headers).headers().get("location"));
