@@ -39,6 +39,7 @@
 #state a span{color:var(--link);text-decoration:underline}
 #state.zero b{background:var(--mark);color:var(--ink)}
 #state.calm b{background:#1e7b3a;color:#fff}
+#state.calm p{font-size:1.15rem}
 #count:empty{display:none}
 /* The history: a page for the shelf, a window over the list for one book */
 .past,.past ul{list-style:none;margin:0;padding:0}

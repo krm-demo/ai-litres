@@ -585,7 +585,7 @@ class ShelfSiteTest {
         get("/download/102", READER);
         String page = get("/history/102", OWNER).body();
         assertEquals(4, page.split("203\\.0\\.113\\.7", -1).length - 1, page);
-        assertTrue(page.contains(" · Читатель<") && page.contains(">Mac, Safari · 203.0.113.7<") && page.contains(">iPhone, Safari · 203.0.113.7<"), page);
+        assertTrue(page.contains("</time> · Читатель") && page.contains(">Mac, Safari · 203.0.113.7<") && page.contains(">iPhone, Safari · 203.0.113.7<"), page);
         assertEquals(1, page.split("с телефона или планшета, без отметки", -1).length - 1);
         assertTrue(page.indexOf("27.12.2026, 07:02") < page.indexOf("27.12.2026, 07:00"));
         assertTrue(page.contains("Ёжик &lt;b&gt;в тумане&lt;/b&gt;") && page.contains("&lt;b&gt;xxx") && page.contains(READER));
