@@ -5,9 +5,11 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -166,20 +168,40 @@ final class Shelf {
             .map(f -> new BookFile(text(f, "s3Key"), name(f))).orElseThrow(Shelf::noSuchBook);
     }
 
-    /** The history of one book for the owner: its title, and its downloads with the last one first. */
+    /** The history of the shelf: every downloaded book that the caller may see, the last downloaded one first. */
+    List<Map<String, Object>> history(boolean owner, Function<String, String> names) {
+        Map<String, Map<String, Object>> known = books();
+        Map<String, List<Map<String, Object>>> downloads = shelf.downloads().stream()
+            .filter(d -> known.containsKey(text(d, "bookId")) && (owner || isPublic(known.get(text(d, "bookId")))))
+            .sorted(Comparator.comparing((Map<String, Object> d) -> text(d, "downloadedAt")).reversed())
+            .collect(Collectors.groupingBy(d -> text(d, "bookId"), LinkedHashMap::new, Collectors.toList()));
+        return downloads.entrySet().stream().map(e -> past(owner, known.get(e.getKey()), e.getValue(), names)).toList();
+    }
+
+    /** The history of one book. */
     Map<String, Object> history(boolean owner, String bookId, Function<String, String> names) {
-        Map<String, Object> book = owner && !bookId.isEmpty() ? store.get(bookId).orElseThrow(Shelf::noSuchBook) : null;
-        if (book == null) {
-            throw noSuchBook();
+        Map<String, Object> book = Optional.of(bookId).filter(id -> !id.isEmpty()).flatMap(store::get)
+            .filter(b -> owner || isPublic(b)).orElseThrow(Shelf::noSuchBook);
+        return past(owner, book, shelf.downloads(bookId), names);
+    }
+
+    /** The readers see when and who; the account, the device and the IP address are for the owner only. */
+    private static Map<String, Object> past(boolean owner, Map<String, Object> book, List<Map<String, Object>> downloads,
+                                            Function<String, String> names) {
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (Map<String, Object> d : downloads) {
+            Map<String, Object> row = new HashMap<>(owner ? d : Map.of("downloadedAt", d.get("downloadedAt")));
+            row.put("marked", counts(d));
+            row.put("who", who(owner, text(d, "email"), names));
+            row.put("device", owner ? device(text(d, "userAgent")) : null);
+            rows.add(row);
         }
-        List<Map<String, Object>> downloads = new ArrayList<>();
-        for (Map<String, Object> d : shelf.downloads(bookId)) {
-            Map<String, Object> row = new HashMap<>(d);
-            row.put("name", names.apply(text(d, "email")));
-            row.put("device", device(text(d, "userAgent")));
-            downloads.add(row);
-        }
-        return Map.of("title", text(book, "title"), "downloads", downloads);
+        Map<String, Object> out = new HashMap<>();
+        out.put("id", text(book, "id"));
+        out.put("title", text(book, "title"));
+        out.put("sent", sent(book));
+        out.put("downloads", rows);
+        return out;
     }
 
     /** Deletes the history of a book, as if it had never been downloaded; that it was sent by email stays. */

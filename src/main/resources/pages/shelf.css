@@ -1,19 +1,27 @@
 /* The closed shelf: who is signed in */
 .who{margin:0;text-align:right;font-size:.85rem;overflow-wrap:anywhere}
-/* On a phone or a tablet an icon before the address: as large as a finger needs, but the line stays as high as without it.
-   Open, the icon and its window are one shape, a tab with its sheet, and as wide as the line above */
-.me{position:relative;display:flex;align-items:flex-end;width:fit-content;max-width:100%;margin-left:auto}
-.me .who{min-width:0}
-.device summary{position:relative;z-index:6;display:grid;place-items:center;width:2.75rem;height:2.75rem;margin-block:-.75rem;border:1px solid transparent;border-radius:6px 6px 0 0;list-style:none;color:var(--soft);cursor:pointer;-webkit-tap-highlight-color:transparent}
-.device summary::-webkit-details-marker{display:none}
-.device[open] summary{border-color:var(--line) var(--line) transparent;background:var(--mark)}
-.device svg{width:1.3rem;height:1.3rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
-.device .note{position:absolute;z-index:5;top:calc(100% + .75rem - 1px);right:0;width:max(100%,16rem);padding:.4rem .7rem;border:1px solid var(--line);border-radius:0 6px 6px 6px;box-shadow:0 8px 16px #0002;color:var(--soft);font-size:.8rem;line-height:1.4}
-.device .note p{margin:.2rem 0;overflow-wrap:anywhere}
 .shelf .unmarked{font-size:.8rem}
 /* "bookshelf" is a longer name than "books" */
 @media(max-width:40rem){.krm-head .krm-brand{font-size:min(1.3rem,5.2vw)}}
 @media(max-width:24rem){.krm-head .krm-brand{font-size:4.4vw}}
+/* The help in the menu: the icon of the device and, open, a sheet in the opposite colors of the page. Both are one shape:
+   the piece under the icon reaches down behind the sheet, which begins where the header ends */
+.krm-head-row{position:relative}
+.help summary{position:relative;display:flex;align-items:center;gap:.4em;margin:-.3rem -.5rem;padding:.3rem .5rem;border-radius:6px 6px 0 0;list-style:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.help summary::-webkit-details-marker{display:none}
+.help summary:hover .word{text-decoration:underline}
+.help[open] summary{background:var(--ink);color:var(--bg)}
+.help[open] summary::after{content:"";position:absolute;top:100%;left:0;right:0;height:1.5rem;background:inherit}
+.glyph{position:relative;display:inline-flex}
+.dot{position:absolute;top:-.2rem;right:-.3rem;width:.6rem;height:.6rem;border-radius:50%;background:#e8261c;box-shadow:0 0 0 .1rem #fff}
+.sheet{position:absolute;z-index:5;top:100%;right:1.25rem;width:30rem;padding:.5rem .9rem;border-radius:8px;background:var(--ink);color:var(--bg);box-shadow:0 8px 24px #0004;font-size:.8rem;line-height:1.45;white-space:normal}
+.sheet p,.sheet ol{margin:.3rem 0;overflow-wrap:anywhere}
+.sheet ol{padding-left:1.2rem}
+@media(max-width:60rem){.sheet{right:auto;left:1.25rem;width:min(30rem,100% - 2.5rem)}}
+@media(max-width:40rem){.help summary{flex-direction:column;gap:.1rem;margin:-.3rem -.3rem;padding:.3rem;font-size:.7rem;line-height:1.25}.sheet{left:1rem;width:calc(100% - 2rem)}}
+@media(max-width:24rem){.krm-head .top{gap:.6rem}}
+/* The narrowest phones have no room for a fourth word */
+@media(max-width:21.5rem){.help .word{position:absolute;overflow:hidden;width:1px;height:1px;clip-path:inset(50%)}}
 /* The way to the file and the mark of the last download in one line under a book, a second one for the owner */
 .shelf>li[hidden]{display:none}
 .shelf .take{display:flex;flex-wrap:wrap;gap:.4rem .9rem;align-items:center;margin-top:.6rem;font-size:.9rem}
@@ -31,6 +39,29 @@
 .lost{padding-left:1.2rem;overflow-wrap:anywhere}
 .lost li{margin:.3rem 0}
 .message{max-width:40rem;overflow-wrap:anywhere}
-.history td{min-width:9rem}
-.history td:nth-child(2){white-space:nowrap}
-.history td:last-child{min-width:16rem;font-size:.85rem;overflow-wrap:anywhere}
+/* The number for which the shelf was made: how many books wait, in the color of the loud button, and the last download */
+#state{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 .8rem;align-items:center;margin:.75rem 0 1rem}
+#state b{grid-row:1/3;min-width:3.3rem;padding:.3rem .6rem;border-radius:11px;background:var(--button);color:var(--button-ink);font:700 2.3rem/1.1 var(--head);text-align:center}
+#state p{align-self:end;margin:0;font:700 1.15rem/1.2 var(--head)}
+#state a{align-self:start;padding:.2rem 0;color:var(--soft);font-size:.85rem;text-decoration:none}
+#state a span{color:var(--link);text-decoration:underline}
+#state.zero b{background:var(--mark);color:var(--ink)}
+#state.calm b{background:#1e7b3a;color:#fff}
+#state.calm p{font-size:1.05rem}
+#count:empty{display:none}
+.past-link{display:inline-flex;align-items:center;gap:.3em}
+.past-link svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* The history: a page for the shelf, a window over the list for one book */
+.past,.past ul{list-style:none;margin:0;padding:0}
+.past>li{padding:.75rem 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.past>li:last-child{border:0}
+.past h2{margin:0;font-size:1.05rem}
+.past li li{margin:.25rem 0}
+.past p{margin:.25rem 0}
+.past small{display:block;font-size:.8rem}
+.past .change{margin-top:.3rem}
+#past{width:min(34rem,100% - 2rem);max-height:85dvh;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);overscroll-behavior:contain}
+#past::backdrop{background:#0008}
+#past>div{padding:1rem 1.25rem}
+#past h1{margin:0 2.5rem .25rem 0;font-size:1.25rem;overflow-wrap:anywhere}
+.close{float:right;width:2.5rem;height:2.5rem;margin:-.4rem -.6rem 0 0;padding:0;background:none;color:var(--soft);font-size:1.1rem}

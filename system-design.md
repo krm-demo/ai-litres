@@ -185,7 +185,7 @@ browser --> CloudFront --> the Lambda ai-litres-bookshelf --> 302 to a link of o
 | `logs:CreateLogStream`, `logs:PutLogEvents` | its own log | Error messages, never an address |
 
 - **The history has the book as the partition key and the time as the sort key.** One book is one `Query`, the last download first. The
-  list needs the marks of all books, so it reads the whole table: with a family of readers that stays small.
+  list needs the marks of all books, and the history of the shelf has all of it, so both read the whole table: with a family of readers that stays small.
 - **The IP address comes from CloudFront.** The Lambda is behind it and would see only its address. A small function in CloudFront writes the
   address of the visitor into the header `x-viewer-ip`, over anything that the browser sent under this name.
 - **The marks are not a field of the book.** Every download would make the public site read all books again. `recommended` is one,
