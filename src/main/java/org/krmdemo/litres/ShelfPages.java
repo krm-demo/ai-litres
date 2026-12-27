@@ -171,6 +171,7 @@ final class ShelfPages {
         // The icon travels inside the page: without a session no address answers with anything but the sign-in.
         String icon = Base64.getEncoder().encodeToString(Pages.resource("icon.svg").getBytes(StandardCharsets.UTF_8));
         return Pages.say(Pages.resource(name + ".html").replace("<!--HEADER-->", Pages.resource("shelf-header.html"))
+                .replace("<!--READER-->", Pages.resource("reader.svg"))
                 .replace("<!--CLEAR-->", Pages.resource("shelf-clear.html"))
                 .replace("<!--BUILD-->", Pages.build(Pages.BUILD, Pages.UPDATED)), russian)
             .replace("/*ICON*/", icon)

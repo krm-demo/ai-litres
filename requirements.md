@@ -166,6 +166,7 @@ the shelf and tells nothing about it.
 | 7.24 | When no recommended book is left to download, and the last ones were downloaded more than a day ago, a friendly message stands there instead of the number, with the last download below it | live |
 | 7.25 | «Скачивания» in the menu of the shelf: all downloads, book by book, the last downloaded book first, and how many books are on the shelf, recommended and sent by email. The history of one book opens over the list, so the place in the list stays. A download from a phone or a tablet is there too, with the remark that it made no mark. Of a hidden book only the owner sees it | live |
 | 7.26 | The owner clears the history of a book there too. The others have no such button, and the server refuses them | live |
+| 7.27 | The books begin as high as possible: from the width of a tablet on, the address and «Выйти» stand beside the heading and not above it. On a big screen a small drawing fills the empty corner above the search: a grandmother who reads in her armchair, with tea and a cat. It takes the colors of the skin, takes no room from the books, and screen readers pass over it. A phone does not show it | live |
 
 These rules are from the owner, 27 Dec 2026.
 
