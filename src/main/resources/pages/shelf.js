@@ -114,12 +114,33 @@
     const button = event.target.closest('.change');
     const a = event.target.closest('a[href^="/download/"]');
     if (button) change(button);
+    if (a && shelf.dataset.computer === 'false' && !a.parentNode.querySelector('.unmarked')) {
+      a.insertAdjacentHTML('afterend', '<span class="soft unmarked" role="status">{{Отметки не будет: это не компьютер|No mark: this is not a computer}}</span>');
+    }
     // On a phone, or with a key for another tab, the browser follows the link as usual.
     if (a && shelf.dataset.computer === 'true' && !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) {
       event.preventDefault();
       download(a);
     }
   });
+
+  // ---- the icon of a phone or a tablet: a touch elsewhere or Escape closes its window
+
+  const device = by('device');
+  if (device) {
+    document.addEventListener('click', event => {
+      if (!device.contains(event.target)) device.open = false;
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !device.open) return;
+      device.open = false;
+      device.querySelector('summary').focus();
+    });
+    // Chrome on Android tells the model only when asked, Safari and Firefox never do. It is shown here and sent nowhere.
+    navigator.userAgentData?.getHighEntropyValues(['model']).then(({model}) => {
+      if (model) by('model')?.prepend(model.replace(/^SM-/, 'Samsung $&') + ', ');
+    }).catch(() => {});
+  }
 
   local(shelf);
   find(); // The browser may bring back an old search and old switches with the page.

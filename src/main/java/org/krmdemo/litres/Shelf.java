@@ -122,9 +122,17 @@ final class Shelf {
     static String device(String userAgent) {
         String device = Stream.of("iPhone", "iPad", "Kindle", "Android", "Windows", "Macintosh", "CrOS", "Linux")
             .filter(userAgent::contains).findFirst().map(d -> d.replace("Macintosh", "Mac").replace("CrOS", "Chromebook")).orElse(null);
-        // Most browsers also name Chrome and Safari, so those come last.
-        String browser = Stream.of("YaBrowser", "Edg", "OPR", "Firefox", "Chrome", "Safari").filter(userAgent::contains).findFirst()
-            .map(b -> b.replace("YaBrowser", "Yandex").replace("Edg", "Edge").replace("OPR", "Opera")).orElse(null);
+        // Most browsers also name Chrome and Safari, so those come last. On an iPhone Chrome is CriOS and Firefox is FxiOS.
+        String browser = Stream.of("YaBrowser", "SamsungBrowser", "Edg", "OPR", "Firefox", "FxiOS", "CriOS", "Chrome", "Safari")
+            .filter(userAgent::contains).findFirst().map(b -> switch (b) {
+                case "YaBrowser" -> "Yandex";
+                case "SamsungBrowser" -> "Samsung Internet";
+                case "Edg" -> "Edge";
+                case "OPR" -> "Opera";
+                case "FxiOS" -> "Firefox";
+                case "CriOS" -> "Chrome";
+                default -> b;
+            }).orElse(null);
         return device == null ? browser : browser == null ? device : device + ", " + browser;
     }
 

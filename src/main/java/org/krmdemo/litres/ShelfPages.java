@@ -65,15 +65,21 @@ final class ShelfPages {
         return look.russian() ? russian : english;
     }
 
-    /** The page with the books; {@code computer} is false for a phone. */
-    String list(Look look, String heading, String email, boolean owner, boolean computer, Shelf.Contents contents) {
+    /** What the browser says about itself; {@code name} is in plain words, or {@code null}. */
+    record Device(boolean computer, boolean tablet, String name) {
+    }
+
+    /** The page with the books. */
+    String list(Look look, String heading, String email, boolean owner, Device device, Shelf.Contents contents) {
         Map<String, Object> vars = new HashMap<>();
         vars.put("skin", look.skin());
         vars.put("when", words(look).when());
         vars.put("heading", heading);
         vars.put("email", email);
         vars.put("owner", owner);
-        vars.put("computer", computer);
+        vars.put("computer", device.computer());
+        vars.put("tablet", device.tablet());
+        vars.put("device", device.name());
         vars.put("books", contents.books());
         List<Map<String, Object>> recommended = contents.books().stream().filter(b -> (boolean) b.get("recommended")).toList();
         vars.put("recommended", recommended.size());

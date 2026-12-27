@@ -13,10 +13,18 @@
 <body>
 <!--HEADER-->
 <main>
+<div class="me">
+<details class="device" id="device" th:unless="${computer}">
+  <summary aria-label="{{Телефон или планшет: об отметке о скачивании|Phone or tablet: about the mark of a download}}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect th:attr="x=${tablet ? 3 : 6},width=${tablet ? 18 : 12}" y="2" height="20" rx="2.5"/><path d="M10.5 18.5h3"/></svg></summary>
+  <div class="note">
+    <p>{{Похоже, это телефон или планшет. Скачать книгу можно, но отметка о скачивании не появится: она ставится только с компьютера.|This looks like a phone or a tablet. You can download a book, but it will not be marked as downloaded: only a computer does that.}}</p>
+    <p class="soft" th:if="${device != null}">{{Устройство и браузер|Device and browser}}: <span id="model" th:text="${device}"></span></p>
+  </div>
+</details>
 <p class="soft who"><span th:text="${email}"></span> · <a href="/logout">{{Выйти|Sign out}}</a></p>
+</div>
 <h1 th:text="${heading}"></h1>
-<p class="note" th:unless="${computer}">{{Похоже, это телефон или планшет. Скачать книгу можно, но отметка о скачивании не появится: она ставится только с компьютера.|This looks like a phone or a tablet. You can download a book, but it will not be marked as downloaded: only a computer does that.}}</p>
-<div class="find"><div class="box"><input id="q" type="search" autocomplete="off" aria-label="{{Поиск на полке|Search the shelf}}" placeholder="{{Название, автор или слово из описания|Title, author or a word of the description}}"></div>
+<div class="find"><div class="box"><input id="q" type="search" autocomplete="off" aria-label="{{Поиск на полке|Search the shelf}}" placeholder="{{Название, автор, слово…|Title, author, word…}}"></div>
 <div class="toggles"><label><input type="checkbox" id="only-recommended" checked> {{Только рекомендованные|Only recommended}}</label><label><input type="checkbox" id="only-waiting" checked> {{Только нескачанные|Only not downloaded}}</label></div></div>
 <p class="soft" id="count" role="status" th:text="${'{{Рекомендовано|Recommended}}: ' + recommended + ' · {{из них не скачано|not downloaded of them}}: ' + missing + ' · {{всего на полке|all on the shelf}}: ' + all}"></p>
 <p class="note" id="none" hidden></p>

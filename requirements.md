@@ -161,6 +161,7 @@ the shelf and tells nothing about it.
 | 7.19 | The menu leads from the public site to the shelf and back. It has no items for what the wordmark does: `krm-demo` leads to krm-demo.org, the name after it to the start page of the site. The public site has no sign-in | live |
 | 7.20 | On a narrow screen each of the last lines stays one line: it gets shorter | live |
 | 7.21 | The public site speaks English and Russian too, switched in its header: everything but the texts of the books. A review and a text about an author have a switch of their own, which changes nothing else | live |
+| 7.22 | On a phone or a tablet a small icon stands before the address of the reader. A touch opens a window that says that a download from there makes no mark, and names the device and the browser, the model only if the browser tells it. The model is shown on the page only: it is neither sent nor kept. A download from there says beside its button that it makes no mark | live |
 
 These rules are from the owner, 27 Dec 2026.
 

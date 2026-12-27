@@ -53,6 +53,7 @@ class ShelfSiteTest {
     static final String NOBODY = "{\"heading\": \"Secret heading\", \"people\": []}";
     static final String COMPUTER = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15";
     static final String PHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
+    static final String TABLET = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
     static final ShelfSecrets SECRETS = ShelfSecrets.of("{\"web\": {\"client_id\": \"client-1\", \"client_secret\": \"s3cret\"}}",
         "0123456789abcdef0123456789abcdef");
 
@@ -601,7 +602,12 @@ class ShelfSiteTest {
         assertEquals("https://bucket.example.com/books/b1.mobi#Ёжик в тумане.prc", r.headers().get("location"));
         assertEquals(false, table.shelf.downloads("102").getFirst().get("computer"));
         assertFalse(get("/", OWNER).body().contains("скачана <"));
-        assertTrue(call("GET", "/", PHONE, session(READER), Map.of()).body().contains("отметка о скачивании не появится"));
+        String page = call("GET", "/", PHONE, session(READER), Map.of()).body();
+        assertTrue(page.contains("отметка о скачивании не появится") && page.contains("<span id=\"model\">iPhone, Safari</span>"));
+        assertTrue(page.contains("<rect x=\"6\" width=\"12\"") && page.contains("data-computer=\"false\""));
+        assertFalse(page.contains(" th:"));
+        assertTrue(call("GET", "/", TABLET, session(READER), Map.of()).body().contains("<rect x=\"3\" width=\"18\""));
+        assertFalse(call("GET", "/", "Unknown Mobile", session(READER), Map.of()).body().contains("id=\"model\""));
         assertFalse(get("/", READER).body().contains("отметка о скачивании не появится"));
     }
 
@@ -658,7 +664,23 @@ class ShelfSiteTest {
         assertEquals("Windows, Edge", Shelf.device("Mozilla/5.0 (Windows NT 10.0; Win64; x64)" + chrome + " Edg/143.0.0.0"));
         assertEquals("Android, Chrome", Shelf.device("Mozilla/5.0 (Linux; Android 15; SM-X710)" + chrome));
         assertEquals("Linux, Firefox", Shelf.device("Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"));
+        assertEquals("Android, Samsung Internet", Shelf.device("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 "
+            + "(KHTML, like Gecko) SamsungBrowser/29.0 Chrome/136.0.0.0 Mobile Safari/537.36"));
+        assertEquals("iPhone, Chrome", Shelf.device(PHONE.replace("Version/18.1", "CriOS/143.0.0.0")));
+        assertEquals("iPhone, Firefox", Shelf.device(PHONE.replace("Version/18.1", "FxiOS/146.0")));
         assertNull(Shelf.device("curl/8"));
+    }
+
+    @Test
+    void aPhoneAndATabletGetTheirOwnIcon() {
+        assertEquals(new ShelfPages.Device(true, false, "Mac, Safari"), ShelfSite.device(Map.of("user-agent", COMPUTER)));
+        assertEquals(new ShelfPages.Device(false, false, "iPhone, Safari"), ShelfSite.device(Map.of("user-agent", PHONE)));
+        assertEquals(new ShelfPages.Device(false, true, "iPad, Safari"),
+            ShelfSite.device(Map.of("user-agent", PHONE.replace("iPhone", "iPad"))));
+        assertEquals(new ShelfPages.Device(false, true, "Android, Chrome"), ShelfSite.device(Map.of("user-agent", TABLET)));
+        assertEquals(new ShelfPages.Device(false, false, "Android, Chrome"),
+            ShelfSite.device(Map.of("user-agent", TABLET.replace("Safari", "Mobile Safari"))));
+        assertFalse(ShelfSite.device(Map.of("user-agent", TABLET, "sec-ch-ua-mobile", "?1")).tablet());
     }
 
     @Test
