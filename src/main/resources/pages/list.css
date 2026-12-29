@@ -54,7 +54,7 @@
 .peek{flex:1 1 3rem;margin-right:-.6rem;min-width:0;height:1.6rem;overflow:hidden;word-break:break-all}
 .peek>span{display:block;position:relative}
 .peek>span::after{content:"";position:absolute;top:0;right:0;width:min(6rem,60%);height:clamp(0px,(100% - 1.6rem)*999,1.6rem);background:linear-gradient(to right,transparent,var(--bg))}
-.my:not([open])>summary:hover,.my a:hover{color:var(--link)}
+@media(hover:hover){.my:not([open])>summary:hover,.my a:hover{color:var(--link)}}
 .books .my[open]{width:fit-content;border-left:5px solid var(--link);padding-left:0;background:var(--mark)}
 .my[open] summary{color:var(--ink)}
 .my[open] .peek{display:none}
