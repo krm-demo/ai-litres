@@ -1012,7 +1012,7 @@ class ShelfSiteTest {
         // A new book ends the calm.
         table.store.merge(Map.of("id", "102", "sent", List.of(Map.of("to", "somebody", "date", "2026-12-20"))));
         table.store.changed();
-        assertEquals("✓ Всё рекомендованное уже скачано, приятного чтения! Все отправлены по почте, последняя 20.12.2026 · Все скачивания",
+        assertEquals("✓ Всё рекомендованное уже скачано, приятного чтения! Все отправлены по почте, последняя 20.12.2026 Все скачивания",
             state(get("/", READER).body()));
         book("105", "Новая", true, Map.of());
         file("e1", "105", "2026-05-05T00:00:00Z", "New.prc");
