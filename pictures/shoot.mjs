@@ -2,6 +2,8 @@ import puppeteer from 'puppeteer-core';
 const b = await puppeteer.launch({executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--lang=en']});
 const url = 'http://localhost:8090';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const row = (day, n, device, os, browser) => ({day, n, city: 'Springfield', region: 'Illinois', country: 'US', device, os, browser, lang: 'en', version: '-', page: '/'});
+const stats = JSON.stringify({today: '2026-12-28', rows: [row('2026-12-13', 22, 'mobile', 'Android', 'Chrome'), row('2026-12-14', 6, 'desktop', 'macOS', 'Safari'), row('2026-12-20', 4, 'mobile', 'iOS', 'Safari'), row('2026-12-27', 3, 'desktop', 'Windows', 'Firefox')]});
 async function shot(name, {start = 'owner', path = '/', as, w = 412, h = 800, skin = 'light', lang = 'en', pic = true, full = false, act}) {
   const phone = w < 700;
   const context = await b.createBrowserContext();
@@ -14,7 +16,7 @@ async function shot(name, {start = 'owner', path = '/', as, w = 412, h = 800, sk
   page.on('request', r => {
     if (r.url().startsWith(url) || r.url().startsWith('data:')) return r.continue();
     asked.push(r.url().slice(0, 60));
-    if (r.url().startsWith('https://visits.krm-demo.org/stats')) return r.respond({status: 200, contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: JSON.stringify({today: '2026-12-28', rows: []})});
+    if (r.url().startsWith('https://visits.krm-demo.org/stats')) return r.respond({status: 200, contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: stats});
     if (r.url().startsWith('https://krm-demo.org/kit')) return r.continue();
     r.abort();
   });
@@ -46,12 +48,22 @@ async function shot(name, {start = 'owner', path = '/', as, w = 412, h = 800, sk
 }
 const open = page => page.click('.eyes summary');
 const wide = {w: 1280, h: 800};
+const text = page => page.evaluate(() => ['.soft', '#cards', '.legend', '#nameless', '.note', '#visits', '#state'].map(q => document.querySelector(q === '.soft' ? 'h1 + .soft' : q)).filter(e => e && !e.hidden).map(e => e.innerText.replace(/\s+/g, ' ')).join(' | '));
 await Promise.all([
-  shot('v-phone-owner', {path: '/visits', full: true}),
-  shot('v-phone-anna', {path: '/visits', as: 'Anna', full: true}),
-  shot('v-wide-owner', {...wide, path: '/visits', full: true}),
-  shot('v-wide-anna', {...wide, path: '/visits', as: 'Anna', full: true}),
-  shot('v-phone-anna-ru', {path: '/visits', as: 'Anna', lang: 'ru', skin: 'pulp', w: 360, full: true}),
-  shot('v-wide-owner-ru', {...wide, path: '/visits', lang: 'ru', skin: 'dark', full: true}),
+  shot('v-phone-owner', {path: '/visits', full: true, act: text}),
+  shot('v-phone-anna', {path: '/visits', as: 'Anna', full: true, act: text}),
+  shot('v-phone-reader', {start: 'reader', path: '/visits', full: true, act: text, pic: false}),
+  shot('v-phone-anna-ru', {path: '/visits', as: 'Anna', lang: 'ru', skin: 'pulp', w: 360, full: true, act: text}),
+  shot('v-dina', {path: '/visits', as: 'dina', w: 320, full: true, act: text}),
+  shot('v-wide-anna', {...wide, path: '/visits', as: 'Anna', full: true, skin: 'dark', act: text}),
+  shot('l-anna', {as: 'Anna', act: text, full: true}),
+  shot('l-owner', {act: text, pic: false}),
+  shot('l-reader', {start: 'reader', act: text, pic: false}),
+]);
+await fetch(url + '/empty');
+await Promise.all([
+  shot('e-anna', {path: '/visits', as: 'Anna', skin: 'pulp', full: true, act: text}),
+  shot('e-anna-ru', {path: '/visits', as: 'Anna', lang: 'ru', skin: 'pulp', full: true, act: text, pic: false}),
+  shot('e-list', {as: 'Anna', act: text, pic: false}),
 ]);
 await b.close();

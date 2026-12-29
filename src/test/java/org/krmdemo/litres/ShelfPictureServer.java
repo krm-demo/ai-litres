@@ -55,6 +55,10 @@ final class ShelfPictureServer {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 8090), 0);
         server.createContext("/", x -> {
             try {
+                if (x.getRequestURI().getPath().equals("/empty")) {
+                    t.table.shelf.clear("#visit");
+                    t.get("/", who[0]);
+                }
                 Map<String, String> h = new HashMap<>();
                 x.getRequestHeaders().forEach((k, v) -> h.put(k.toLowerCase(Locale.ROOT), v.get(0)));
                 String cookies = h.getOrDefault("cookie", "");
