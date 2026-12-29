@@ -48,11 +48,13 @@
   const later = ms => { clearTimeout(timer); timer = setTimeout(() => show(address()), ms); };
 
   form.addEventListener('input', e => {
-    // One letter finds nearly everything.
     if (e.target.type === 'checkbox') {
       history.pushState(null, '', address());
       later(0);
-    } else if (e.target !== q || q.value.trim().length !== 1) later(250);
+      return;
+    }
+    // One letter finds nearly everything.
+    if (e.target !== q || q.value.trim().length !== 1) later(250);
   });
   form.addEventListener('submit', e => { e.preventDefault(); close(); later(0); });
 
