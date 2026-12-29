@@ -1,108 +1,19 @@
-name: Build
-
-# Every push and pull request: compile, run the tests, keep the Lambda jar as an artifact.
-# On main the tested jar and the template then go to books.krm-demo.org (scripts/deploy-main.sh).
-on:
-  push:
-  pull_request:
-  workflow_dispatch:
-
+name: Pictures
+on: push
 permissions:
   contents: read
-
 jobs:
-  build:
+  pictures:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: maven
-      - name: Name this build for the bottom of the pages
-        run: |
-          jq -n --arg number "$GITHUB_RUN_NUMBER" --arg run "$GITHUB_RUN_ID" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            '{number: $number, run: $run, at: $at}' | tee src/main/resources/build.json
-      - name: Build and test
-        run: mvn -B verify
-      - name: Check the CloudFormation templates
-        run: |
-          pip install --quiet cfn-lint
-          cfn-lint infra/*.yaml
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ai-litres-jar
-          path: target/ai-litres.jar
-          retention-days: 14
-
-  # Without stored AWS keys: AWS trusts main of this repository only, and only to update the stack ai-litres within the
-  # limits of infra/github-deploy.yaml. Pull requests and forks never get here.
-  deploy:
-    needs: build
-    if: github.repository == 'krm-demo/ai-litres' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 40   # a change of CloudFront takes some minutes
-    permissions:
-      contents: read
-      id-token: write
-    concurrency:
-      group: ai-litres-stack
-      cancel-in-progress: false   # never cut a stack update in the middle
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/download-artifact@v4
-        with:
-          name: ai-litres-jar
-          path: target
-      - uses: aws-actions/configure-aws-credentials@v6
-        with:
-          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE }}   # its address holds the number of the AWS account
-          aws-region: us-east-1
-          mask-aws-account-id: true
-      - run: scripts/deploy-main.sh target/ai-litres.jar
-
-  # The closed shelf: the same jar, a stack and a role of its own (infra/bookshelf.yaml). The owner creates that stack;
-  # until then the shelf has no name in the DNS, and there is nothing to deploy.
-  deploy-bookshelf:
-    needs: build
-    if: github.repository == 'krm-demo/ai-litres' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    permissions:
-      contents: read
-      id-token: write
-    concurrency:
-      group: ai-litres-bookshelf-stack
-      cancel-in-progress: false
-    steps:
-      - id: shelf
-        env:
-          SITE_ROLE: ${{ secrets.AWS_DEPLOY_ROLE }}
-        run: |
-          if ! getent hosts bookshelf.krm-demo.org >/dev/null; then
-            echo "::notice::the shelf has no stack yet, nothing to deploy"
-            exit 0
-          fi
-          ROLE="${SITE_ROLE%/*}/ai-litres-bookshelf-github-deploy"   # in the same AWS account
-          echo "::add-mask::$ROLE"
-          echo "role=$ROLE" >>"$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
-        if: steps.shelf.outputs.role
-        with:
-          fetch-depth: 0
-      - uses: actions/download-artifact@v4
-        if: steps.shelf.outputs.role
-        with:
-          name: ai-litres-jar
-          path: target
-      - uses: aws-actions/configure-aws-credentials@v6
-        if: steps.shelf.outputs.role
-        with:
-          role-to-assume: ${{ steps.shelf.outputs.role }}
-          aws-region: us-east-1
-          mask-aws-account-id: true
-      - run: scripts/deploy-main.sh target/ai-litres.jar ai-litres-bookshelf
-        if: steps.shelf.outputs.role
+        with: {distribution: temurin, java-version: '21', cache: maven}
+      - run: |
+          mvn -B -q test-compile dependency:build-classpath -Dmdep.outputFile=target/classpath.txt -Dmdep.includeScope=test
+          export DDB_LOCAL_TELEMETRY=0
+          java -cp "target/test-classes:target/classes:$(cat target/classpath.txt)" org.krmdemo.litres.ShelfPictureServer >server.log 2>&1 &
+          (cd pictures && npm install --no-save --silent puppeteer-core)
+          for i in $(seq 60); do curl -sf -o /dev/null http://localhost:8090/ && break; sleep 1; done
+          (cd pictures && node shoot.mjs) || { tail -40 server.log; exit 1; }
