@@ -82,30 +82,56 @@ async function others() {
   const html = await plain.content(); say('no scripts', (html.match(/<details class="my"[^>]*open/g) ?? []).length, /id="all-reviews" hidden/.test(html));
 }
 async function pictures() {
-  await Promise.all(Object.entries({phone: {w: 396, h: 860, skin: 'pulp'}, wide: {w: 1280, h: 800, skin: 'pulp'}, ru: {w: 360, h: 860, lang: 'ru'}, dark: {w: 412, h: 860, skin: 'dark'}, sci: {w: 320, h: 860, skin: 'scientific', lang: 'ru'}}).map(async ([name, o]) => {
-    const page = await open(o);
+  await Promise.all(Object.entries({phone: {w: 396, h: 900, skin: 'pulp'}, wide: {w: 1280, h: 860, skin: 'pulp'}, ru: {w: 360, h: 860, lang: 'ru'}, dark: {w: 412, h: 860, skin: 'dark'}, sci: {w: 320, h: 860, skin: 'scientific', lang: 'ru'}, darkwide: {w: 1000, h: 700, skin: 'dark'}, sciwide: {w: 1000, h: 700, skin: 'scientific'}, light: {w: 1000, h: 700}}).map(async ([name, o]) => {
+    // Without the switch: books with reviews next to each other
+    const page = await open({...o, path: '/?q=invented'});
     await tap(page, 0); await page.evaluate(() => { document.activeElement.blur(); scrollTo(0, 0); }); await sleep(300);
     await picture(name + '-off', page);
-    await box(page); await tap(page, 1); await page.evaluate(() => { document.activeElement.blur(); scrollTo(0, 0); }); await sleep(300);
+    await page.goto(url + '/?my_review=true', {waitUntil: 'load'});
+    await tap(page, 0); await tap(page, 2); await page.evaluate(() => { document.activeElement.blur(); scrollTo(0, 0); }); await sleep(300);
     await picture(name + '-on', page);
   }));
 }
 let n = 0, bad = 0;
 const all = [];
-for (const skin of ['light', 'dark', 'scientific', 'pulp']) for (const lang of ['ru', 'en']) for (const w of [320, 344, 360, 396, 412, 480, 768, 1280]) for (const path of ['/?my_review=true', '/?my_review=true&q=winters']) all.push(async () => {
+for (const skin of ['light', 'dark', 'scientific', 'pulp']) for (const lang of ['ru', 'en']) for (const w of [320, 344, 360, 396, 412, 480, 768, 1280]) for (const path of ['/?my_review=true', '/?q=invented']) all.push(async () => {
   const page = await open({path, w, skin, lang});
-  const r = await page.evaluate(() => {
-    const parts = [...document.querySelectorAll('.head h1, #all-reviews, .head a')].map(e => e.getBoundingClientRect());
-    return {head: document.querySelector('.head').offsetHeight, sum: Math.max(...[...document.querySelectorAll('.my summary')].map(e => e.offsetHeight)), out: [...document.querySelectorAll('.my')].some(e => e.getBoundingClientRect().right > innerWidth), wide: document.documentElement.scrollWidth > innerWidth,
-      gap: Math.round(parts[1].left - parts[0].right), tap: [parts[1].width, parts[1].height].map(Math.round)};
+  const r = await page.evaluate(async () => {
+    const at = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+    const next = () => new Promise(d => requestAnimationFrame(() => setTimeout(d)));
+    const all = [...document.querySelectorAll('details.my')];
+    const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).map(x => x / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+    const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return +((x + .05) / (y + .05)).toFixed(1); };
+    const out = {bad: [], shut: 0, peek: [], fades: []};
+    for (const d of all) {
+      d.open = true; await next();
+      const s = d.querySelector('summary'), parts = [...s.children].filter(e => !e.matches('.peek'));
+      const a = [at(parts[0]), at(parts[1])], top = at(s)[1];
+      if (parts.some(e => at(e)[3] > at(s)[3] + 1 || at(e)[2] > innerWidth)) out.bad.push('open cut');
+      out.openLine = Math.max(out.openLine ?? 0, s.offsetHeight);
+      d.open = false; await next();
+      const b = [at(parts[0]), at(parts[1])];
+      if (JSON.stringify(a.map(x => x.slice(0, 2))) !== JSON.stringify(b.map(x => x.slice(0, 2))) || at(s)[1] !== top) out.bad.push('moved ' + a + ' ' + b);
+      out.shut = Math.max(out.shut, d.offsetHeight);
+      if (parts.slice(0, 2).some(e => at(e)[1] > at(s)[3] - 5)) out.bad.push('words or stars cut');
+      const p = d.querySelector('.peek'), i = p.firstElementChild, seen = at(p)[1] < at(s)[3] - 5;
+      const fade = parseFloat(getComputedStyle(i, '::after').height) > 0, more = i.offsetHeight > p.offsetHeight + 1;
+      out.peek.push(seen ? p.offsetWidth : 0); out.fades.push(+fade); if (fade !== more) out.bad.push('fade');
+      if (!seen && innerWidth >= 360) out.bad.push('no beginning');
+    }
+    const c = getComputedStyle(all[0].querySelector('.peek')).color, bg = getComputedStyle(document.body).backgroundColor;
+    out.contrast = contrast(c, bg); if (out.contrast < 4.5) out.bad.push('contrast');
+    if (document.documentElement.scrollWidth > innerWidth) out.bad.push('wide');
+    out.peek = [Math.min(...out.peek), Math.max(...out.peek)]; out.fades = out.fades.join('');
+    return out;
   });
   n++;
-  const wrong = r.head > 42 || r.sum > 32 || r.out || r.wide || r.gap < 6;
-  if (wrong) bad++;
-  if (wrong || w === 320 && skin === 'pulp') say(wrong ? 'BAD' : 'ok', [skin, lang, w, path].join(':'), r);
+  if (r.bad.length) bad++;
+  if (r.bad.length || lang === 'en' && (w === 396 || w === 1280)) say(r.bad.length ? 'BAD' : 'ok', [skin, lang, w, path].join(':'), {...r, bad: [...new Set(r.bad)]});
   await page.context.close();
 });
 const some = async () => { while (all.length) await all.shift()(); };
-await Promise.all([flow(), others(), pictures(), ...Array.from({length: 6}, some)]);
+const tree = async () => { const page = await open({path: '/?q=invented'}); const t = []; const walk = x => { if (/review|kettle/i.test(x.name ?? '')) t.push(x.role + ': ' + x.name.slice(0, 80)); (x.children ?? []).forEach(walk); }; walk(await page.accessibility.snapshot({interestingOnly: false})); say('tree', t.slice(0, 8)); };
+await Promise.all([flow(), others(), pictures(), tree(), ...Array.from({length: 6}, some)]);
 say('checked', n, 'bad', bad);
 await b.close();
