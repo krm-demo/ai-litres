@@ -46,33 +46,12 @@ async function shot(name, {start = 'owner', path = '/', as, w = 412, h = 800, sk
 }
 const open = page => page.click('.eyes summary');
 const wide = {w: 1280, h: 800};
-await shot('phone-owner', {act: open});
-await shot('phone-anna', {as: 'Anna'});
-await shot('phone-anna-visits', {as: 'Anna', path: '/visits'});
-await shot('phone-owner-visits', {path: '/visits', full: true});
-await shot('wide-owner', {...wide, act: open});
-await shot('wide-anna', {...wide, as: 'Anna'});
-await shot('wide-owner-pulp-ru', {...wide, skin: 'pulp', lang: 'ru', act: open});
-await shot('wide-anna-pulp-ru', {...wide, as: 'Anna', skin: 'pulp', lang: 'ru'});
-await shot('wide-dina-dark', {...wide, as: 'dina', skin: 'dark', path: '/history'});
-await shot('phone-anna-scientific-ru', {as: 'Anna', skin: 'scientific', lang: 'ru', w: 360});
-await shot('phone-owner-pulp-ru', {skin: 'pulp', lang: 'ru', w: 360, act: open});
-await shot('phone-reader', {start: 'reader', pic: false});
-await shot('w320', {w: 320, h: 640, as: 'Anna', lang: 'ru', skin: 'pulp'});
-await shot('w768', {w: 768, h: 700, act: open, skin: 'dark'});
-// A press on Download with a script and without one; the way back; another tab
-await shot('press-wide', {...wide, as: 'Anna', pic: false, act: async page => { await page.click('#b-203 .open'); await sleep(500); return page.$eval('#b-203 .take', e => e.innerText.replace(/\s+/g, ' ')); }});
-await shot('press-phone', {as: 'Anna', act: async page => { await Promise.all([page.waitForNavigation({waitUntil: 'load'}), page.click('#b-203 .open')]); }});
-await shot('back', {...wide, as: 'Anna', path: '/visits', pic: false, act: async page => { await Promise.all([page.waitForNavigation({waitUntil: 'load'}), page.click('.behalf a')]); await sleep(300); }});
-await shot('other-tab', {...wide, pic: false, act: async page => {
-  const other = await page.browserContext().newPage();
-  await other.goto(url + '/');
-  const href = await other.$eval('.eyes a', a => a.href);
-  await other.goto(href);
-  await other.close();
-  await page.click('#b-203 .open');
-  await sleep(500);
-  return 'the old tab after a press';
-}});
-await shot('escape', {...wide, pic: false, act: async page => { await open(page); const before = await page.$eval('.eyes', e => e.open); await page.keyboard.press('Escape'); return [before, await page.$eval('.eyes', e => e.open), await page.evaluate(() => document.activeElement.textContent)]; }});
+await Promise.all([
+  shot('v-phone-owner', {path: '/visits', full: true}),
+  shot('v-phone-anna', {path: '/visits', as: 'Anna', full: true}),
+  shot('v-wide-owner', {...wide, path: '/visits', full: true}),
+  shot('v-wide-anna', {...wide, path: '/visits', as: 'Anna', full: true}),
+  shot('v-phone-anna-ru', {path: '/visits', as: 'Anna', lang: 'ru', skin: 'pulp', w: 360, full: true}),
+  shot('v-wide-owner-ru', {...wide, path: '/visits', lang: 'ru', skin: 'dark', full: true}),
+]);
 await b.close();
