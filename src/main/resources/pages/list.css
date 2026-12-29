@@ -42,17 +42,23 @@
 #all-reviews:not([hidden]){display:inline-flex;gap:.35rem;align-items:center;margin:-.4rem -.3rem -.4rem 0;padding:.4rem .3rem;background:none;color:var(--link)}
 #all-reviews svg{width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #all-reviews.closes .apart,#all-reviews:not(.closes) .together{display:none}
-/* a book that the owner rated or reviewed: the review opens in its place */
-.books .my{width:fit-content;max-width:45rem;margin:.3rem 0;border-left:3px solid var(--link);background:var(--mark)}
-.my summary,.my a{display:flex;flex-wrap:wrap;gap:.1rem .5rem;align-items:center;padding:.1rem .6rem;color:var(--ink);font-size:.9rem;font-weight:600;text-decoration:none}
+/* a book that the owner rated or reviewed. A closed review is one quiet line: a thin strip, and the beginning of the text that
+   fades out where more is hidden; what has no room in the line falls out of it. An open one has a thick strip and a ground,
+   and the text at its full size. The words and the stars stay in their places. */
+.books .my{max-width:45rem;margin:.3rem 0;border-left:2px solid var(--line);padding-left:3px}
+.my summary,.my a{display:flex;flex-wrap:wrap;gap:0 .5rem;align-items:center;height:1.6rem;overflow:hidden;padding:0 .6rem;color:var(--soft);font-size:.9rem;font-weight:600;line-height:1.6rem;text-decoration:none}
 .my summary{cursor:pointer;list-style:none}
 .my summary::-webkit-details-marker{display:none}
-.my summary::before{content:"";border:.3rem solid transparent;border-left:.45rem solid var(--link);border-right:0}
-.my[open] summary::before{transform:rotate(90deg)}
-.my summary:hover,.my a:hover{color:var(--link)}
 .my .stars{font-size:1.05rem}
-.my .soft{font-size:.85rem;font-weight:400}
-.my>p{padding:.1rem .6rem .5rem;white-space:pre-line;overflow-wrap:anywhere}
+.my .soft,.peek{font-size:.85rem;font-weight:400}
+.peek{flex:1 1 4.5rem;min-width:0;height:1.6rem;overflow:hidden;word-break:break-all}
+.peek>span{display:block;position:relative}
+.peek>span::after{content:"";position:absolute;top:0;right:0;width:min(6rem,60%);height:clamp(0px,(100% - 1.6rem)*999,1.6rem);background:linear-gradient(to right,transparent,var(--bg))}
+.my:not([open])>summary:hover,.my a:hover{color:var(--link)}
+.books .my[open]{width:fit-content;border-left:5px solid var(--link);padding-left:0;background:var(--mark)}
+.my[open] summary{height:auto;color:var(--ink)}
+.my[open] .peek{display:none}
+.my>p{padding:0 .6rem .5rem;white-space:pre-line;overflow-wrap:anywhere}
+@media(max-width:40rem){.my:not([open]) .soft{display:none}}
 @media(max-width:40rem){#all-reviews:not(:last-child) span{display:none}}
-@media(max-width:26rem){.my:has(.soft):has(.stars) summary>:first-child{position:absolute;clip-path:inset(50%)}}
 @media(max-width:24rem){#all-reviews span,.more-words{display:none}}

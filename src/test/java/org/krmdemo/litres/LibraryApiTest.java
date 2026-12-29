@@ -837,6 +837,7 @@ class LibraryApiTest {
         // The review itself is in the list: open with the switch, closed without; stars alone have nothing to open.
         assertTrue(page.contains("data-reviews=\"on\"") && page.contains("<button type=\"button\" id=\"all-reviews\""), page);
         assertTrue(page.contains("<details class=\"my\" data-id=\"101\" open=\"open\">") && page.contains("<p lang=\"ru\">Кот лучше всех</p>"), page);
+        assertTrue(page.contains("<span class=\"peek\" lang=\"ru\" aria-hidden=\"true\"><span>Кот лучше всех</span></span></summary>"), page);
         assertTrue(all.contains("data-reviews=\"off\"") && all.contains("<details class=\"my\" data-id=\"101\">"), all);
         assertFalse(all.contains("<button type=\"button\" id=\"all-reviews\"") || all.contains("data-id=\"103\""), all);
 

@@ -32,6 +32,7 @@ final class Pages {
     /** Reviews by one reader in one day, from which on the page puts them last; scripts/reader-reviews.py sorts so. */
     private static final int HASTY = 5;
     private static final int LONG_REVIEW = 600;
+    private static final int PEEK = 200;
 
     private static final Set<String> NATURE = Set.of("river", "mountains", "sea", "lake", "ocean");
 
@@ -298,6 +299,11 @@ final class Pages {
         public String beginning(String text) {
             return text.length() <= LONG_REVIEW ? null : text.substring(0, text.lastIndexOf(' ', LONG_REVIEW) > 0
                 ? text.lastIndexOf(' ', LONG_REVIEW) : LONG_REVIEW) + "…";
+        }
+
+        /** More of a text than fits in one line, without line breaks. */
+        public String peek(String text) {
+            return text.substring(0, Math.min(text.length(), PEEK)).replaceAll("\\s+", " ");
         }
 
         /** The id of the known author with this name, or {@code null}. */
