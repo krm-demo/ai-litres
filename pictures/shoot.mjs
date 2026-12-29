@@ -72,6 +72,8 @@ async function others() {
   say('old and younger, on', await see(old)); await old.goto(url + '/', {waitUntil: 'load'}); say('old and younger, off', await see(old));
   const shut = await open({path: '/?my_review=true', before: `localStorage.setItem('my-reviews', JSON.stringify({on: {all: [false, Math.floor(Date.now() / 864e5) - 90]}}))`}); say('old close all', await see(shut));
   const sent = []; shut.on('request', q => sent.push(JSON.stringify(q.headers()) + q.url())); await tap(shut, 0); await box(shut); await shut.reload(); say('sent to the server', sent.length, sent.some(q => /b10|my-reviews/.test(q)));
+  const long = await open({path: '/?my_review=true', before: `if (!localStorage.getItem('my-reviews')) localStorage.setItem('my-reviews', JSON.stringify({on: {all: [false, Math.floor(Date.now() / 864e5) - 80], taps: []}}))`});
+  await tap(long, 0); await long.reload(); say('close all 80 days ago, one opened now', await see(long));
   const blocked = await open({path: '/?my_review=true', before: "Object.defineProperty(window, 'localStorage', {get() { throw new DOMException('no', 'SecurityError'); }});"});
   await tap(blocked, 0); await box(blocked); await box(blocked); say('blocked storage', await see(blocked), blocked.problems.filter(p => !/font|ERR_FAILED/.test(p)));
   const broken = await open({path: '/?my_review=true', before: "localStorage.setItem('my-reviews', '{nonsense');"}); say('broken storage', await see(broken));
