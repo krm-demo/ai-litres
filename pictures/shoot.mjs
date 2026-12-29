@@ -61,10 +61,17 @@ async function flow() {
 }
 async function others() {
   // Nothing may be drawn open and shut again: every frame that the browser draws while the page comes in is looked at.
-  const seen = await open({path: '/?my_review=true', before: `localStorage.setItem('my-reviews', '{"on":{"open":true,"except":["b31","b43"]}}'); window.wrong = 0; window.frames_ = 0;
+  const seen = await open({path: '/?my_review=true', before: `localStorage.setItem('my-reviews', JSON.stringify({on: {taps: [["b31", Math.floor(Date.now() / 864e5)], ["b43", Math.floor(Date.now() / 864e5)]]}})); window.wrong = 0; window.frames_ = 0;
     const look = () => { frames_++; for (const id of ['b31', 'b43']) if (document.querySelector('details.my[data-id=' + id + ']')?.open) wrong++; requestAnimationFrame(look); }; requestAnimationFrame(look);`});
   await sleep(300);
   say('first drawing', await seen.evaluate(() => ({frames_, wrong})), await see(seen));
+  // The oldest of 20 falls out when one more comes; what is 90 days old is forgotten, one day younger is not.
+  const full = await open({path: '/?my_review=true', before: `if (!localStorage.getItem('my-reviews')) { const d = Math.floor(Date.now() / 864e5); localStorage.setItem('my-reviews', JSON.stringify({on: {taps: [['b10', d], ...Array.from({length: 19}, (_, i) => ['x' + i, d])]}})); }`});
+  say('20 kept', await see(full)); await tap(full, 1); await full.reload({waitUntil: 'load'}); say('one more', await see(full), await full.evaluate(() => JSON.parse(localStorage.getItem('my-reviews')).on.taps.length + ' kept, bytes ' + localStorage.getItem('my-reviews').length));
+  const old = await open({path: '/?my_review=true', before: `if (!localStorage.getItem('my-reviews')) { const d = Math.floor(Date.now() / 864e5); localStorage.setItem('my-reviews', JSON.stringify({on: {all: [true, d - 200], taps: [['b10', d - 90], ['b25', d - 89]]}, off: {taps: [['b1', d - 90], ['b4', d - 89]]}})); }`});
+  say('old and younger, on', await see(old)); await old.goto(url + '/', {waitUntil: 'load'}); say('old and younger, off', await see(old));
+  const shut = await open({path: '/?my_review=true', before: `localStorage.setItem('my-reviews', JSON.stringify({on: {all: [false, Math.floor(Date.now() / 864e5) - 90]}}))`}); say('old close all', await see(shut));
+  const sent = []; shut.on('request', q => sent.push(JSON.stringify(q.headers()) + q.url())); await tap(shut, 0); await box(shut); await shut.reload(); say('sent to the server', sent.length, sent.some(q => /b10|my-reviews/.test(q)));
   const blocked = await open({path: '/?my_review=true', before: "Object.defineProperty(window, 'localStorage', {get() { throw new DOMException('no', 'SecurityError'); }});"});
   await tap(blocked, 0); await box(blocked); await box(blocked); say('blocked storage', await see(blocked), blocked.problems.filter(p => !/font|ERR_FAILED/.test(p)));
   const broken = await open({path: '/?my_review=true', before: "localStorage.setItem('my-reviews', '{nonsense');"}); say('broken storage', await see(broken));
@@ -83,8 +90,8 @@ async function pictures() {
 }
 let n = 0, bad = 0;
 const all = [];
-for (const skin of ['light', 'dark', 'scientific', 'pulp']) for (const lang of ['ru', 'en']) for (const w of [320, 344, 360, 396, 412, 480, 768, 1280]) all.push(async () => {
-  const page = await open({path: '/?my_review=true', w, skin, lang});
+for (const skin of ['light', 'dark', 'scientific', 'pulp']) for (const lang of ['ru', 'en']) for (const w of [320, 344, 360, 396, 412, 480, 768, 1280]) for (const path of ['/?my_review=true', '/?my_review=true&q=winters']) all.push(async () => {
+  const page = await open({path, w, skin, lang});
   const r = await page.evaluate(() => {
     const parts = [...document.querySelectorAll('.head h1, #all-reviews, .head a')].map(e => e.getBoundingClientRect());
     return {head: document.querySelector('.head').offsetHeight, sum: Math.max(...[...document.querySelectorAll('.my summary')].map(e => e.offsetHeight)), out: [...document.querySelectorAll('.my')].some(e => e.getBoundingClientRect().right > innerWidth), wide: document.documentElement.scrollWidth > innerWidth,
@@ -93,7 +100,7 @@ for (const skin of ['light', 'dark', 'scientific', 'pulp']) for (const lang of [
   n++;
   const wrong = r.head > 42 || r.sum > 32 || r.out || r.wide || r.gap < 6;
   if (wrong) bad++;
-  if (wrong || w === 320) say(wrong ? 'BAD' : 'ok', [skin, lang, w].join(':'), r);
+  if (wrong || w === 320 && skin === 'pulp') say(wrong ? 'BAD' : 'ok', [skin, lang, w, path].join(':'), r);
   await page.context.close();
 });
 const some = async () => { while (all.length) await all.shift()(); };
