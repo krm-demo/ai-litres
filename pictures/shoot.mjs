@@ -82,9 +82,9 @@ for (const skin of ['light', 'dark', 'scientific', 'pulp']) for (const lang of [
         head: document.querySelector('.head').offsetHeight, my: Math.max(...[...document.querySelectorAll('.my')].map(e => e.offsetHeight)), y: Math.round(t.top)};
     });
     n++;
-    const wrong = r.gap < 6 || r.wide || r.sum > 40 || r.under !== null && r.under < 2;
+    const wrong = r.my > 32 || r.gap < 6 || r.wide || r.sum > 40 || r.under !== null && r.under < 2;
     if (wrong) bad++;
-    if (wrong || skin === 'pulp' || w === 320) say(wrong ? 'BAD' : 'ok', [skin, lang, w, unfolded].join(':'), r);
+    if (wrong || w === 320) say(wrong ? 'BAD' : 'ok', [skin, lang, w, unfolded].join(':'), r);
   }
   await page.browserContext().close();
 });
