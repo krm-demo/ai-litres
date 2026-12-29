@@ -74,7 +74,7 @@ if (process.env.TAG) {
   process.exit();
 }
 const all = [];
-for (const skin of ['light', 'dark', 'scientific', 'pulp']) for (const w of [411, 396, 360, 320, 700, 768, 1280]) for (const lang of ['ru', 'en']) for (const path of ['/', '/history', '/history/101', '/visits'])
+for (const skin of ['light', 'dark', 'scientific', 'pulp']) for (const w of [411, 396, 360, 320, 700, 768, 1280]) for (const lang of ['ru', 'en']) for (const path of ['/', '/history', '/history/201', '/visits'])
   for (const who of [{}, {mail: 'short'}, {mail: 'long'}, {as: 'Anna'}, {start: 'reader'}, {start: 'reader', mail: 'long'}])
     if (skin === 'light' || skin === 'pulp' || w < 400) all.push(() => shot(['m', w, lang, skin, path, who.start ?? 'owner', who.mail ?? '', who.as ?? ''].join(':'), {...who, w, lang, path, skin, pic: false, quick: true, act: top}));
 const some = async () => { while (all.length) await all.shift()(); };
@@ -87,7 +87,7 @@ for (const [name, o] of Object.entries(pictures)) {
   await shot('tablet-' + name, {skin: 'scientific', w: 768, h: 420, lang: 'ru', ...o});
 }
 await shot('open', {skin: 'pulp', w: 396, h: 440, path: '/visits', act: open});
-await shot('one', {w: 360, h: 440, lang: 'ru', path: '/history/101'});
+await shot('one', {w: 360, h: 440, lang: 'ru', path: '/history/201'});
 await shot('reader', {start: 'reader', w: 360, h: 440, path: '/visits'});
 await shot('long', {start: 'reader', mail: 'long', w: 320, h: 440, path: '/visits'});
 await b.close();
