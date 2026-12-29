@@ -755,7 +755,7 @@ class ShelfSiteTest {
         assertTrue(line(get("/", READER).body(), "101").contains("Дьявол приезжает в Москву"));
 
         String history = call("GET", "/history/102", COMPUTER, owner + "; lang=en", Map.of()).body();
-        assertTrue(history.contains(">All downloads<") && history.contains(">Dec 27, 2026, 7:00 AM<"));
+        assertTrue(history.contains("<a href=\"/history\">Downloads</a>") && history.contains(">Dec 27, 2026, 7:00 AM<"));
         assertTrue(call("GET", "/", COMPUTER, "lang=en", Map.of()).body().contains("Sign in with Google"));
         assertTrue(call("GET", "/download/999", COMPUTER, reader + "; lang=en", Map.of()).body().contains("There is no such book on the shelf."));
         for (String page : List.of(russian, english, history, get("/history/102", OWNER).body(), get("/visits", OWNER).body(), get("/nothing", READER).body())) {
@@ -924,7 +924,7 @@ class ShelfSiteTest {
         assertTrue(page.contains("</time> · Читатель") && page.contains(">Mac, Safari · 203.0.113.7<") && page.contains(">iPhone, Safari · 203.0.113.7<"), page);
         assertEquals(1, page.split("с телефона или планшета, без отметки", -1).length - 1);
         assertTrue(page.indexOf("27.12.2026, 07:02") < page.indexOf("27.12.2026, 07:00"));
-        assertTrue(page.contains("Ёжик &lt;b&gt;в тумане&lt;/b&gt;") && page.contains("&lt;b&gt;xxx") && page.contains(name(READER)));
+        assertTrue(page.contains("Ёжик &lt;b&gt;в тумане&lt;/b&gt;") && page.contains("&lt;b&gt;xxx") && page.contains(READER));
         assertFalse(page.contains("Мастер") || page.contains(" th:") || page.contains("<!--"));
 
         assertTrue(get("/history/103", OWNER).body().contains("Эту книгу ещё не скачивали"));
