@@ -344,6 +344,11 @@ class ShelfSiteTest {
         return site.handle(new Request("GET", "/as/" + who, headers, Map.of("to", to), null));
     }
 
+    /** An address at the top of a page: it may break before its @. */
+    private static String name(String email) {
+        return "<span>" + email.replace("@", "</span><wbr><span>@") + "</span>";
+    }
+
     private static final String READERS_MAILBOX = ShelfConfig.mailbox(READER);
 
     @Test
@@ -368,7 +373,7 @@ class ShelfSiteTest {
             assertEquals(expected.replaceAll("\\s+", " "),
                 seen.body().replaceFirst("(?s)<div class=\"behalf\".*?</div></div>", "").replace("Читатель (я от имени)", "Читатель (я)").replaceAll("\\s+", " "), path);
         }
-        assertTrue(get("/", OWNER).body().contains("<span>" + OWNER + "</span> (я)</span><span class=\"ways\"><details class=\"eyes\">"));
+        assertTrue(get("/", OWNER).body().contains(name(OWNER) + " (я)</span><span class=\"ways\"><details class=\"eyes\">"));
         assertTrue(call("GET", "/visits", COMPUTER, as + "; lang=en", Map.of()).body().contains(OWNER + " (me on behalf of Читатель)</b>"));
     }
 
@@ -506,7 +511,7 @@ class ShelfSiteTest {
         // An owner who is a reader now sees what is theirs, and an owner who is off the list sees nothing.
         config = CONFIG.replace("\"role\": \"owner\"", "\"role\": \"reader\"");
         page = call("GET", "/", COMPUTER, as, Map.of()).body();
-        assertTrue(page.contains("<span>" + OWNER + "</span></span><span class=\"ways\"><a href=\"/logout\">"));
+        assertTrue(page.contains(name(OWNER) + "</span><span class=\"ways\"><a href=\"/logout\""));
         assertFalse(page.contains("class=\"behalf\"") || page.contains("Тайная книга"));
         config = NOBODY;
         assertEquals(401, call("GET", "/", COMPUTER, as, Map.of()).status());
@@ -731,9 +736,9 @@ class ShelfSiteTest {
         String owner = session(OWNER);
         String russian = call("GET", "/", COMPUTER, owner + "; lang=ru", Map.of("accept-language", "en-US")).body();
         assertEquals(russian, call("GET", "/", COMPUTER, owner, Map.of("accept-language", "en-US")).body());
-        assertTrue(russian.contains("<html lang=\"ru\">") && russian.contains(">Выйти</a>") && russian.contains(">Книги</a>"));
+        assertTrue(russian.contains("<html lang=\"ru\">") && russian.contains(">Выйти</span></a>") && russian.contains(">Книги</a>"));
         String english = call("GET", "/", COMPUTER, owner + "; lang=en", Map.of()).body();
-        assertTrue(english.contains("<html lang=\"en\">") && english.contains(">Sign out</a>") && english.contains(">Books</a>"));
+        assertTrue(english.contains("<html lang=\"en\">") && english.contains(">Sign out</span></a>") && english.contains(">Books</a>"));
         assertEquals("1 book to download Last download: Читатель, Dec 27, 2026, 7:00 AM All downloads", state(english));
         assertTrue(call("GET", "/history", COMPUTER, owner + "; lang=en", Map.of()).body()
             .contains("All on the shelf: 3 · recommended: 3 · sent by email: 1, the last one on Feb 3, 2021"));
@@ -919,7 +924,7 @@ class ShelfSiteTest {
         assertTrue(page.contains("</time> · Читатель") && page.contains(">Mac, Safari · 203.0.113.7<") && page.contains(">iPhone, Safari · 203.0.113.7<"), page);
         assertEquals(1, page.split("с телефона или планшета, без отметки", -1).length - 1);
         assertTrue(page.indexOf("27.12.2026, 07:02") < page.indexOf("27.12.2026, 07:00"));
-        assertTrue(page.contains("Ёжик &lt;b&gt;в тумане&lt;/b&gt;") && page.contains("&lt;b&gt;xxx") && page.contains(READER));
+        assertTrue(page.contains("Ёжик &lt;b&gt;в тумане&lt;/b&gt;") && page.contains("&lt;b&gt;xxx") && page.contains(name(READER)));
         assertFalse(page.contains("Мастер") || page.contains(" th:") || page.contains("<!--"));
 
         assertTrue(get("/history/103", OWNER).body().contains("Эту книгу ещё не скачивали"));
@@ -1012,7 +1017,7 @@ class ShelfSiteTest {
         // A new book ends the calm.
         table.store.merge(Map.of("id", "102", "sent", List.of(Map.of("to", "somebody", "date", "2026-12-20"))));
         table.store.changed();
-        assertEquals("✓ Всё рекомендованное уже скачано, приятного чтения! Все отправлены по почте, последняя 20.12.2026 · Все скачивания",
+        assertEquals("✓ Всё рекомендованное уже скачано, приятного чтения! Все отправлены по почте, последняя 20.12.2026 Все скачивания",
             state(get("/", READER).body()));
         book("105", "Новая", true, Map.of());
         file("e1", "105", "2026-05-05T00:00:00Z", "New.prc");
