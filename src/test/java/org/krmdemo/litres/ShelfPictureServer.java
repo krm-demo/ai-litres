@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
@@ -27,10 +28,12 @@ final class ShelfPictureServer {
             {"203", "Letters to a Snowman", "A boy writes to a friend who never answers in summer"}};
         for (String[] b : books) {
             t.book(b[0], b[1], true, Map.of("review_en", b[2], "review_ru", b[2], "purchased_at", "2026-12-0" + b[0].charAt(2) + "T00:00:00"));
+            t.table.store.merge(Map.of("id", b[0], "authors", List.of(b[0].equals("202") ? "Ida Invented" : "Max Nobody")));
             t.file("f" + b[0], b[0], "2026-12-01T00:00:00Z", b[1] + ".prc");
         }
         t.book("204", "The Hidden Present", false, Map.of("review_en", "Not for the other readers yet", "review_ru", "Not for the other readers yet", "purchased_at", "2026-12-20T00:00:00"));
         t.file("f204", "204", "2026-12-01T00:00:00Z", "present.prc");
+        t.table.store.merge(Map.of("id", "204", "authors", List.of("Ida Invented")));
         t.table.store.changed();
         Random random = new Random(7);
         Instant start = Instant.parse("2026-12-14T15:00:00Z");
