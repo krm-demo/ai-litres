@@ -74,14 +74,26 @@ final class ShelfPages {
         return look.russian() ? russian : english;
     }
 
+    /**
+     * Who looks at a page.
+     *
+     * @param email   whose shelf it is
+     * @param owner   whether the page is that of the owner
+     * @param readers for the owner: on whose behalf the shelf can be looked at, each with {@code id}, {@code name} and {@code email}
+     * @param me      the address of the owner who looks on behalf of a reader, else {@code null}
+     * @param as      the name of that reader, or {@code null}
+     */
+    record Viewer(String email, boolean owner, List<Map<String, String>> readers, String me, String as) {
+    }
+
     /** What the browser says about itself; {@code name} is in plain words, or {@code null}. */
     record Device(boolean computer, boolean tablet, String name) {
     }
 
     /** The page with the books. */
-    String list(Look look, ShelfConfig.Heading heading, String email, boolean owner, Device device, Shelf.Contents contents) {
+    String list(Look look, ShelfConfig.Heading heading, Viewer viewer, Device device, Shelf.Contents contents) {
         Map<String, Object> vars = new HashMap<>();
-        frame(vars, look, email, owner, device);
+        frame(vars, look, viewer, "/", device);
         vars.put("heading", heading.in(look));
         vars.put("books", contents.books());
         List<Map<String, Object>> recommended = recommended(contents);
@@ -113,7 +125,7 @@ final class ShelfPages {
     }
 
     /** The downloads of the whole shelf, book by book. */
-    String history(Look look, String email, boolean owner, Device device, List<Map<String, Object>> books, Shelf.Contents contents) {
+    String history(Look look, Viewer viewer, Device device, List<Map<String, Object>> books, Shelf.Contents contents) {
         Map<String, Object> vars = new HashMap<>();
         vars.put("one", false);
         vars.put("books", books);
@@ -122,19 +134,19 @@ final class ShelfPages {
         vars.put("recommended", recommended(contents).size());
         vars.put("mailed", contents.books().stream().filter(b -> b.get("sent") != null).count());
         vars.put("sent", lastSent(contents.books()));
-        return historyPage(look, email, owner, device, vars);
+        return historyPage(look, viewer, device, vars);
     }
 
     /** The downloads of one book. */
-    String history(Look look, String email, boolean owner, Device device, Map<String, Object> book) {
-        return historyPage(look, email, owner, device, new HashMap<>(Map.of("one", true, "books", List.of(book),
+    String history(Look look, Viewer viewer, Device device, Map<String, Object> book) {
+        return historyPage(look, viewer, device, new HashMap<>(Map.of("one", true, "books", List.of(book),
             "empty", ((List<?>) book.get("downloads")).isEmpty())));
     }
 
     /** Who opened the shelf and how often. The script of the page draws it, also with what the shared counter knows. */
-    String visits(Look look, String email, boolean owner, Device device, Map<String, Object> visits) {
+    String visits(Look look, Viewer viewer, Device device, Map<String, Object> visits) {
         Map<String, Object> vars = new HashMap<>();
-        frame(vars, look, email, owner, device);
+        frame(vars, look, viewer, "/visits", device);
         vars.put("since", visits.get("since"));
         try {
             vars.put("visits", LibraryApi.JSON.writeValueAsString(visits));
@@ -144,23 +156,43 @@ final class ShelfPages {
         return render(words(look).visits(), look, vars).replace("/*SCRIPT*/", words(look).visitsScript());
     }
 
-    /** What every page of somebody who signed in needs. */
-    private void frame(Map<String, Object> vars, Look look, String email, boolean owner, Device device) {
+    /**
+     * What every page of somebody who signed in needs.
+     *
+     * @param page where the owner stays when looking on behalf of somebody begins or ends
+     */
+    private void frame(Map<String, Object> vars, Look look, Viewer viewer, String page, Device device) {
         help(vars, device);
+        onBehalf(vars, viewer, page);
         vars.put("skin", look.skin());
         vars.put("when", words(look).when());
-        vars.put("email", email);
-        vars.put("owner", owner);
+        vars.put("email", viewer.email());
+        vars.put("owner", viewer.owner());
+        vars.put("readers", viewer.readers());
     }
 
-    private String historyPage(Look look, String email, boolean owner, Device device, Map<String, Object> vars) {
-        frame(vars, look, email, owner, device);
+    /** For the bar that says on whose behalf the owner looks. */
+    private static void onBehalf(Map<String, Object> vars, Viewer viewer, String page) {
+        vars.put("me", viewer.me());
+        vars.put("as", viewer.as());
+        vars.put("page", page);
+    }
+
+    private String historyPage(Look look, Viewer viewer, Device device, Map<String, Object> vars) {
+        frame(vars, look, viewer, "/history", device);
         return render(words(look).history(), look, vars).replace("/*SCRIPT*/", words(look).historyScript());
     }
 
-    /** A page with one message and one way on, each text in both languages; it names no book and not the heading of the shelf. */
-    String message(Look look, String title, String text, String link, String href) {
+    /**
+     * A page with one message and one way on, each text in both languages; it names no book and not the heading of the shelf.
+     *
+     * @param viewer the owner who looks on behalf of a reader, else {@code null}
+     */
+    String message(Look look, String title, String text, String link, String href, Viewer viewer) {
         Map<String, Object> vars = new HashMap<>();
+        if (viewer != null) {
+            onBehalf(vars, viewer, "/");
+        }
         vars.put("skin", look.skin());
         vars.put("title", Pages.say(title, look.russian()));
         vars.put("message", Pages.say(text, look.russian()));
@@ -190,6 +222,7 @@ final class ShelfPages {
         String icon = Base64.getEncoder().encodeToString(Pages.resource("icon.svg").getBytes(StandardCharsets.UTF_8));
         return Pages.say(Pages.resource(name + ".html").replace("<!--HEADER-->", Pages.resource("shelf-header.html"))
                 .replace("<!--READER-->", Pages.resource("reader.svg"))
+                .replace("<!--WHO-->", Pages.resource("shelf-who.html"))
                 .replace("<!--CLEAR-->", Pages.resource("shelf-clear.html"))
                 .replace("<!--BUILD-->", Pages.build(Pages.BUILD, Pages.UPDATED)), russian)
             .replace("/*ICON*/", icon)

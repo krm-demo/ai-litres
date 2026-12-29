@@ -350,6 +350,9 @@ The list has the [visit counter](https://github.com/krm-demo/ai-sites-visits) of
 page `/`, and not when the owner opens it; the counter learns no book, search or name. It must know the address once, as [the public site](#deploy-aws-account-owner):
 `scripts/add-site.sh bookshelf.krm-demo.org America/New_York https://bookshelf.krm-demo.org`. Its numbers are public.
 
+The owner can look at the shelf on behalf of a reader, with the rights of that reader. This stands in the signed cookie and is checked against
+the list on every request, so it does nothing for anybody else. Nothing is recorded meanwhile, and no file is given.
+
 To let somebody in or out, copy the list from S3, change it and copy it back. To end all sessions, delete the parameter
 `cookie-key` and run `scripts/bookshelf-secrets.sh` again; the old key is forgotten within 5 minutes.
 

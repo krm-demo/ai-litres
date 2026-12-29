@@ -159,13 +159,18 @@ final class Shelf {
      * @param from     who asks and from where: {@code email}, {@code googleId}, {@code ip}, {@code userAgent}
      */
     BookFile download(boolean owner, String bookId, boolean computer, Map<String, String> from) {
-        Map<String, Object> file = shelf.files().stream().filter(f -> bookId.equals(f.get("litresId"))).min(NEWEST)
-            .filter(f -> store.get(bookId).filter(b -> owner || isPublic(b)).isPresent())
-            .orElseThrow(Shelf::noSuchBook);
+        BookFile file = find(owner, bookId);
         Map<String, Object> more = new HashMap<>(from);
         more.put("computer", computer);
         shelf.downloaded(bookId, clock.get(), more);
-        return new BookFile(text(file, "s3Key"), name(file));
+        return file;
+    }
+
+    /** The same file, but nothing gets into the history. */
+    BookFile find(boolean owner, String bookId) {
+        return shelf.files().stream().filter(f -> bookId.equals(f.get("litresId"))).min(NEWEST)
+            .filter(f -> store.get(bookId).filter(b -> owner || isPublic(b)).isPresent())
+            .map(f -> new BookFile(text(f, "s3Key"), name(f))).orElseThrow(Shelf::noSuchBook);
     }
 
     /** A file that matches no book: only for the owner, and without a mark. */

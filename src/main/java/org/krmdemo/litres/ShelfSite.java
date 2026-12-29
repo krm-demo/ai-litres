@@ -3,11 +3,14 @@ package org.krmdemo.litres;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
@@ -41,8 +44,25 @@ final class ShelfSite {
     /** What only the owner may do to a book. */
     private static final Pattern CHANGE = Pattern.compile("/(clear|recommend|unrecommend)/([^/]*)");
 
-    /** Somebody who signed in and is on the list. */
-    private record Visitor(ShelfSession.Account account, boolean owner, ShelfConfig config) {
+    /** The owner looks at the shelf on behalf of a reader, by the id of {@link ShelfSession#id}, or as {@code me} again. */
+    private static final Pattern AS = Pattern.compile("/as/([^/]*)");
+    /** Where the owner may stay when the eyes change. */
+    private static final Set<String> STAY = Set.of("/", "/history", "/visits");
+    private static final String NOT_ON_BEHALF = "{{Вы смотрите от имени читателя, поэтому книга не скачана и ничего не записано. Сам читатель её получит."
+        + "|You are looking on behalf of a reader, so the book is not downloaded and nothing is recorded. The reader would get it.}}";
+
+    /**
+     * Somebody who signed in and is on the list.
+     *
+     * @param owner whether this visit has the rights of the owner; while the owner looks on behalf of a reader it has not
+     * @param as    the mailbox of that reader, or {@code null}; only the owner ever has one
+     */
+    private record Visitor(ShelfSession.Session session, boolean owner, String as, ShelfConfig config) {
+
+        /** Whose shelf this is. */
+        String email() {
+            return as == null ? session.account().email() : as;
+        }
     }
 
     private final Shelf shelf;
@@ -75,7 +95,7 @@ final class ShelfSite {
         try {
             return answer(r, r.path());
         } catch (Refusal e) {
-            return message(r, e.status(), "{{Не получилось|This did not work}}", e.getMessage(), "{{На полку|To the shelf}}", "/");
+            return refused(r, e, null);
         } catch (RuntimeException e) {
             // Logged for CloudWatch, without the visitor; no exception here carries a secret or an address.
             System.err.println("ERROR " + r.method() + " " + r.path() + ": " + e);
@@ -104,11 +124,25 @@ final class ShelfSite {
             return message(r, 401, CLOSED, "{{Войдите, чтобы увидеть книги.|Sign in to see the books.}}", WITH_GOOGLE, "/login");
         }
         Visitor v = signedIn.get();
+        try {
+            return open(r, path, v);
+        } catch (Refusal e) {
+            return refused(r, e, v.as() == null ? null : viewer(v));
+        }
+    }
+
+    /** The shelf itself, for somebody who may come in. */
+    private Response open(Request r, String path, Visitor v) {
+        Matcher as = AS.matcher(path);
+        if (as.matches() && (v.owner() || v.as() != null)) {
+            only(r, "GET");
+            return lookAs(r, v, as.group(1));
+        }
         if (path.equals("/")) {
             only(r, "GET");
             visited(r, v);
-            return html(200, pages.list(look(r), v.config().heading(), v.account().email(), v.owner(), device(r.headers()),
-                shelf.contents(v.owner(), v.config()::name)));
+            return html(200, pages.list(look(r), v.config().heading(), viewer(v), device(r.headers()),
+                shelf.contents(v.owner(), names(r, v))));
         }
         if (path.startsWith("/download/file/")) {
             only(r, "GET");
@@ -120,23 +154,33 @@ final class ShelfSite {
                 // Nobody pressed the button of the page, so nothing is given and nothing is marked.
                 return redirect("/", null);
             }
-            String link = links.apply(shelf.download(v.owner(), path.substring("/download/".length()), computer(r.headers()), from(r, v)));
             // The script of the page asks for the link itself: a second click must not break off the first download.
-            return "application/json".equals(r.headers().get("accept")) ? json(Map.of("link", link)) : redirect(link, null);
+            boolean script = "application/json".equals(r.headers().get("accept"));
+            String bookId = path.substring("/download/".length());
+            if (v.as() != null) {
+                // The reader took nothing, and in the name of the owner it would be the download of somebody who may not see this page.
+                shelf.find(v.owner(), bookId);
+                if (script) {
+                    return new Response(409, headers("text/plain; charset=utf-8"), Pages.say(NOT_ON_BEHALF, look(r).russian()));
+                }
+                throw new Refusal(409, NOT_ON_BEHALF);
+            }
+            String link = links.apply(shelf.download(v.owner(), bookId, computer(r.headers()), from(r, v)));
+            return script ? json(Map.of("link", link)) : redirect(link, null);
         }
         if (path.equals("/history")) {
             only(r, "GET");
-            return html(200, pages.history(look(r), v.account().email(), v.owner(), device(r.headers()), shelf.history(v.owner(), v.config()::name),
-                shelf.contents(v.owner(), v.config()::name)));
+            return html(200, pages.history(look(r), viewer(v), device(r.headers()), shelf.history(v.owner(), names(r, v)),
+                shelf.contents(v.owner(), names(r, v))));
         }
         if (path.startsWith("/history/")) {
             only(r, "GET");
-            return html(200, pages.history(look(r), v.account().email(), v.owner(), device(r.headers()),
-                shelf.history(v.owner(), path.substring("/history/".length()), v.config()::name)));
+            return html(200, pages.history(look(r), viewer(v), device(r.headers()),
+                shelf.history(v.owner(), path.substring("/history/".length()), names(r, v))));
         }
         if (path.equals("/visits")) {
             only(r, "GET");
-            return html(200, pages.visits(look(r), v.account().email(), v.owner(), device(r.headers()), shelf.visits(v.owner(), v.config())));
+            return html(200, pages.visits(look(r), viewer(v), device(r.headers()), shelf.visits(v.owner(), v.config())));
         }
         Matcher change = CHANGE.matcher(path);
         if (change.matches()) {
@@ -178,10 +222,55 @@ final class ShelfSite {
         if (ShelfSession.read(r.headers(), ShelfSession.COOKIE).isEmpty()) {
             return Optional.empty();
         }
-        return ShelfSession.account(r.headers(), secrets.get().cookieKey(), clock.get()).flatMap(account -> {
+        return ShelfSession.session(r.headers(), secrets.get().cookieKey(), clock.get()).flatMap(session -> {
             ShelfConfig c = config.get();
-            return c.role(account.email()).map(role -> new Visitor(account, role == ShelfConfig.Role.OWNER, c));
+            return c.role(session.account().email()).map(role -> {
+                boolean owner = role == ShelfConfig.Role.OWNER;
+                // Asked anew each time: somebody who is not the owner any more, or a reader who is not on the list any more, ends it.
+                String as = owner && session.as() != null && c.role(session.as()).equals(Optional.of(ShelfConfig.Role.READER))
+                    ? session.as() : null;
+                return new Visitor(session, owner && as == null, as, c);
+            });
         });
+    }
+
+    /** From now on the owner looks on behalf of this reader, or as the owner again. It is kept in the signed cookie of this browser. */
+    private Response lookAs(Request r, Visitor v, String who) {
+        if (!asked(r) || "cross-site".equals(r.headers().get("sec-fetch-site"))) {
+            return redirect("/", null);
+        }
+        String key = secrets.get().cookieKey();
+        String as = who.equals("me") ? null : v.config().people().entrySet().stream()
+            .filter(p -> p.getValue().role() == ShelfConfig.Role.READER && ShelfSession.id(p.getKey(), key).equals(who)).map(Map.Entry::getKey)
+            .findFirst().orElseThrow(() -> new Refusal(404, "{{Такого читателя нет.|There is no such reader.}}"));
+        String to = r.query().getOrDefault("to", "/");
+        return redirect(STAY.contains(to) ? to : "/", ShelfSession.as(v.session(), as, key, clock.get()));
+    }
+
+    /** What the pages say about who looks. Only the owner gets the other readers, and the way back from them. */
+    private ShelfPages.Viewer viewer(Visitor v) {
+        List<Map<String, String>> readers = !v.owner() ? List.of() : v.config().people().entrySet().stream()
+            .filter(p -> p.getValue().role() == ShelfConfig.Role.READER)
+            .map(p -> Map.of("id", ShelfSession.id(p.getKey(), secrets.get().cookieKey()), "email", p.getKey(),
+                "name", p.getValue().name() == null ? "" : p.getValue().name()))
+            .sorted(Comparator.comparing((Map<String, String> p) -> p.get(p.get("name").isEmpty() ? "email" : "name"),
+                String.CASE_INSENSITIVE_ORDER)).toList();
+        String name = v.as() == null ? null : v.config().name(v.as());
+        return new ShelfPages.Viewer(v.email(), v.owner(), readers, v.as() == null ? null : v.session().account().email(),
+            name == null ? v.as() : name);
+    }
+
+    /** The names at the downloads; the owner also sees which ones are their own. */
+    private static Function<String, String> names(Request r, Visitor v) {
+        if (!v.owner()) {
+            return v.config()::name;
+        }
+        String own = ShelfConfig.mailbox(v.email());
+        return email -> {
+            String name = v.config().name(email);
+            return !ShelfConfig.mailbox(email).equals(own) ? name
+                : (name == null ? email : name) + Pages.say(" {{(я)|(me)}}", look(r).russian());
+        };
     }
 
     /** Whether somebody wants the answer now: a browser may also fetch a page ahead, in case it is opened later. */
@@ -189,13 +278,16 @@ final class ShelfSite {
         return r.method().equals("GET") && !r.headers().getOrDefault("sec-purpose", "").contains("prefetch");
     }
 
-    /** Counts the list as opened by this reader. The script of the page also asks for the list, to bring it up to date: no visit. */
+    /**
+     * Counts the list as opened by this reader. The script of the page also asks for the list, to bring it up to date: no visit.
+     * Neither is it one when the owner looks on behalf of the reader.
+     */
     private void visited(Request r, Visitor v) {
-        if (!asked(r) || !r.headers().getOrDefault("sec-fetch-dest", "document").equals("document")) {
+        if (v.as() != null || !asked(r) || !r.headers().getOrDefault("sec-fetch-dest", "document").equals("document")) {
             return;
         }
         try {
-            shelf.visited(v.account().email(), r.headers().getOrDefault("user-agent", ""));
+            shelf.visited(v.email(), r.headers().getOrDefault("user-agent", ""));
         } catch (RuntimeException e) {
             // A lost visit is no reason to keep the books back.
             System.err.println("ERROR a visit is not counted: " + e);
@@ -205,8 +297,8 @@ final class ShelfSite {
     /** What the history keeps about a download: who asks, and what the request says about the browser. */
     private static Map<String, String> from(Request r, Visitor v) {
         Map<String, String> from = new LinkedHashMap<>();
-        from.put("email", v.account().email());
-        from.put("googleId", v.account().googleId());
+        from.put("email", v.session().account().email());
+        from.put("googleId", v.session().account().googleId());
         // Written by our CloudFront (infra/bookshelf.yaml), whatever the browser sent under this name.
         from.put("ip", r.headers().get("x-viewer-ip"));
         String browser = r.headers().get("user-agent");
@@ -236,8 +328,14 @@ final class ShelfSite {
 
     // -------------------------------------------------------------------------------------------------------- answers
 
+    /** @param onBehalf the owner who looks on behalf of a reader, else {@code null} */
+    private Response refused(Request r, Refusal e, ShelfPages.Viewer onBehalf) {
+        return html(e.status(), pages.message(look(r), "{{Не получилось|This did not work}}", e.getMessage(), "{{На полку|To the shelf}}", "/",
+            onBehalf));
+    }
+
     private Response message(Request r, int status, String title, String text, String link, String href) {
-        return html(status, pages.message(look(r), title, text, link, href));
+        return html(status, pages.message(look(r), title, text, link, href, null));
     }
 
     private Response html(int status, String body) {

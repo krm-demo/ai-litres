@@ -48,11 +48,15 @@
     state.querySelector('p').textContent = form + ' {{скачивания|to download}}';
   };
 
+  const looks = page => [...page.querySelectorAll('.behalf b, .who > span')].map(e => e.textContent).join(' ');
+
   /** Asks the server how the shelf is now. A book keeps its element with the cover, so nothing blinks. */
   const refresh = async () => {
     const answer = await fetch('/').catch(() => null);
     if (!answer?.ok) return;
     const fresh = new DOMParser().parseFromString(await answer.text(), 'text/html');
+    // Another tab changed who looks at the shelf: then this whole page is out of date.
+    if (looks(fresh) !== looks(document)) return location.reload();
     const old = new Map(books().map(li => [li.id, li]));
     const list = shelf.querySelector('.shelf');
     [...fresh.querySelectorAll('.shelf > li')].forEach((now, place) => {
@@ -86,6 +90,7 @@
     const answer = await fetch(a.href, {headers: {accept: 'application/json'}}).catch(() => null);
     a.removeAttribute('aria-busy');
     if (answer?.status === 401) return location.reload();
+    if (answer?.status === 409) return alert(await answer.text()); // The server says why it gives nothing.
     if (!answer?.ok) return alert('{{Не получилось скачать книгу. Попробуйте ещё раз.|The download did not work. Please try again.}}');
     const frame = document.createElement('iframe');
     frame.hidden = true;

@@ -13,8 +13,7 @@
 <body>
 <!--HEADER-->
 <main id="who" th:attr="data-visits=${visits}">
-<p class="soft who"><span th:text="${email}"></span> · <a href="/logout">{{Выйти|Sign out}}</a></p>
-<p><a href="/">← {{На полку|To the shelf}}</a> · <a href="/history">{{Скачивания|Downloads}}</a></p>
+<!--WHO--><p><a href="/">← {{На полку|To the shelf}}</a> · <a href="/history">{{Скачивания|Downloads}}</a></p>
 <h1>{{Кто заходит на полку|Who visits the shelf}}</h1>
 <p class="soft">{{Посещение — это каждое открытие списка книг.|A visit is every opening of the list of books.}} <th:block th:if="${since != null}" th:text="${'{{Имена записываются с|Names are recorded since}} ' + when.day(since) + '{{: раньше счётчик знал только день, место и устройство, поэтому старые посещения по читателям не разделить.|: before that the counter knew only the day, the place and the device, so the older visits cannot be split by reader.}}'}"></th:block> {{Посещения владельца полки сюда не входят.|The visits of the owner of the shelf are not counted here.}} <th:block th:if="${owner}">{{Свои видите только вы, в последней строке таблицы.|Only you see yours, in the last line of the table.}}</th:block></p>
 <div class="chips" role="group" aria-label="{{Период|Period}}"><button type="button" data-days="7" aria-pressed="false">{{7 дней|7 days}}</button><button type="button" data-days="30" aria-pressed="true">{{30 дней|30 days}}</button><button type="button" data-days="92" aria-pressed="false">{{92 дня|92 days}}</button><span id="only" role="status"></span></div>

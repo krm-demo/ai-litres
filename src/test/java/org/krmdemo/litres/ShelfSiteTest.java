@@ -326,6 +326,162 @@ class ShelfSiteTest {
         assertFalse(SECRETS.toString().contains("s3cret"));
     }
 
+    // ---- the owner on behalf of a reader
+
+    /** The owner has chosen this reader on the page: the new cookie. */
+    private String onBehalf(String cookie, String mailbox) {
+        Matcher link = Pattern.compile("href=\"/as/([0-9a-f]{16})\\?to=/\">[^<]*(?:<small class=\"soft\">" + Pattern.quote(mailbox) + "<|</a>)")
+            .matcher(call("GET", "/", COMPUTER, cookie, Map.of("sec-fetch-dest", "empty")).body());
+        assertTrue(link.find());
+        Response r = lookAs(link.group(1), cookie, "/", Map.of());
+        assertEquals(302, r.status());
+        return pair(r.headers().get("set-cookie"));
+    }
+
+    private Response lookAs(String who, String cookie, String to, Map<String, String> more) {
+        Map<String, String> headers = new HashMap<>(more);
+        headers.put("cookie", cookie);
+        return site.handle(new Request("GET", "/as/" + who, headers, Map.of("to", to), null));
+    }
+
+    private static final String READERS_MAILBOX = ShelfConfig.mailbox(READER);
+
+    @Test
+    void onBehalfOfAReaderEveryPageIsThatOfTheReader() {
+        get("/download/101", READER);
+        now = now.plusSeconds(1);
+        get("/download/102", OWNER);
+        String as = onBehalf(session(OWNER), READERS_MAILBOX);
+        // The reader who signed in with the plain spelling of the address.
+        String reader = session(READERS_MAILBOX);
+        String bar = "<div class=\"behalf\" role=\"note\"><div><b>" + OWNER + " (я от имени: Читатель)</b>";
+        for (String path : List.of("/", "/history", "/history/101", "/history/103", "/visits", "/download/103", "/download/file/d1", "/nothing")) {
+            Map<String, String> script = Map.of("sec-fetch-dest", "empty");
+            Response real = call("GET", path, COMPUTER, reader, script);
+            Response seen = call("GET", path, COMPUTER, as, script);
+            assertTrue(seen.body().contains(bar) && seen.body().contains(">Вернуться к себе</a>"), path);
+            String shown = real.body().replaceAll("(?s)<script>.*?</script>", "");
+            assertFalse(shown.contains("class=\"behalf\"") || shown.contains("/as/") || shown.contains("(я"), path);
+            assertEquals(real.status(), seen.status(), path);
+            // The counter gets the visits of the readers, and this is none.
+            String expected = real.body().replace("<script src=\"https://visits.krm-demo.org/visits.js\" defer></script>", "");
+            assertEquals(expected.replaceAll("\\s+", " "),
+                seen.body().replaceFirst("(?s)<div class=\"behalf\".*?</div></div>", "").replaceAll("\\s+", " "), path);
+        }
+        assertTrue(get("/", OWNER).body().contains("<span>" + OWNER + "</span> (я) · "));
+        assertTrue(call("GET", "/visits", COMPUTER, as + "; lang=en", Map.of()).body().contains(OWNER + " (me on behalf of Читатель)</b>"));
+    }
+
+    @Test
+    void lookingOnBehalfOfAReaderLeavesNoTraceAndChangesNothing() throws Exception {
+        String as = onBehalf(session(OWNER), READERS_MAILBOX);
+        String version = table.store.version();
+        call("GET", "/", COMPUTER, as, Map.of("sec-fetch-dest", "document"));
+        assertNull(visits(OWNER).get("since"));
+
+        for (String browser : List.of(COMPUTER, PHONE)) {
+            Response r = call("GET", "/download/101", browser, as, Map.of());
+            assertEquals(409, r.status());
+            assertTrue(r.body().contains("книга не скачана и ничего не записано") && r.body().contains("class=\"behalf\""));
+            noFile(r);
+        }
+        Response r = call("GET", "/download/101", COMPUTER, as + "; lang=en", Map.of("accept", "application/json"));
+        assertEquals(409, r.status());
+        assertEquals("You are looking on behalf of a reader, so the book is not downloaded and nothing is recorded. The reader would get it.", r.body());
+        for (String path : List.of("/clear/101", "/unrecommend/101", "/recommend/103")) {
+            assertEquals(403, call("POST", path, COMPUTER, as, Map.of("origin", SITE)).status());
+        }
+        assertTrue(downloads().isEmpty());
+        assertEquals(version, table.store.version());
+
+        String me = pair(lookAs("me", as, "/", Map.of()).headers().get("set-cookie"));
+        assertEquals(session(OWNER), me);
+        assertEquals(302, call("GET", "/download/103", COMPUTER, me, Map.of()).status());
+        assertEquals(OWNER, table.shelf.downloads("103").getFirst().get("email"));
+    }
+
+    private static void noFile(Response r) {
+        assertFalse(r.headers().containsKey("location") || r.body().contains("bucket.example.com"));
+    }
+
+    @Test
+    void onlyTheOwnerLooksOnBehalfOfSomebody() {
+        config = CONFIG.replace("]}", ", {\"email\": \"second@example.com\", \"role\": \"reader\", \"name\": \"Второй\"}]}");
+        String second = ShelfSession.id("second@example.com", SECRETS.cookieKey());
+        // An address does nothing for a reader, and nothing at all for a stranger.
+        for (String who : List.of(second, "me", ShelfSession.id(OWNER, SECRETS.cookieKey()))) {
+            Response r = lookAs(who, session(READER), "/", Map.of());
+            assertEquals(404, r.status());
+            assertNull(r.headers().get("set-cookie"));
+            assertEquals(401, lookAs(who, "a=b", "/", Map.of()).status());
+        }
+        // Even a cookie with a good signature does nothing for a reader.
+        String forged = pair(ShelfSession.as(new ShelfSession.Session(new ShelfSession.Account(READER, "1"), "second@example.com",
+            now.plusSeconds(60)), OWNER, SECRETS.cookieKey(), now));
+        for (String path : List.of("/", "/history", "/visits")) {
+            Map<String, String> script = Map.of("sec-fetch-dest", "empty");
+            assertEquals(call("GET", path, COMPUTER, session(READER), script).body(), call("GET", path, COMPUTER, forged, script).body());
+        }
+        // And a changed one is no session.
+        String as = onBehalf(session(OWNER), "second@example.com");
+        assertEquals(401, call("GET", "/", COMPUTER, as.replaceFirst(".$", as.endsWith("0") ? "1" : "0"), Map.of()).status());
+
+        // Not on behalf of the owner or of somebody unknown, and only when the owner pressed the link.
+        for (String who : List.of(ShelfSession.id(OWNER, SECRETS.cookieKey()), "0123456789abcdef", "")) {
+            assertEquals(404, lookAs(who, session(OWNER), "/", Map.of()).status());
+        }
+        for (Map<String, String> notPressed : List.of(Map.of("sec-fetch-site", "cross-site"), Map.of("sec-purpose", "prefetch"))) {
+            assertNull(lookAs(second, session(OWNER), "/", notPressed).headers().get("set-cookie"));
+        }
+        assertEquals(405, call("POST", "/as/" + second, COMPUTER, session(OWNER), Map.of("origin", SITE)).status());
+    }
+
+    @Test
+    void lookingOnBehalfEndsWithTheSessionTheReaderOrTheOwner() {
+        now = now.plus(Duration.ofDays(1));
+        String cookie = session(OWNER);
+        now = now.plus(Duration.ofDays(30));
+        String id = ShelfSession.id(READERS_MAILBOX, SECRETS.cookieKey());
+        Response r = lookAs(id, cookie, "/visits", Map.of());
+        assertEquals("/visits", r.headers().get("location"));
+        for (String elsewhere : List.of("https://example.com", "//example.com", "/logout", "")) {
+            assertEquals("/", lookAs(id, cookie, elsewhere, Map.of()).headers().get("location"));
+        }
+        // The session does not get longer by it.
+        assertTrue(r.headers().get("set-cookie").endsWith("; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=" + Duration.ofDays(60).toSeconds()));
+        String as = pair(r.headers().get("set-cookie"));
+        assertTrue(call("GET", "/", COMPUTER, as, Map.of()).body().contains("class=\"behalf\""));
+
+        // A reader who is not on the list any more: the owner is the owner again.
+        config = "{\"heading\": \"Secret heading\", \"people\": [{\"email\": \"owner@example.com\", \"role\": \"owner\"}]}";
+        String page = call("GET", "/", COMPUTER, as, Map.of()).body();
+        assertFalse(page.contains("class=\"behalf\"") || page.contains("class=\"eyes\""));
+        assertTrue(page.contains("Тайная книга"));
+        // An owner who is a reader now sees what is theirs, and an owner who is off the list sees nothing.
+        config = CONFIG.replace("\"role\": \"owner\"", "\"role\": \"reader\"");
+        page = call("GET", "/", COMPUTER, as, Map.of()).body();
+        assertTrue(page.contains("<span>" + OWNER + "</span> · <a"));
+        assertFalse(page.contains("class=\"behalf\"") || page.contains("Тайная книга"));
+        config = NOBODY;
+        assertEquals(401, call("GET", "/", COMPUTER, as, Map.of()).status());
+        config = CONFIG;
+        now = now.plus(Duration.ofDays(60));
+        assertEquals(401, call("GET", "/", COMPUTER, as, Map.of()).status());
+    }
+
+    @Test
+    void theOwnerSeesWhichDownloadsAreTheirOwn() {
+        config = CONFIG.replace("\"role\": \"owner\"", "\"role\": \"owner\", \"name\": \"Хозяин\"");
+        get("/download/101", OWNER);
+        now = now.plusSeconds(1);
+        get("/download/102", READER);
+        String page = get("/", OWNER).body();
+        assertTrue(line(page, "101").contains("Хозяин (я) · Mac, Safari") && line(page, "102").contains(">Читатель · Mac, Safari"));
+        assertTrue(call("GET", "/history", COMPUTER, session(OWNER) + "; lang=en", Map.of()).body().contains(" · Хозяин (me)"));
+        assertTrue(line(get("/", READER).body(), "101").contains(">Хозяин · Mac, Safari"));
+        assertFalse(get("/history", READER).body().contains("(я)"));
+    }
+
     // ---- the visits
 
     /** What the page of the visits got: the names, or {@code -} without one, and the days with their numbers. */
@@ -648,7 +804,7 @@ class ShelfSiteTest {
     @Test
     void aReaderWithoutANameIsKnownToTheOwnerOnly() {
         get("/download/101", OWNER);
-        assertTrue(line(get("/", OWNER).body(), "101").contains(OWNER + " · Mac, Safari"));
+        assertTrue(line(get("/", OWNER).body(), "101").contains(OWNER + " (я) · Mac, Safari"));
         String page = get("/", READER).body();
         assertTrue(line(page, "101").contains(">Mac, Safari<"));
         for (String secret : List.of(OWNER, "203.0.113.7", "id-of-", "Mozilla")) {

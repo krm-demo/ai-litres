@@ -13,8 +13,7 @@
 <body>
 <!--HEADER-->
 <main>
-<p class="soft who"><span th:text="${email}"></span> · <a href="/logout">{{Выйти|Sign out}}</a></p>
-<p><a href="/">← {{На полку|To the shelf}}</a><th:block th:if="${one}"> · <a href="/history">{{Все скачивания|All downloads}}</a></th:block> · <a href="/visits">{{Посещения|Visits}}</a></p>
+<!--WHO--><p><a href="/">← {{На полку|To the shelf}}</a><th:block th:if="${one}"> · <a href="/history">{{Все скачивания|All downloads}}</a></th:block> · <a href="/visits">{{Посещения|Visits}}</a></p>
 <div id="history">
 <h1 th:text="${one ? books[0].title : '{{Скачивания|Downloads}}'}"></h1>
 <p class="soft" th:unless="${one}" th:text="${'{{Всего на полке|All on the shelf}}: ' + all + ' · {{рекомендовано|recommended}}: ' + recommended + (sent == null ? '' : ' · {{отправлено по почте|sent by email}}: ' + mailed + ', {{последняя|the last one on}} ' + when.day(sent))}"></p>

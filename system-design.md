@@ -192,6 +192,9 @@ browser --> CloudFront --> the Lambda ai-litres-bookshelf --> 302 to a link of o
   address of the visitor into the header `x-viewer-ip`, over anything that the browser sent under this name.
 - **The marks are not a field of the book.** Every download would make the public site read all books again. `recommended` is one,
   because there is only one shelf and only the owner changes it, which is rare.
+- **The owner on behalf of a reader** is the session of the owner with the mailbox of that reader in it, under the same signature. On every
+  request the list must still call the one the owner and the other a reader; then the rest of the code sees a reader. The addresses of the links name
+  readers by a short code made with the key of the cookies, so no log gets a mailbox. Nothing is written in this state.
 - **Google** tells the address and the id of the account, and nothing else. The Lambda gets it straight from Google, not through the browser, and keeps no token.
 - **There is no firewall:** without the Free plan it would cost about $6 a month. At most 5 requests run at once, and a stranger gets the
   sign-in page, which reads nothing.
