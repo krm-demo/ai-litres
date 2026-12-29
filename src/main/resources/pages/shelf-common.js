@@ -21,17 +21,21 @@ const shelfPage = (() => {
     return Boolean(answer?.ok);
   };
 
-  // ---- the help in the menu: a touch elsewhere or Escape closes it
+  // ---- the help in the menu, and the readers for the owner to choose from: a touch elsewhere or Escape closes them
 
   const by = id => document.getElementById(id);
   const help = by('help');
+  const sheets = document.querySelectorAll('#help, .eyes');
   document.addEventListener('click', event => {
-    if (!help.contains(event.target)) help.open = false;
+    for (const sheet of sheets) if (!sheet.contains(event.target)) sheet.open = false;
   });
   document.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || !help.open) return;
-    help.open = false;
-    help.querySelector('summary').focus();
+    if (event.key !== 'Escape') return;
+    for (const sheet of sheets) {
+      if (!sheet.open) continue;
+      sheet.open = false;
+      sheet.querySelector('summary').focus();
+    }
   });
 
   // On a phone or a tablet a dot stands at the icon until the help was opened once in this browser.

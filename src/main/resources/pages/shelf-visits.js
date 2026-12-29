@@ -22,7 +22,7 @@
   const total = list => list.reduce((sum, n) => sum + n, 0);
   const visits = reader => total(Object.entries(reader.days).filter(([day]) => within(day)).map(([, n]) => n));
   const on = (day, list) => total(list.map(r => r.days[day] ?? 0));
-  const name = r => r.name ?? (r.former ? '{{Больше не в списке|Not on the list any more}}' : '{{Без имени|No name}}');
+  const name = r => (r.name ?? (r.former ? '{{Больше не в списке|Not on the list any more}}' : '{{Без имени|No name}}')) + (r.own ? ' {{(я)|(me)}}' : '');
 
   /** What the shared counter saw on a day and nobody's name stands at; after the first day with names, nothing is missing. */
   const unknown = day => since && day > since ? 0

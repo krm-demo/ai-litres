@@ -7,3 +7,4 @@
 </ol>
 <p th:if="${device != null}">{{Устройство и браузер|Device and browser}}: <span id="model" th:text="${device}"></span></p>
 </div></details></nav></div></header>
+<div class="behalf" role="note" th:if="${as != null}"><div><b th:text="${me + ' ({{я от имени:|me on behalf of}} ' + as + ')'}"></b><span>{{Так эту страницу видит читатель. Посещения не записываются, книги не скачиваются.|This is how the reader sees this page. No visit is recorded, and no book is downloaded.}}</span><a th:href="${'/as/me?to=' + page}">{{Вернуться к себе|Back to me}}</a></div></div>
