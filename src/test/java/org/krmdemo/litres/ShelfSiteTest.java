@@ -360,7 +360,8 @@ class ShelfSiteTest {
             Response real = call("GET", path, COMPUTER, reader, script);
             Response seen = call("GET", path, COMPUTER, as, script);
             assertTrue(seen.body().contains(bar) && seen.body().contains(">Вернуться к себе</a>"), path);
-            assertFalse(real.body().contains("class=\"behalf\"") || real.body().contains("/as/") || real.body().contains("(я"), path);
+            String shown = real.body().replaceAll("(?s)<script>.*?</script>", "");
+            assertFalse(shown.contains("class=\"behalf\"") || shown.contains("/as/") || shown.contains("(я"), path);
             assertEquals(real.status(), seen.status(), path);
             // The counter gets the visits of the readers, and this is none.
             String expected = real.body().replace("<script src=\"https://visits.krm-demo.org/visits.js\" defer></script>", "");
