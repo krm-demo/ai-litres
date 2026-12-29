@@ -685,7 +685,7 @@ class LibraryApiTest {
         assertTrue(rated.contains("Best rated books"), rated);
         assertTrue(rated.indexOf("Мастер и Маргарита") < rated.indexOf("Том 1"), "the best rated first");
         assertTrue(r.body().contains("≈ 1929–1937") && r.body().contains("★ 4.80"), r.body());
-        assertEquals(3, runsOnlyItsScripts(r));
+        assertEquals(4, runsOnlyItsScripts(r));
         // A form sends its empty fields too.
         assertTrue(owner("GET", "/?q=воланд&year= &sort= ", null).body().contains("Found in: character"));
         assertTrue(anonymous("/?q=Крым").body().contains("No book matches"));
@@ -707,7 +707,7 @@ class LibraryApiTest {
     void everyPageLinksHomeAndTheTipsAndCountsItsVisits() {
         for (String page : List.of("/", "/books/101", "/stats", "/nothing")) {
             var r = anonymous(page);
-            assertEquals(page.equals("/") ? 3 : 2, runsOnlyItsScripts(r), page);
+            assertEquals(page.equals("/") ? 4 : 2, runsOnlyItsScripts(r), page);
             assertTrue(r.body().replaceAll("<svg viewBox.*?</svg>", "").contains("<nav class=\"top\" aria-label=\"Site\"><a href=\"/stats\">Statistics</a>"
                 + "<a href=\"https://bookshelf.krm-demo.org/\">Bookshelf</a></nav>"), page);
             assertTrue(r.body().contains("<p id=\"build\"><a href=\"/docs\">API</a> · <a href=\"https://github.com/krm-demo/ai-litres\""), page);
@@ -829,6 +829,17 @@ class LibraryApiTest {
         assertTrue(owner("GET", "/?my_review=true&limit=1", null).body().contains("href=\"/?limit=1&amp;my_review=true&amp;offset=1\""));
         String all = owner("GET", "/", null).body();
         assertFalse(all.contains("checked=") || all.contains("2024-06-15"), all);
+
+        // The switch is its own way back; with anything else there is a link to clear it all.
+        assertFalse(page.contains(">Clear</a>"), page);
+        assertTrue(owner("GET", "/?my_review=true&q=ёжик", null).body().contains(">Clear</a>"));
+
+        // The review itself is in the list: open with the switch, closed without; stars alone have nothing to open.
+        assertTrue(page.contains("data-reviews=\"on\"") && page.contains("<button type=\"button\" id=\"all-reviews\""), page);
+        assertTrue(page.contains("<details class=\"my\" data-id=\"101\" open=\"open\">") && page.contains("<p lang=\"ru\">Кот лучше всех</p>"), page);
+        assertTrue(page.contains("<span class=\"peek\" lang=\"ru\" aria-hidden=\"true\"><span>Кот лучше всех</span></span></summary>"), page);
+        assertTrue(all.contains("data-reviews=\"off\"") && all.contains("<details class=\"my\" data-id=\"101\">"), all);
+        assertFalse(all.contains("<button type=\"button\" id=\"all-reviews\"") || all.contains("data-id=\"103\""), all);
 
         // A visitor sees neither a hidden book nor that another one has stars without a review.
         owner("PATCH", BOOKS + "/103", "{\"is_public\": true}");

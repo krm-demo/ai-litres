@@ -105,7 +105,9 @@ build. On a narrow screen a line gets shorter until it fits.
 
 **The order** is the same here and on the closed shelf: the last bought book first; of those bought together the last one on sale at
 litres, then the last written. The switch "My reviews" on the start page (`/?my_review=true`) leaves only the books that the
-owner wrote a review of, the last written review first.
+owner wrote a review of, the last written review first. The reviews open and close in the list: with the switch on they are open,
+with it off closed. The browser keeps what was opened or closed by hand (`localStorage`: the last 20 books for each position
+of the switch, for 90 days); it never goes to the server.
 
 **Traffic** is counted twice, and `/stats` shows both. Page views come from the shared
 [visit counter](https://github.com/krm-demo/ai-sites-visits), without cookies, IP addresses and known robots. Calls of the

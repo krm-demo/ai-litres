@@ -32,6 +32,7 @@ final class Pages {
     /** Reviews by one reader in one day, from which on the page puts them last; scripts/reader-reviews.py sorts so. */
     private static final int HASTY = 5;
     private static final int LONG_REVIEW = 600;
+    private static final int PEEK = 200;
 
     private static final Set<String> NATURE = Set.of("river", "mountains", "sea", "lake", "ocean");
 
@@ -65,6 +66,7 @@ final class Pages {
     private final String docs;
     private final String docsScript = resource("docs.js");
     private final String listScript;
+    private final String reviewsScript;
     private final String icon = resource("icon.svg");
     private final String openapi = resource("/openapi.yaml");
 
@@ -79,6 +81,7 @@ final class Pages {
         error = template("error");
         docs = template("docs");
         listScript = say(resource("list.js"), russian);
+        reviewsScript = say(resource("reviews.js"), russian);
     }
 
     /** Leaves one language of a text that has both. */
@@ -94,6 +97,8 @@ final class Pages {
         }
         vars.put("query", q);
         vars.put("asked", FIELDS.stream().anyMatch(f -> !f.equals("sort") && query.containsKey(f)));
+        // The switch "My reviews" is its own way back.
+        vars.put("clear", FIELDS.stream().anyMatch(f -> !f.equals("my_review") && query.containsKey(f)));
         vars.put("heading", say(switch (query.getOrDefault("sort", "")) {
             case "rating" -> "{{Книги с лучшей оценкой|Best rated books}}";
             case "written" -> "{{Недавно написанные книги|Newest written books}}";
@@ -112,7 +117,7 @@ final class Pages {
         vars.put("previous", page.offset() == 0 ? null : link(query, Math.max(0, page.offset() - page.limit())));
         vars.put("next", page.offset() + page.books().size() >= page.total() ? null
             : link(query, page.offset() + page.limit()));
-        return page(list, caller, vars).replace("/*SCRIPT*/", listScript);
+        return page(list, caller, vars).replace("/*SCRIPT*/", listScript).replace("/*REVIEWS*/", reviewsScript);
     }
 
     /**
@@ -167,8 +172,8 @@ final class Pages {
         return source(SITE_SCRIPT) + " " + VISITS + "/visits.js";
     }
 
-    String listScriptSource() {
-        return source(listScript);
+    String listScriptSources() {
+        return source(listScript) + " " + source(reviewsScript);
     }
 
     /** The icon of the site: a book inside [( and )]. */
@@ -294,6 +299,11 @@ final class Pages {
         public String beginning(String text) {
             return text.length() <= LONG_REVIEW ? null : text.substring(0, text.lastIndexOf(' ', LONG_REVIEW) > 0
                 ? text.lastIndexOf(' ', LONG_REVIEW) : LONG_REVIEW) + "…";
+        }
+
+        /** More of a text than fits in one line, without line breaks. */
+        public String peek(String text) {
+            return text.substring(0, Math.min(text.length(), PEEK)).replaceAll("\\s+", " ");
         }
 
         /** The id of the known author with this name, or {@code null}. */
