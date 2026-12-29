@@ -317,6 +317,10 @@ query, already in the order of time.
 A file without a book in the library has no `bookId`, so its downloads are not kept. When the owner clears the history of a book, its
 items are deleted.
 
+The visits are in this table too, one small item for every opening of the list: `bookId` is `#visit`, `downloadedAt` the time, with the
+`email` and the `device` in plain words. The page `/visits` counts them by reader, without those of the owner. It adds what the visit counter
+below knows: the visits from before there were names, the places and the devices.
+
 **Private parts**, never in this repository:
 
 | What | Where |
@@ -343,7 +347,7 @@ After that every merge into `main` puts the new code on the shelf: the job `depl
 [build.yml](.github/workflows/build.yml). It may change only the Lambda; other changes of the template are deployed by hand, as in step 4.
 
 The list has the [visit counter](https://github.com/krm-demo/ai-sites-visits) of krm-demo.org at the bottom. Only the list is counted, as the
-page `/`; the counter learns no book, search or name. It must know the address once, as [the public site](#deploy-aws-account-owner):
+page `/`, and not when the owner opens it; the counter learns no book, search or name. It must know the address once, as [the public site](#deploy-aws-account-owner):
 `scripts/add-site.sh bookshelf.krm-demo.org America/New_York https://bookshelf.krm-demo.org`. Its numbers are public.
 
 To let somebody in or out, copy the list from S3, change it and copy it back. To end all sessions, delete the parameter

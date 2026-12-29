@@ -2,6 +2,8 @@ package org.krmdemo.litres;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -10,14 +12,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Every rule of the closed shelf: which books are on it, in which order, who sees which, the history of the downloads, and
- * the mark that comes from it. In a book it changes only {@code recommended}.
+ * Every rule of the closed shelf: which books are on it, in which order, who sees which, the history of the downloads, the
+ * mark that comes from it, and the visits. In a book it changes only {@code recommended}.
  */
 final class Shelf {
 
@@ -35,6 +38,9 @@ final class Shelf {
 
     /** So long a downloaded book stays in the list of those that were not downloaded. */
     static final Duration RECENTLY = Duration.ofDays(1);
+    /** The visits are shown for so many days, and a day begins where that of the shared visit counter does. */
+    private static final int DAYS = 92;
+    private static final ZoneId ZONE = ZoneId.of("America/New_York");
     /** The fields of a book that the shelf needs. */
     private static final List<String> FIELDS = List.of("id", "title", "authors", "review_ru", "review_en", "gist", "cover", "sent", "is_public",
         "url", "recommended", "purchased_at", "on_sale_at", "publication_date", "date_written_at");
@@ -201,6 +207,59 @@ final class Shelf {
         out.put("title", text(book, "title"));
         out.put("sent", sent(book));
         out.put("downloads", rows);
+        return out;
+    }
+
+    /** Somebody from the list of readers opened the list of the books. */
+    void visited(String email, String userAgent) {
+        Map<String, Object> more = new HashMap<>();
+        more.put("email", email);
+        more.put("device", device(userAgent));
+        shelf.visited(clock.get(), more);
+    }
+
+    /**
+     * How many times everybody on the list of readers opened the list of the books: {@code today}, {@code since} (the day from
+     * which on the visits have names, or {@code null}), and the {@code readers}, each one with the visits by day. The visits of
+     * the owner, and from which device somebody came, are for the owner only.
+     */
+    Map<String, Object> visits(boolean owner, ShelfConfig config) {
+        LocalDate today = LocalDate.ofInstant(clock.get(), ZONE);
+        // Somebody who is not on the list any more has no name, so all of them are one line.
+        Map<String, List<Map<String, Object>>> visits = shelf.visits(today.minusDays(DAYS - 1).atStartOfDay(ZONE).toInstant()).stream()
+            .collect(Collectors.groupingBy(v -> {
+                String mailbox = ShelfConfig.mailbox(text(v, "email"));
+                return config.people().containsKey(mailbox) ? mailbox : "";
+            }));
+        List<Map<String, Object>> readers = new ArrayList<>();
+        config.people().forEach((mailbox, person) -> {
+            boolean own = person.role() == ShelfConfig.Role.OWNER;
+            if (owner || !own) {
+                readers.add(visitor(owner, own, person.name() == null && owner ? mailbox : person.name(), visits.getOrDefault(mailbox, List.of())));
+            }
+        });
+        if (visits.containsKey("")) {
+            Map<String, Object> former = visitor(owner, false, null, visits.get(""));
+            former.put("former", true);
+            readers.add(former);
+        }
+        Map<String, Object> out = new HashMap<>();
+        out.put("today", today.toString());
+        out.put("since", shelf.firstVisit().map(at -> LocalDate.ofInstant(at, ZONE).toString()).orElse(null));
+        out.put("readers", readers);
+        return out;
+    }
+
+    /** @param visits those of one reader, the first one first */
+    private static Map<String, Object> visitor(boolean owner, boolean own, String name, List<Map<String, Object>> visits) {
+        Map<String, Object> last = visits.isEmpty() ? Map.of() : visits.getLast();
+        Map<String, Object> out = new HashMap<>();
+        out.put("name", name);
+        out.put("own", own);
+        out.put("last", last.get("downloadedAt"));
+        out.put("device", owner ? last.get("device") : null);
+        out.put("days", visits.stream().collect(Collectors.groupingBy(
+            v -> LocalDate.ofInstant(Instant.parse(text(v, "downloadedAt")), ZONE).toString(), TreeMap::new, Collectors.counting())));
         return out;
     }
 

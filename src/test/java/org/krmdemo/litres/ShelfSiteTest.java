@@ -195,7 +195,7 @@ class ShelfSiteTest {
 
     @Test
     void aStrangerSeesOnlyTheSignInPageAtEveryAddress() {
-        for (String path : List.of("/", "/download/101", "/download/file/d1", "/history", "/history/101", "/books/101", "/robots.txt", "/icon.svg")) {
+        for (String path : List.of("/", "/download/101", "/download/file/d1", "/history", "/history/101", "/visits", "/books/101", "/robots.txt", "/icon.svg")) {
             Response r = call("GET", path, COMPUTER, null, Map.of());
             assertEquals(401, r.status(), path);
             assertTrue(r.body().contains("Войти через Google"), path);
@@ -281,7 +281,7 @@ class ShelfSiteTest {
     void anAddressOutsideTheListGetsNothingEvenWithAGoodCookie() {
         get("/download/101", READER);
         String cookie = session("stranger@example.com");
-        for (String path : List.of("/", "/download/101", "/download/103", "/download/file/d1", "/history", "/history/101", "/clear/101", "/recommend/101", "/anything")) {
+        for (String path : List.of("/", "/download/101", "/download/103", "/download/file/d1", "/history", "/history/101", "/visits", "/clear/101", "/recommend/101", "/anything")) {
             Response r = call("GET", path, COMPUTER, cookie, Map.of());
             assertEquals(401, r.status(), path);
             noBooks(r);
@@ -324,6 +324,109 @@ class ShelfSiteTest {
         assertFalse(message.contains("owner"));
         assertThrows(IllegalStateException.class, () -> ShelfSecrets.of("{}", SECRETS.cookieKey()));
         assertFalse(SECRETS.toString().contains("s3cret"));
+    }
+
+    // ---- the visits
+
+    /** What the page of the visits got: the names, or {@code -} without one, and the days with their numbers. */
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> visits(String email) throws Exception {
+        Matcher data = Pattern.compile(" data-visits=\"([^\"]*)\"").matcher(get("/visits", email).body());
+        assertTrue(data.find());
+        return LibraryApi.JSON.readValue(data.group(1).replace("&quot;", "\"").replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">")
+            .replace("&amp;", "&"), Map.class);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> days(String email) throws Exception {
+        return ((List<Map<String, Object>>) visits(email).get("readers")).stream()
+            .collect(Collectors.toMap(r -> String.valueOf(r.get("name")), r -> r.get("days")));
+    }
+
+    @Test
+    void openingTheListIsAVisitAndNothingElseIs() throws Exception {
+        assertNull(visits(READER).get("since"));
+        String cookie = session(READER);
+        call("HEAD", "/", COMPUTER, cookie, Map.of());
+        call("GET", "/", COMPUTER, cookie, Map.of("sec-purpose", "prefetch;prerender"));
+        call("GET", "/", COMPUTER, cookie, Map.of("sec-fetch-dest", "empty"));
+        call("GET", "/", COMPUTER, null, Map.of());
+        call("GET", "/", COMPUTER, session("stranger@example.com"), Map.of());
+        for (String path : List.of("/history", "/history/101", "/visits", "/download/999", "/nothing")) {
+            get(path, READER);
+        }
+        assertEquals(Map.of("Читатель", Map.of()), days(READER));
+
+        call("GET", "/", PHONE, cookie, Map.of("sec-fetch-dest", "document"));
+        now = now.plusSeconds(1);
+        get("/", READER.toLowerCase());
+        // Three hours after midnight in London it is still the day before in New York.
+        now = Instant.parse("2026-12-28T03:00:00Z");
+        get("/", READER);
+        now = Instant.parse("2026-12-28T06:00:00Z");
+        get("/", READER);
+        assertEquals(Map.of("Читатель", Map.of("2026-12-27", 3, "2026-12-28", 1)), days(READER));
+        assertEquals("2026-12-27", visits(READER).get("since"));
+        assertEquals("2026-12-28", visits(READER).get("today"));
+        // The visits are in the table of the downloads, but they are none.
+        assertTrue(table.shelf.downloads().isEmpty());
+        assertTrue(get("/history", OWNER).body().contains("С полки ещё ничего не скачивали"));
+        assertEquals(404, call("POST", "/clear/#visit", COMPUTER, session(OWNER), Map.of("origin", SITE)).status());
+        assertEquals(404, get("/history/#visit", OWNER).status());
+
+        now = now.plus(Duration.ofDays(92));
+        assertEquals(Map.of("Читатель", Map.of()), days(READER));
+        assertEquals("2026-12-27", visits(READER).get("since"));
+    }
+
+    @Test
+    void theVisitsOfTheOwnerAreForTheOwnerOnly() throws Exception {
+        config = CONFIG.replace("]}", ", {\"email\": \"nameless@example.com\", \"role\": \"reader\"}, {\"email\": \"gone@example.com\", \"role\": \"reader\", \"name\": \"Ушедший\"}]}");
+        get("/", OWNER);
+        now = now.plusMillis(1);
+        get("/", "gone@example.com");
+        now = now.minusMillis(1);
+        now = now.plusSeconds(60);
+        call("GET", "/", PHONE, session(READER), Map.of());
+        config = CONFIG.replace("]}", ", {\"email\": \"nameless@example.com\", \"role\": \"reader\"}]}").replace("\"Читатель\"", "\"O'Reader <b>\"");
+
+        String page = get("/visits", READER).body();
+        for (String secret : List.of(OWNER, "nameless@", "gone@", "Ушедший", "iPhone", "<b>\"", "&quot;own&quot;:true")) {
+            assertFalse(page.contains(secret), secret);
+        }
+        List<?> readers = (List<?>) visits(READER).get("readers");
+        assertEquals(3, readers.size());
+        assertEquals(List.of("O'Reader <b>"), readers.stream().map(r -> ((Map<?, ?>) r).get("name")).filter(n -> n != null).toList());
+        assertEquals(1, readers.stream().filter(r -> Boolean.TRUE.equals(((Map<?, ?>) r).get("former"))).count());
+
+        assertEquals(Map.of("O'Reader <b>", Map.of("2026-12-27", 1), "owner@example.com", Map.of("2026-12-27", 1), "nameless@example.com", Map.of(),
+            "null", Map.of("2026-12-27", 1)), days(OWNER));
+        for (Object r : (List<?>) visits(OWNER).get("readers")) {
+            Map<?, ?> reader = (Map<?, ?>) r;
+            assertEquals(OWNER.equals(reader.get("name")), reader.get("own"));
+            if ("O'Reader <b>".equals(reader.get("name"))) {
+                assertEquals("iPhone, Safari", reader.get("device"));
+                assertEquals("2026-12-27T12:01:00.000Z", reader.get("last"));
+            }
+        }
+    }
+
+    @Test
+    void theListLeadsToTheVisitsAndTheSharedCounterDoesNotCountTheOwner() {
+        String counter = "<script src=\"https://visits.krm-demo.org/visits.js\"";
+        for (String email : List.of(READER, OWNER)) {
+            String page = get("/", email).body();
+            assertTrue(page.contains("<p class=\"visits\" id=\"visits\"><a href=\"/visits\">Посещения полки</a></p>"));
+            assertEquals(email.equals(READER), page.contains(counter));
+            assertTrue(get("/history", email).body().contains("<a href=\"/visits\">Посещения</a>"));
+        }
+        String page = get("/visits", READER).body();
+        assertTrue(page.contains("Имена записываются с 27.12.2026: раньше") && !page.contains("Свои видите только вы"), page);
+        assertTrue(get("/visits", OWNER).body().contains("Свои видите только вы"));
+        String english = call("GET", "/visits", COMPUTER, session(OWNER) + "; lang=en", Map.of()).body();
+        assertTrue(english.contains("Names are recorded since Dec 27, 2026: before") && english.contains("<h1>Who visits the shelf</h1>"));
+        assertFalse(page.contains(" th:") || page.contains("<th:block"));
+        assertEquals(405, call("POST", "/visits", COMPUTER, session(OWNER), Map.of("origin", SITE)).status());
     }
 
     // ---- the page
@@ -370,7 +473,7 @@ class ShelfSiteTest {
         assertTrue(get("/", READER).body().contains(counter));
         assertTrue(get("/", READER).headers().get("content-security-policy").contains("; connect-src 'self' https://visits.krm-demo.org; "));
         assertTrue(get("/", READER).body().contains("<a href=\"https://krm-demo.org/tips.ru.html?from=bookshelf\" target=\"_blank\""));
-        for (Response r : List.of(get("/history", READER), get("/history/101", OWNER), get("/download/999", READER), call("GET", "/", COMPUTER, null, Map.of()))) {
+        for (Response r : List.of(get("/history", READER), get("/history/101", OWNER), get("/visits", READER), get("/download/999", READER), call("GET", "/", COMPUTER, null, Map.of()))) {
             assertFalse(r.body().contains("visits.js") || r.body().contains("id=\"visits\""));
         }
     }
@@ -405,6 +508,7 @@ class ShelfSiteTest {
         for (String language : List.of("", "; lang=en")) {
             for (Map.Entry<Response, Integer> r : Map.of(call("GET", "/", COMPUTER, session(READER) + language, Map.of()), 2,
                 call("GET", "/history/101", COMPUTER, session(OWNER) + language, Map.of()), 2,
+                call("GET", "/visits", COMPUTER, session(OWNER) + language, Map.of()), 2,
                 call("GET", "/", COMPUTER, "a=b" + language, Map.of()), 1).entrySet()) {
                 List<String> scripts = Pattern.compile("<script>(.*?)</script>", Pattern.DOTALL).matcher(r.getKey().body()).results()
                     .map(m -> m.group(1)).toList();
@@ -446,7 +550,7 @@ class ShelfSiteTest {
         assertTrue(history.contains(">All downloads<") && history.contains(">Dec 27, 2026, 7:00 AM<"));
         assertTrue(call("GET", "/", COMPUTER, "lang=en", Map.of()).body().contains("Sign in with Google"));
         assertTrue(call("GET", "/download/999", COMPUTER, reader + "; lang=en", Map.of()).body().contains("There is no such book on the shelf."));
-        for (String page : List.of(russian, english, history, get("/history/102", OWNER).body(), get("/nothing", READER).body())) {
+        for (String page : List.of(russian, english, history, get("/history/102", OWNER).body(), get("/visits", OWNER).body(), get("/nothing", READER).body())) {
             assertFalse(page.contains("{{") || page.contains("/*COMMON*/"), page);
         }
         // Only what the readers and the books say stays Russian.

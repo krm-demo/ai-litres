@@ -6,6 +6,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
@@ -17,12 +18,16 @@ import software.amazon.awssdk.services.dynamodb.model.ScanRequest;
 /**
  * What the shelf has besides the books: the table of the book files (scripts/upload-books.py fills it, here it is only
  * read), and its own table with the history of the downloads. A download is one item: partition key {@code bookId}, sort key
- * {@code downloadedAt} (UTC), and who took the file and from where.
+ * {@code downloadedAt} (UTC), and who took the file and from where. The visits are in this table too, under a key that no
+ * book has: who opened the list, and when.
  */
 final class ShelfStore {
 
     /** Always with milliseconds, so that two clicks differ and the order of the texts is the order of the times. */
     static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC);
+
+    /** Stands in {@code bookId} of a visit. */
+    private static final String VISIT = "#visit";
 
     private final DynamoDbClient db;
     private final String files;
@@ -41,8 +46,9 @@ final class ShelfStore {
 
     /** All downloads of all books, in no order. */
     List<Map<String, Object>> downloads() {
-        return db.scanPaginator(ScanRequest.builder().tableName(downloads).consistentRead(true).build()).items().stream()
-            .map(DynamoBookStore::fromItem).toList();
+        return db.scanPaginator(ScanRequest.builder().tableName(downloads).consistentRead(true)
+            .filterExpression("bookId <> :visit").expressionAttributeValues(Map.of(":visit", AttributeValue.fromS(VISIT)))
+            .build()).items().stream().map(DynamoBookStore::fromItem).toList();
     }
 
     /** The downloads of one book, the last one first; it reads the items of this book only. */
@@ -63,6 +69,26 @@ final class ShelfStore {
         item.put("bookId", AttributeValue.fromS(bookId));
         item.put("downloadedAt", AttributeValue.fromS(TIME.format(at)));
         db.putItem(PutItemRequest.builder().tableName(downloads).item(item).build());
+    }
+
+    /** @param more who opened the list; a field that is unknown is left out */
+    void visited(Instant at, Map<String, ?> more) {
+        downloaded(VISIT, at, more);
+    }
+
+    /** The visits since this moment, the first one first. */
+    List<Map<String, Object>> visits(Instant since) {
+        return db.queryPaginator(QueryRequest.builder().tableName(downloads).consistentRead(true)
+            .keyConditionExpression("bookId = :visit AND downloadedAt >= :since").expressionAttributeValues(Map.of(
+                ":visit", AttributeValue.fromS(VISIT), ":since", AttributeValue.fromS(TIME.format(since))))
+            .build()).items().stream().map(DynamoBookStore::fromItem).toList();
+    }
+
+    /** When the first visit was that has a name. */
+    Optional<Instant> firstVisit() {
+        return db.query(QueryRequest.builder().tableName(downloads).consistentRead(true).limit(1)
+            .keyConditionExpression("bookId = :visit").expressionAttributeValues(Map.of(":visit", AttributeValue.fromS(VISIT)))
+            .build()).items().stream().findFirst().map(i -> Instant.parse(i.get("downloadedAt").s()));
     }
 
     /** Deletes all downloads of one book. */

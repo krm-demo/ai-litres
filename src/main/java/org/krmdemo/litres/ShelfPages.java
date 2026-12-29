@@ -15,6 +15,8 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+
 /**
  * The pages of the closed shelf, in Russian or in English. Every text stands in the templates in both languages, as
  * <code>{{Скачать|Download}}</code>. The pages look like those of the library.
@@ -33,12 +35,13 @@ final class ShelfPages {
     private static final Comparator<Map<String, Object>> LAST_MARK = Comparator.comparing(b -> (String) b.get("markedAt"));
 
     /** The templates in one language. */
-    private record Words(String list, String history, String message, String script, String historyScript,
-                         When when, Pages.Format format) {
+    private record Words(String list, String history, String visits, String message, String script, String historyScript,
+                         String visitsScript, When when, Pages.Format format) {
 
         Words(boolean russian) {
-            this(template("shelf", russian), template("shelf-history", russian), template("shelf-message", russian),
-                scripts("shelf", russian), scripts("shelf-history", russian), new When(russian), new Pages.Format(russian));
+            this(template("shelf", russian), template("shelf-history", russian), template("shelf-visits", russian),
+                template("shelf-message", russian), scripts("shelf", russian), scripts("shelf-history", russian),
+                scripts("shelf-visits", russian), new When(russian), new Pages.Format(russian));
         }
     }
 
@@ -78,12 +81,8 @@ final class ShelfPages {
     /** The page with the books. */
     String list(Look look, ShelfConfig.Heading heading, String email, boolean owner, Device device, Shelf.Contents contents) {
         Map<String, Object> vars = new HashMap<>();
-        vars.put("skin", look.skin());
-        vars.put("when", words(look).when());
+        frame(vars, look, email, owner, device);
         vars.put("heading", heading.in(look));
-        vars.put("email", email);
-        vars.put("owner", owner);
-        help(vars, device);
         vars.put("books", contents.books());
         List<Map<String, Object>> recommended = recommended(contents);
         long missing = recommended.stream().filter(b -> !(boolean) b.get("downloaded")).count();
@@ -132,12 +131,30 @@ final class ShelfPages {
             "empty", ((List<?>) book.get("downloads")).isEmpty())));
     }
 
-    private String historyPage(Look look, String email, boolean owner, Device device, Map<String, Object> vars) {
+    /** Who opened the shelf and how often. The script of the page draws it, also with what the shared counter knows. */
+    String visits(Look look, String email, boolean owner, Device device, Map<String, Object> visits) {
+        Map<String, Object> vars = new HashMap<>();
+        frame(vars, look, email, owner, device);
+        vars.put("since", visits.get("since"));
+        try {
+            vars.put("visits", LibraryApi.JSON.writeValueAsString(visits));
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+        return render(words(look).visits(), look, vars).replace("/*SCRIPT*/", words(look).visitsScript());
+    }
+
+    /** What every page of somebody who signed in needs. */
+    private void frame(Map<String, Object> vars, Look look, String email, boolean owner, Device device) {
         help(vars, device);
         vars.put("skin", look.skin());
         vars.put("when", words(look).when());
         vars.put("email", email);
         vars.put("owner", owner);
+    }
+
+    private String historyPage(Look look, String email, boolean owner, Device device, Map<String, Object> vars) {
+        frame(vars, look, email, owner, device);
         return render(words(look).history(), look, vars).replace("/*SCRIPT*/", words(look).historyScript());
     }
 
@@ -154,7 +171,8 @@ final class ShelfPages {
 
     /** The scripts that a page of the shelf may run, for the Content-Security-Policy: its own and that of the visit counter. */
     String scriptSource() {
-        return Stream.of(COMMON, russian.script(), english.script(), russian.historyScript(), english.historyScript())
+        return Stream.of(COMMON, russian.script(), english.script(), russian.historyScript(), english.historyScript(),
+                russian.visitsScript(), english.visitsScript())
             .map(Pages::source).collect(Collectors.joining(" ")) + " " + Pages.VISITS + "/visits.js";
     }
 

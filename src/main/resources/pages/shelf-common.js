@@ -1,4 +1,4 @@
-// What the list and the history of the closed shelf share: the time of the reader, the buttons of the owner, and the help.
+// What the pages of the closed shelf share: the time of the reader, the buttons of the owner, and the help.
 const shelfPage = (() => {
   const lang = document.documentElement.lang;
   const form = lang === 'ru' ? {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'}
