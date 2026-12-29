@@ -66,7 +66,7 @@ record ShelfConfig(Heading heading, Map<String, Person> people) {
     }
 
     /** One spelling for one mailbox: letter case never matters, and Gmail ignores dots and everything after a plus. */
-    private static String mailbox(String email) {
+    static String mailbox(String email) {
         String e = email.strip().toLowerCase(Locale.ROOT);
         int at = e.lastIndexOf('@');
         String host = e.substring(at + 1);

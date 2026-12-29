@@ -80,3 +80,37 @@
 #past>div{padding:1rem 1.25rem}
 #past h1{margin:0 2.5rem .25rem 0;font-size:1.25rem;overflow-wrap:anywhere}
 .close{float:right;width:2.5rem;height:2.5rem;margin:-.4rem -.6rem 0 0;padding:0;background:none;color:var(--soft);font-size:1.1rem}
+/* The visits, in the look of krm-demo.org/visits.html */
+.chips{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:1rem 0}
+.chips [data-days]{padding:.35rem .9rem;border:1px solid var(--line);border-radius:99px;background:none;color:var(--soft)}
+.chips [aria-pressed=true]{border-color:var(--link);background:var(--mark);color:var(--ink);font-weight:600}
+#only{margin-left:.4rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.6rem;margin:1rem 0 1.5rem}
+.cards div{padding:.6rem .8rem;border:1px solid var(--line);border-radius:6px}
+.cards b{display:block;font-size:1.6rem;line-height:1.3}
+.cards span{font-size:.85rem}
+#who h2{margin:1.5rem 0 .4rem;font-size:1.3rem}
+#who h3{margin:.8rem 0 .3rem;font-size:1rem}
+#who section>.soft{margin:.3rem 0 .6rem}
+#chart svg{display:block;width:100%;height:9rem}
+#chart line{stroke:var(--line);stroke-width:.3}
+.named{fill:var(--link);background:var(--link)}
+.rest{fill:var(--soft);background:var(--soft);opacity:.45}
+.axis{display:flex;justify-content:space-between;gap:.5rem;font-size:.75rem}
+.legend{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;margin:.5rem 0;font-size:.85rem}
+.legend i{display:inline-block;width:.8rem;height:.8rem;margin-right:.4rem;border-radius:2px;vertical-align:-.05rem}
+.readers-table tr{cursor:pointer}
+.readers-table td{padding:.45rem .6rem .45rem 0;vertical-align:middle}
+.readers-table td:nth-child(2){width:35%}
+.readers-table td:last-child{width:3.5rem;padding-right:0;text-align:right;font-variant-numeric:tabular-nums}
+.readers-table button{padding:0;border:0;border-radius:0;background:none;color:var(--link);text-align:left}
+.readers-table button[aria-pressed=true]{font-weight:700}
+.readers-table small{display:block;overflow-wrap:anywhere}
+.readers-table tr:has([aria-pressed=true]) td{background:var(--mark)}
+.own .bar i{opacity:.45}
+.bar{display:block}
+.bar i{display:block;height:.55rem;border-radius:3px;background:var(--link)}
+.bar-list{list-style:none;margin:0;padding:0}
+.bar-list li{display:grid;grid-template-columns:minmax(0,9rem) 1fr 2.5rem;gap:.5rem;align-items:center;padding:.12rem 0}
+.bar-list li>:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-list b{text-align:right;font-variant-numeric:tabular-nums}

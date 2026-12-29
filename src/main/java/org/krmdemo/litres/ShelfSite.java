@@ -106,6 +106,7 @@ final class ShelfSite {
         Visitor v = signedIn.get();
         if (path.equals("/")) {
             only(r, "GET");
+            visited(r, v);
             return html(200, pages.list(look(r), v.config().heading(), v.account().email(), v.owner(), device(r.headers()),
                 shelf.contents(v.owner(), v.config()::name)));
         }
@@ -115,8 +116,7 @@ final class ShelfSite {
         }
         if (path.startsWith("/download/")) {
             only(r, "GET");
-            if (!r.method().equals("GET") || "cross-site".equals(r.headers().get("sec-fetch-site"))
-                || r.headers().getOrDefault("sec-purpose", "").contains("prefetch")) {
+            if (!asked(r) || "cross-site".equals(r.headers().get("sec-fetch-site"))) {
                 // Nobody pressed the button of the page, so nothing is given and nothing is marked.
                 return redirect("/", null);
             }
@@ -133,6 +133,10 @@ final class ShelfSite {
             only(r, "GET");
             return html(200, pages.history(look(r), v.account().email(), v.owner(), device(r.headers()),
                 shelf.history(v.owner(), path.substring("/history/".length()), v.config()::name)));
+        }
+        if (path.equals("/visits")) {
+            only(r, "GET");
+            return html(200, pages.visits(look(r), v.account().email(), v.owner(), device(r.headers()), shelf.visits(v.owner(), v.config())));
         }
         Matcher change = CHANGE.matcher(path);
         if (change.matches()) {
@@ -178,6 +182,24 @@ final class ShelfSite {
             ShelfConfig c = config.get();
             return c.role(account.email()).map(role -> new Visitor(account, role == ShelfConfig.Role.OWNER, c));
         });
+    }
+
+    /** Whether somebody wants the answer now: a browser may also fetch a page ahead, in case it is opened later. */
+    private static boolean asked(Request r) {
+        return r.method().equals("GET") && !r.headers().getOrDefault("sec-purpose", "").contains("prefetch");
+    }
+
+    /** Counts the list as opened by this reader. The script of the page also asks for the list, to bring it up to date: no visit. */
+    private void visited(Request r, Visitor v) {
+        if (!asked(r) || !r.headers().getOrDefault("sec-fetch-dest", "document").equals("document")) {
+            return;
+        }
+        try {
+            shelf.visited(v.account().email(), r.headers().getOrDefault("user-agent", ""));
+        } catch (RuntimeException e) {
+            // A lost visit is no reason to keep the books back.
+            System.err.println("ERROR a visit is not counted: " + e);
+        }
     }
 
     /** What the history keeps about a download: who asks, and what the request says about the browser. */
