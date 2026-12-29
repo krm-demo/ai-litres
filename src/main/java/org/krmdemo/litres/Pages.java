@@ -51,7 +51,9 @@ final class Pages {
 
     /** The fields of the search form. */
     private static final List<String> FIELDS = List.of("q", "title", "author", "genre", "series", "place", "event", "year", "status",
-        "format", "written_from", "written_to", "published_from", "published_to", "epoch_from", "epoch_to", "sort");
+        "format", "my_review", "written_from", "written_to", "published_from", "published_to", "epoch_from", "epoch_to", "sort");
+    /** Fields that are always in sight; the others are folded away until one of them is used. */
+    private static final Set<String> IN_SIGHT = Set.of("q", "my_review", "sort");
 
     private final boolean russian;
     private final Format format;
@@ -97,9 +99,10 @@ final class Pages {
             case "written" -> "{{Недавно написанные книги|Newest written books}}";
             case "published" -> "{{Недавно изданные книги|Newest published books}}";
             case "title" -> "{{Книги по названию|Books by title}}";
+            case "reviewed" -> "{{Мои последние отзывы|My latest reviews}}";
             default -> "{{Новое в моей библиотеке|Newest in my library}}";
         }, russian));
-        vars.put("filtered", FIELDS.stream().anyMatch(f -> !f.equals("sort") && !f.equals("q") && query.containsKey(f)));
+        vars.put("filtered", FIELDS.stream().anyMatch(f -> !IN_SIGHT.contains(f) && query.containsKey(f)));
         vars.put("books", page.books());
         vars.put("found", page.found());
         vars.put("total", page.total());

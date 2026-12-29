@@ -20,8 +20,10 @@
     <ul id="suggest" role="listbox" aria-label="{{Подсказки|Suggestions}}" hidden></ul>
   </div>
   <p class="soft">{{Например:|For example:}} <a href="/?q=Осло">Осло</a>, <a href="/?q=Крым 1941-1945">Крым 1941-1945</a>, <a href="/?q=Япония XVII век">Япония XVII век</a>, <a href="/?place=Волга">Волга</a>, <a href="/?event=Сталинградская битва">Сталинградская битва</a></p>
+  <div class="tools">
+  <div class="toggles"><label><input type="checkbox" name="my_review" value="true" th:checked="${query.my_review == 'true'}"> {{Мои отзывы|My reviews}}</label></div>
   <details class="more" th:open="${filtered}">
-    <summary>{{Фильтры и порядок|Filters and order}}</summary>
+    <summary>{{Фильтры|Filters}}<span class="more-words"> {{и порядок|and order}}</span></summary>
     <div class="fields">
       <label>{{Название|Title}} <input name="title" th:value="${query.title}"></label>
       <label>{{Автор|Author}} <input name="author" list="authors" th:value="${query.author}"></label>
@@ -35,15 +37,16 @@
       <label th:if="${owner}">{{Год покупки|Year bought}} <input name="year" inputmode="numeric" th:value="${query.year}"></label>
       <label th:if="${owner}">{{Чтение|Reading status}} <select name="status"><option value="">{{любой|any}}</option><option th:each="s : ${ {'unread', 'reading', 'finished', 'abandoned'} }" th:value="${s}" th:text="${fmt.word(s)}" th:selected="${s == query.status}"></option></select></label>
       <label>{{Формат|Format}} <select name="format"><option value="">{{любой|any}}</option><option th:each="s : ${ {'ebook', 'audiobook', 'paper'} }" th:value="${s}" th:text="${fmt.word(s)}" th:selected="${s == query.format}"></option></select></label>
-      <label>{{Порядок|Order}} <select name="sort"><option value="">{{автоматически|automatic}}</option><option value="bought" th:selected="${query.sort == 'bought'}">{{недавно купленные|newest in my library}}</option><option value="rating" th:selected="${query.sort == 'rating'}">{{оценка читателей|readers' rating}}</option><option value="written" th:selected="${query.sort == 'written'}">{{недавно написанные|newest written}}</option><option value="published" th:selected="${query.sort == 'published'}">{{недавно изданные|newest published}}</option><option value="title" th:selected="${query.sort == 'title'}">{{название|title}}</option></select></label>
+      <label>{{Порядок|Order}} <select name="sort"><option value="">{{автоматически|automatic}}</option><option value="bought" th:selected="${query.sort == 'bought'}">{{недавно купленные|newest in my library}}</option><option value="rating" th:selected="${query.sort == 'rating'}">{{оценка читателей|readers' rating}}</option><option value="written" th:selected="${query.sort == 'written'}">{{недавно написанные|newest written}}</option><option value="published" th:selected="${query.sort == 'published'}">{{недавно изданные|newest published}}</option><option value="title" th:selected="${query.sort == 'title'}">{{название|title}}</option><option value="reviewed" th:selected="${query.sort == 'reviewed'}">{{мои последние отзывы|my latest reviews}}</option></select></label>
     </div>
     <datalist id="authors"></datalist><datalist id="places"></datalist><datalist id="events"></datalist><datalist id="series"></datalist>
   </details>
+  </div>
 </form>
 <section id="results" aria-live="polite">
 <div class="head" th:if="${total > 0}">
   <h1 th:if="${!asked}" th:text="${heading}"></h1>
-  <h1 th:if="${asked}" th:text="${fmt.books(total)}"></h1>
+  <h1 th:if="${asked}" th:text="${query.my_review == 'true' ? '{{Мои отзывы|My reviews}}: ' + fmt.count(total) : fmt.books(total)}"></h1>
   <span class="soft"><th:block th:if="${!asked}" th:text="${'{{из|out of}} ' + fmt.count(total)}"></th:block><a th:if="${asked}" href="/">{{Сбросить|Clear}}</a></span>
 </div>
 <p class="note" th:if="${total == 0}"><span th:text="${asked ? '{{Ничего не нашлось.|No book matches.}}' : '{{Книг пока нет.|No books to show yet.}}'}"></span> <a th:if="${asked}" href="/">{{Сбросить поиск|Clear the search}}</a></p>
@@ -55,7 +58,7 @@
     <div>
     <h2><a th:href="${'/books/' + b.id}" th:text="${b.title}"></a></h2>
     <p class="soft"><span th:text="${b.authors == null ? '{{автор неизвестен|author unknown}}' : #strings.listJoin(b.authors, ', ')}"></span><span th:if="${b.date_written_at != null}" th:text="${' · ' + fmt.year(b.date_written_at)}"></span><span th:if="${b.rating_avg != null}"> · <span class="star" th:title="${fmt.readers(b.rating_count)}" th:text="${'★ ' + fmt.rating(b)}"></span></span><span th:if="${b.status == 'finished' or b.status == 'reading'}" th:text="${' · ' + fmt.word(b.status) + (b.status == 'reading' and b.read_percent != null ? ' ' + b.read_percent + '%' : '')}"></span></p>
-    <p class="my" th:if="${b.my_rating != null or b.my_review != null}"><a th:href="${'/books/' + b.id}"><span th:text="${b.my_review != null ? '{{Мой отзыв|My review}}' : '{{Моя оценка|My rating}}'}"></span><span class="stars" th:if="${b.my_rating != null}" role="img" th:aria-label="${b.my_rating + ' {{из|of}} 5'}">★★★★★<span th:style="${'width:' + fmt.percent(b.my_rating) + '%'}">★★★★★</span></span></a></p>
+    <p class="my" th:if="${b.my_rating != null or b.my_review != null}"><a th:href="${'/books/' + b.id}"><span th:text="${b.my_review != null ? '{{Мой отзыв|My review}}' : '{{Моя оценка|My rating}}'}"></span><span class="stars" th:if="${b.my_rating != null}" role="img" th:aria-label="${b.my_rating + ' {{из|of}} 5'}">★★★★★<span th:style="${'width:' + fmt.percent(b.my_rating) + '%'}">★★★★★</span></span></a><span class="soft" th:if="${b.my_reviewed_at != null and b.my_review != null and (query.my_review == 'true' or query.sort == 'reviewed')}" th:text="${b.my_reviewed_at.substring(0, 10)}"></span></p>
     <p th:if="${b.gist != null}" th:text="${b.gist}"></p>
     <ul class="tags" th:if="${b.periods != null or b.places != null or b.events != null}">
       <li th:each="p : ${b.periods}"><a class="when" title="{{Годы, о которых книга|Years described}}" th:href="${'/?epoch_from=' + p.from + '&amp;epoch_to=' + p.to}" th:text="${fmt.years(p)}"></a></li>

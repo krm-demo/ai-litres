@@ -811,6 +811,34 @@ class LibraryApiTest {
     }
 
     @Test
+    void oneSwitchLeavesTheBooksWithTheOwnersReviewTheLastWrittenFirst() {
+        owner("PATCH", BOOKS + "/101", "{\"my_review\": \"Кот лучше всех\", \"my_rating\": 5, \"my_reviewed_at\": \"2024-06-15T09:30:00\"}");
+        owner("PATCH", BOOKS + "/102", "{\"my_review\": \"Лошадь лучше\", \"my_reviewed_at\": \"2022-06-15T09:30:00\"}");
+        owner("PATCH", BOOKS + "/103", "{\"my_rating\": 3}");
+        assertEquals(List.of("103", "102", "101"), ids(owner("GET", BOOKS, null)));
+        assertEquals(List.of("101", "102"), ids(owner("GET", BOOKS + "?my_review=true", null)));
+        assertEquals(List.of("103"), ids(owner("GET", BOOKS + "?my_review=false", null)));
+        assertEquals(List.of("101", "102", "103"), ids(owner("GET", BOOKS + "?sort=reviewed", null)));
+        assertEquals(List.of("102", "101"), ids(owner("GET", BOOKS + "?my_review=true&sort=bought", null)));
+        assertEquals(List.of("102"), ids(owner("GET", BOOKS + "?my_review=true&q=ёжик", null)));
+        assertEquals(400, owner("GET", BOOKS + "?my_review=1", null).status());
+
+        String page = owner("GET", "/?my_review=true", null).body();
+        assertTrue(page.contains("name=\"my_review\" value=\"true\" checked=\"checked\"") && page.contains("<h1>My reviews: 2</h1>"), page);
+        assertTrue(page.contains("2024-06-15") && !page.contains("<details class=\"more\" open"), page);
+        assertTrue(owner("GET", "/?my_review=true&limit=1", null).body().contains("href=\"/?limit=1&amp;my_review=true&amp;offset=1\""));
+        String all = owner("GET", "/", null).body();
+        assertFalse(all.contains("checked=") || all.contains("2024-06-15"), all);
+
+        // A visitor sees neither a hidden book nor that another one has stars without a review.
+        owner("PATCH", BOOKS + "/103", "{\"is_public\": true}");
+        assertEquals(List.of("101"), ids(anonymous(BOOKS + "?my_review=true")));
+        assertEquals(List.of("103"), ids(anonymous(BOOKS + "?my_review=false")));
+        assertTrue(anonymous("/?my_review=true").body().contains("<h1>My reviews: 1</h1>"));
+        assertFalse(anonymous("/?my_review=true").body().contains("My rating"));
+    }
+
+    @Test
     void booksBoughtTogetherStandWithTheNewestFirst() {
         String together = "{\"title\": \"Книга\", \"authors\": [\"Автор\"], \"is_public\": true, \"purchased_at\": \"2030-01-01T10:00:00\", ";
         owner("POST", BOOKS + "/import", "[" + together + "\"litres_id\": 901, \"on_sale_at\": \"2029-01-01T00:00:00\"},"

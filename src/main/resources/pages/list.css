@@ -7,6 +7,10 @@
 #suggest li[aria-selected=true],#suggest li:hover{background:var(--mark)}
 #suggest span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #suggest .soft{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.85rem}
+.toggles{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0 0}
+.toggles label{display:flex;gap:.5rem;align-items:center;padding:.45rem .9rem;border:1px solid var(--line);border-radius:99px;cursor:pointer}
+.toggles label:has(:checked){border-color:var(--link);background:var(--mark)}
+.toggles input{width:1.15rem;height:1.15rem;margin:0;accent-color:var(--link)}
 .more{margin:.6rem 0 0}
 .more summary{cursor:pointer;color:var(--link);width:max-content}
 .fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.6rem 1rem;margin:.6rem 0 0}
@@ -14,6 +18,12 @@
 .fields legend{padding:0}
 .fields input,.fields select{width:100%;font-size:1rem;color:var(--ink)}
 .fields fieldset div{display:flex;gap:.4rem;align-items:center}
+/* the switch at the right end of the line that unfolds the filters */
+.tools{position:relative;margin:.6rem 0 0}
+.tools .toggles{position:absolute;top:0;right:0;margin:0}
+.tools .toggles label{padding:.2rem .75rem}
+.tools .more{margin:0}
+.tools summary{line-height:2rem}
 .head{display:flex;flex-wrap:wrap;gap:.25rem 1rem;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:.4rem}
 .head h1{margin:0;font-size:1.35rem}
 #results{transition:opacity .15s}
@@ -27,7 +37,10 @@
 .books h2 a:hover{text-decoration:underline}
 .books p{margin:.15rem 0 0}
 /* a book that the owner rated or reviewed */
-.books .my{margin:.3rem 0}
+.books .my{display:flex;flex-wrap:wrap;gap:.2rem .6rem;align-items:center;margin:.3rem 0}
 .my a{display:inline-flex;gap:.5rem;align-items:center;padding:.1rem .6rem;border-left:3px solid var(--link);background:var(--mark);color:var(--ink);font-size:.9rem;font-weight:600;text-decoration:none}
 .my a:hover{color:var(--link)}
 .my .stars{font-size:1.05rem}
+.my .soft{font-size:.85rem}
+/* on a narrow phone the switch and the filters, and the stars and the date, share a line */
+@media(max-width:24rem){.more-words{display:none}.my:has(.soft):has(.stars) a>:first-child{position:absolute;clip-path:inset(50%)}}

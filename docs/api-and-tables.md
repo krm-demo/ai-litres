@@ -199,6 +199,7 @@ processes. First comes the path, then any parameters as `name=value`, in quotes 
 | Search by anything | `lib books 'q=Крым 1941-1945' limit=5` |
 | "Do I have this book?" | `lib books/search 'title=Последний шторм войны'` |
 | Books of an author, the best rated first | `lib books author=Бушков sort=rating limit=5` |
+| Books with my own review, the last written one first | `lib books my_review=true` |
 | One book | `lib books/72720973` |
 | What readers wrote about it | `lib books/72720973/reviews page=1` |
 | All authors, one author | `lib authors`, `lib authors/aleksandr-bushkov` |

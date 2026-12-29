@@ -48,10 +48,26 @@
   const later = ms => { clearTimeout(timer); timer = setTimeout(() => show(address()), ms); };
 
   form.addEventListener('input', e => {
+    if (e.target.type === 'checkbox') {
+      history.pushState(null, '', address());
+      later(0);
+      return;
+    }
     // One letter finds nearly everything.
     if (e.target !== q || q.value.trim().length !== 1) later(250);
   });
   form.addEventListener('submit', e => { e.preventDefault(); close(); later(0); });
+
+  // The button "back" takes back a press of the switch.
+  addEventListener('popstate', () => {
+    const p = new URLSearchParams(location.search);
+    for (const f of form.elements) {
+      if (f.type === 'checkbox') f.checked = p.get(f.name) === f.value;
+      else if (f.name) f.value = p.get(f.name) ?? '';
+    }
+    clearTimeout(timer);
+    show(location.pathname + location.search);
+  });
 
   // ---- completion: a small file with all titles and names, loaded once
 
