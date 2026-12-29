@@ -65,6 +65,7 @@ final class Pages {
     private final String docs;
     private final String docsScript = resource("docs.js");
     private final String listScript;
+    private final String reviewsScript;
     private final String icon = resource("icon.svg");
     private final String openapi = resource("/openapi.yaml");
 
@@ -79,6 +80,7 @@ final class Pages {
         error = template("error");
         docs = template("docs");
         listScript = say(resource("list.js"), russian);
+        reviewsScript = say(resource("reviews.js"), russian);
     }
 
     /** Leaves one language of a text that has both. */
@@ -112,7 +114,7 @@ final class Pages {
         vars.put("previous", page.offset() == 0 ? null : link(query, Math.max(0, page.offset() - page.limit())));
         vars.put("next", page.offset() + page.books().size() >= page.total() ? null
             : link(query, page.offset() + page.limit()));
-        return page(list, caller, vars).replace("/*SCRIPT*/", listScript);
+        return page(list, caller, vars).replace("/*SCRIPT*/", listScript).replace("/*REVIEWS*/", reviewsScript);
     }
 
     /**
@@ -167,8 +169,8 @@ final class Pages {
         return source(SITE_SCRIPT) + " " + VISITS + "/visits.js";
     }
 
-    String listScriptSource() {
-        return source(listScript);
+    String listScriptSources() {
+        return source(listScript) + " " + source(reviewsScript);
     }
 
     /** The icon of the site: a book inside [( and )]. */

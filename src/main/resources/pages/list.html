@@ -43,22 +43,24 @@
   </details>
   </div>
 </form>
+<script>/*REVIEWS*/</script>
 <section id="results" aria-live="polite">
 <div class="head" th:if="${total > 0}">
   <h1 th:if="${!asked}" th:text="${heading}"></h1>
   <h1 th:if="${asked}" th:text="${query.my_review == 'true' ? '{{Мои отзывы|My reviews}}: ' + fmt.count(total) : fmt.books(total)}"></h1>
-  <span class="soft"><th:block th:if="${!asked}" th:text="${'{{из|out of}} ' + fmt.count(total)}"></th:block><a th:if="${asked}" href="/">{{Сбросить|Clear}}</a></span>
+  <span class="soft"><th:block th:if="${!asked}" th:text="${'{{из|out of}} ' + fmt.count(total)}"></th:block><button type="button" id="all-reviews" th:if="${query.my_review == 'true'}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="apart" d="M7 9l5-5 5 5M7 15l5 5 5-5"/><path class="together" d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg><span></span></button><a th:if="${asked}" href="/">{{Сбросить|Clear}}</a></span>
 </div>
 <p class="note" th:if="${total == 0}"><span th:text="${asked ? '{{Ничего не нашлось.|No book matches.}}' : '{{Книг пока нет.|No books to show yet.}}'}"></span> <a th:if="${asked}" href="/">{{Сбросить поиск|Clear the search}}</a></p>
 <p class="note" th:if="${match == 'SIMILAR'}">{{Точных совпадений нет. Вот похожие.|Nothing matches exactly. These are similar.}}</p>
 <p class="note" th:if="${match == 'PARTIAL'}">{{Книги со всеми этими словами нет. Вот те, где есть почти все.|No book has all of these words. These have most of them.}}</p>
-<ol class="books" th:if="${total > 0}">
+<ol class="books" th:if="${total > 0}" th:attr="data-reviews=${query.my_review == 'true' ? 'on' : 'off'}">
   <li th:each="b : ${books}" th:class="${b.cover != null ? 'has-cover' : null}">
     <a class="cover" th:if="${b.cover != null}" th:href="${'/books/' + b.id}" tabindex="-1" aria-hidden="true"><img alt="" loading="lazy" decoding="async" sizes="(max-width:40rem) 72px, 96px" th:src="${fmt.picture(b.cover, 160)}" th:srcset="${fmt.pictures(b.cover)}" th:width="${b.cover.width}" th:height="${b.cover.height}"></a>
     <div>
     <h2><a th:href="${'/books/' + b.id}" th:text="${b.title}"></a></h2>
     <p class="soft"><span th:text="${b.authors == null ? '{{автор неизвестен|author unknown}}' : #strings.listJoin(b.authors, ', ')}"></span><span th:if="${b.date_written_at != null}" th:text="${' · ' + fmt.year(b.date_written_at)}"></span><span th:if="${b.rating_avg != null}"> · <span class="star" th:title="${fmt.readers(b.rating_count)}" th:text="${'★ ' + fmt.rating(b)}"></span></span><span th:if="${b.status == 'finished' or b.status == 'reading'}" th:text="${' · ' + fmt.word(b.status) + (b.status == 'reading' and b.read_percent != null ? ' ' + b.read_percent + '%' : '')}"></span></p>
-    <p class="my" th:if="${b.my_rating != null or b.my_review != null}"><a th:href="${'/books/' + b.id}"><span th:text="${b.my_review != null ? '{{Мой отзыв|My review}}' : '{{Моя оценка|My rating}}'}"></span><span class="stars" th:if="${b.my_rating != null}" role="img" th:aria-label="${b.my_rating + ' {{из|of}} 5'}">★★★★★<span th:style="${'width:' + fmt.percent(b.my_rating) + '%'}">★★★★★</span></span></a><span class="soft" th:if="${b.my_reviewed_at != null and b.my_review != null and (query.my_review == 'true' or query.sort == 'reviewed')}" th:text="${b.my_reviewed_at.substring(0, 10)}"></span></p>
+    <details class="my" th:if="${b.my_review != null}" th:attr="data-id=${b.id},open=${query.my_review == 'true' ? 'open' : null}"><summary><span>{{Мой отзыв|My review}}</span><span class="stars" th:if="${b.my_rating != null}" role="img" th:aria-label="${b.my_rating + ' {{из|of}} 5'}">★★★★★<span th:style="${'width:' + fmt.percent(b.my_rating) + '%'}">★★★★★</span></span><span class="soft" th:if="${b.my_reviewed_at != null and (query.my_review == 'true' or query.sort == 'reviewed')}" th:text="${b.my_reviewed_at.substring(0, 10)}"></span></summary><p lang="ru" th:text="${b.my_review}"></p></details>
+    <p class="my" th:if="${b.my_rating != null and b.my_review == null}"><a th:href="${'/books/' + b.id}"><span>{{Моя оценка|My rating}}</span><span class="stars" th:if="${b.my_rating != null}" role="img" th:aria-label="${b.my_rating + ' {{из|of}} 5'}">★★★★★<span th:style="${'width:' + fmt.percent(b.my_rating) + '%'}">★★★★★</span></span></a></p>
     <p th:if="${b.gist != null}" th:text="${b.gist}"></p>
     <ul class="tags" th:if="${b.periods != null or b.places != null or b.events != null}">
       <li th:each="p : ${b.periods}"><a class="when" title="{{Годы, о которых книга|Years described}}" th:href="${'/?epoch_from=' + p.from + '&amp;epoch_to=' + p.to}" th:text="${fmt.years(p)}"></a></li>

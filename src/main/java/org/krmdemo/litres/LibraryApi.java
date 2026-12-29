@@ -232,7 +232,7 @@ public final class LibraryApi {
             // An empty field of the form means that it was not filled in.
             q.values().removeIf(LibraryApi::blank);
             return allow(html(200, pages.list(caller, q, list(caller, startPage(q), FILTERS))),
-                pages.listScriptSource());
+                pages.listScriptSources());
         }
         if (path.equals("/stats")) {
             known(request.query(), Set.of("year"));
@@ -300,10 +300,10 @@ public final class LibraryApi {
         }
     }
 
-    /** Lets a page run one more script and talk to this service. */
-    private static Response allow(Response r, String script) {
+    /** Lets a page run more scripts and talk to this service. */
+    private static Response allow(Response r, String scripts) {
         r.headers().computeIfPresent("content-security-policy",
-            (k, v) -> v.replace("connect-src ", "connect-src 'self' ") + " " + script);
+            (k, v) -> v.replace("connect-src ", "connect-src 'self' ") + " " + scripts);
         return r;
     }
 

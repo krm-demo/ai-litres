@@ -36,11 +36,21 @@
 .books h2 a{text-decoration:none}
 .books h2 a:hover{text-decoration:underline}
 .books p{margin:.15rem 0 0}
-/* a book that the owner rated or reviewed */
-.books .my{display:flex;flex-wrap:wrap;gap:.2rem .6rem;align-items:center;margin:.3rem 0}
-.my a{display:inline-flex;gap:.5rem;align-items:center;padding:.1rem .6rem;border-left:3px solid var(--link);background:var(--mark);color:var(--ink);font-size:.9rem;font-weight:600;text-decoration:none}
-.my a:hover{color:var(--link)}
+/* opens or closes all the reviews; on a narrow phone only its arrows */
+.head .soft{display:flex;gap:1rem;align-items:center}
+#all-reviews:not([hidden]){display:inline-flex;gap:.35rem;align-items:center;padding:.2rem .3rem;background:none;color:var(--link)}
+#all-reviews svg{width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#all-reviews.closes .apart,#all-reviews:not(.closes) .together{display:none}
+/* a book that the owner rated or reviewed: the review opens in its place */
+.books .my{width:fit-content;max-width:45rem;margin:.3rem 0;border-left:3px solid var(--link);background:var(--mark)}
+.my summary,.my a{display:flex;flex-wrap:wrap;gap:.1rem .5rem;align-items:center;padding:.1rem .6rem;color:var(--ink);font-size:.9rem;font-weight:600;text-decoration:none}
+.my summary{cursor:pointer;list-style:none}
+.my summary::-webkit-details-marker{display:none}
+.my summary::before{content:"";border:.3rem solid transparent;border-left:.45rem solid var(--link);border-right:0}
+.my[open] summary::before{transform:rotate(90deg)}
+.my summary:hover,.my a:hover{color:var(--link)}
 .my .stars{font-size:1.05rem}
-.my .soft{font-size:.85rem}
-/* on a narrow phone the switch and the filters, and the stars and the date, share a line */
-@media(max-width:24rem){.more-words{display:none}.my:has(.soft):has(.stars) a>:first-child{position:absolute;clip-path:inset(50%)}}
+.my .soft{font-size:.85rem;font-weight:400}
+.my>p{padding:.1rem .6rem .5rem;white-space:pre-line;overflow-wrap:anywhere}
+@media(max-width:26rem){#all-reviews span{display:none}.my:has(.soft):has(.stars) summary>:first-child{position:absolute;clip-path:inset(50%)}}
+@media(max-width:24rem){.more-words{display:none}}
