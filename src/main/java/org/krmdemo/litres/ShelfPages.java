@@ -90,8 +90,12 @@ final class ShelfPages {
     record Device(boolean computer, boolean tablet, String name) {
     }
 
-    /** The page with the books. */
-    String list(Look look, ShelfConfig.Heading heading, Viewer viewer, Device device, Shelf.Contents contents) {
+    /**
+     * The page with the books.
+     *
+     * @param visits for the last lines, without those of the owner; {@code null}: the script asks the shared counter
+     */
+    String list(Look look, ShelfConfig.Heading heading, Viewer viewer, Device device, Shelf.Contents contents, Map<String, Object> visits) {
         Map<String, Object> vars = new HashMap<>();
         frame(vars, look, viewer, "/", device);
         vars.put("heading", heading.in(look));
@@ -105,6 +109,7 @@ final class ShelfPages {
         vars.put("sent", lastSent(recommended));
         vars.put("files", contents.files());
         vars.put("library", LIBRARY);
+        vars.put("counted", visits == null ? null : json(visits));
         return render(words(look).list(), look, vars).replace("/*SCRIPT*/", words(look).script());
     }
 
@@ -148,12 +153,16 @@ final class ShelfPages {
         Map<String, Object> vars = new HashMap<>();
         frame(vars, look, viewer, "/visits", device);
         vars.put("since", visits.get("since"));
+        vars.put("visits", json(visits));
+        return render(words(look).visits(), look, vars).replace("/*SCRIPT*/", words(look).visitsScript());
+    }
+
+    private static String json(Map<String, Object> value) {
         try {
-            vars.put("visits", LibraryApi.JSON.writeValueAsString(visits));
+            return LibraryApi.JSON.writeValueAsString(value);
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(e);
         }
-        return render(words(look).visits(), look, vars).replace("/*SCRIPT*/", words(look).visitsScript());
     }
 
     /**

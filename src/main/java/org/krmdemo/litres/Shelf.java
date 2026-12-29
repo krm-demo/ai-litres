@@ -120,7 +120,7 @@ final class Shelf {
         return out;
     }
 
-    /** The name from the configuration; without one the address, which only the owner sees. */
+    /** The name from the configuration, for the one who looks with a mark; without one the address, which only the owner sees. */
     private static String who(boolean owner, String email, Function<String, String> names) {
         String name = names.apply(email);
         return name != null ? name : owner && !email.isEmpty() ? email : null;
@@ -226,12 +226,13 @@ final class Shelf {
     /**
      * How many times everybody on the list of readers opened the list of the books: {@code today}, {@code since} (the day from
      * which on the visits have names, or {@code null}), and the {@code readers}, each one with the visits by day. The visits of
-     * the owner, and from which device somebody came, are for the owner only.
+     * the owner, and from which device somebody came, are for the owner only. So is {@code before}, the visits from before
+     * there were names: the shared counter has them, and nothing in it tells those of the owner from the others.
      */
-    Map<String, Object> visits(boolean owner, ShelfConfig config) {
+    Map<String, Object> visits(boolean owner, ShelfConfig config, Function<String, String> names) {
         LocalDate today = LocalDate.ofInstant(clock.get(), ZONE);
         // Somebody who is not on the list any more has no name, so all of them are one line.
-        Map<String, List<Map<String, Object>>> visits = shelf.visits(today.minusDays(DAYS - 1).atStartOfDay(ZONE).toInstant()).stream()
+        Map<String, List<Map<String, Object>>> visits = lately(today).stream()
             .collect(Collectors.groupingBy(v -> {
                 String mailbox = ShelfConfig.mailbox(text(v, "email"));
                 return config.people().containsKey(mailbox) ? mailbox : "";
@@ -240,7 +241,7 @@ final class Shelf {
         config.people().forEach((mailbox, person) -> {
             boolean own = person.role() == ShelfConfig.Role.OWNER;
             if (owner || !own) {
-                readers.add(visitor(owner, own, person.name() == null && owner ? mailbox : person.name(), visits.getOrDefault(mailbox, List.of())));
+                readers.add(visitor(owner, own, who(owner, mailbox, names), visits.getOrDefault(mailbox, List.of())));
             }
         });
         if (visits.containsKey("")) {
@@ -251,8 +252,27 @@ final class Shelf {
         Map<String, Object> out = new HashMap<>();
         out.put("today", today.toString());
         out.put("since", shelf.firstVisit().map(at -> LocalDate.ofInstant(at, ZONE).toString()).orElse(null));
+        out.put("before", owner);
         out.put("readers", readers);
         return out;
+    }
+
+    /** The visits of all readers together by day, without the owner: {@code today} and {@code rows}, as the shared counter answers. */
+    Map<String, Object> visits(ShelfConfig config) {
+        LocalDate today = LocalDate.ofInstant(clock.get(), ZONE);
+        Map<String, Long> days = lately(today).stream()
+            .filter(v -> !config.role(text(v, "email")).equals(Optional.of(ShelfConfig.Role.OWNER)))
+            .collect(Collectors.groupingBy(Shelf::day, TreeMap::new, Collectors.counting()));
+        return Map.of("today", today.toString(),
+            "rows", days.entrySet().stream().map(d -> Map.of("day", d.getKey(), "n", d.getValue())).toList());
+    }
+
+    private List<Map<String, Object>> lately(LocalDate today) {
+        return shelf.visits(today.minusDays(DAYS - 1).atStartOfDay(ZONE).toInstant());
+    }
+
+    private static String day(Map<String, Object> visit) {
+        return LocalDate.ofInstant(Instant.parse(text(visit, "downloadedAt")), ZONE).toString();
     }
 
     /** @param visits those of one reader, the first one first */
@@ -263,8 +283,7 @@ final class Shelf {
         out.put("own", own);
         out.put("last", last.get("downloadedAt"));
         out.put("device", owner ? last.get("device") : null);
-        out.put("days", visits.stream().collect(Collectors.groupingBy(
-            v -> LocalDate.ofInstant(Instant.parse(text(v, "downloadedAt")), ZONE).toString(), TreeMap::new, Collectors.counting())));
+        out.put("days", visits.stream().collect(Collectors.groupingBy(Shelf::day, TreeMap::new, Collectors.counting())));
         return out;
     }
 

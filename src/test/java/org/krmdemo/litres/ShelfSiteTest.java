@@ -361,15 +361,61 @@ class ShelfSiteTest {
             Response seen = call("GET", path, COMPUTER, as, script);
             assertTrue(seen.body().contains(bar) && seen.body().contains(">Вернуться к себе</a>"), path);
             String shown = real.body().replaceAll("(?s)<script>.*?</script>", "");
-            assertFalse(shown.contains("class=\"behalf\"") || shown.contains("/as/") || shown.contains("(я"), path);
+            assertFalse(shown.contains("class=\"behalf\"") || shown.contains("/as/") || shown.contains("(я от"), path);
             assertEquals(real.status(), seen.status(), path);
             // The counter gets the visits of the readers, and this is none.
             String expected = real.body().replace("<script src=\"https://visits.krm-demo.org/visits.js\" defer></script>", "");
             assertEquals(expected.replaceAll("\\s+", " "),
-                seen.body().replaceFirst("(?s)<div class=\"behalf\".*?</div></div>", "").replaceAll("\\s+", " "), path);
+                seen.body().replaceFirst("(?s)<div class=\"behalf\".*?</div></div>", "").replace("Читатель (я от имени)", "Читатель (я)").replaceAll("\\s+", " "), path);
         }
         assertTrue(get("/", OWNER).body().contains("<span>" + OWNER + "</span> (я) · "));
         assertTrue(call("GET", "/visits", COMPUTER, as + "; lang=en", Map.of()).body().contains(OWNER + " (me on behalf of Читатель)</b>"));
+    }
+
+    @Test
+    void theListsSayWhoLooks() throws Exception {
+        get("/download/101", READER);
+        now = now.plusSeconds(1);
+        get("/download/102", OWNER);
+        String as = onBehalf(session(OWNER), READERS_MAILBOX);
+        for (var look : Map.of(session(OWNER), OWNER + " (я)", session(READER), "Читатель (я)", as, "Читатель (я от имени)").entrySet()) {
+            for (String path : List.of("/visits", "/history", "/")) {
+                String page = call("GET", path, COMPUTER, look.getKey(), Map.of("sec-fetch-dest", "empty")).body()
+                    .replaceAll("(?s)<script>.*?</script>|<div class=\"behalf\".*?</div></div>|<div class=\"soft who\">.*?</div>", "");
+                assertTrue(page.contains(look.getValue()), path + look.getValue());
+                // Nobody else has a mark.
+                assertFalse(page.replace(look.getValue(), "").contains("(я"), path + look.getValue());
+            }
+        }
+        assertTrue(call("GET", "/visits", COMPUTER, as + "; lang=en", Map.of()).body().contains("Читатель (me on behalf of)&quot;"));
+    }
+
+    @Test
+    void nobodyButTheOwnerSeesNumbersWithVisitsOfTheOwner() throws Exception {
+        get("/", OWNER);
+        now = now.plusSeconds(1);
+        get("/", OWNER);
+        now = now.plusSeconds(1);
+        String own = "<p class=\"visits\" id=\"visits\" data-counted=\"{";
+        String none = "&quot;rows&quot;:[]";
+        String as = onBehalf(session(OWNER), READERS_MAILBOX);
+        String line = call("GET", "/", COMPUTER, as, Map.of()).body();
+        assertTrue(line.contains(own) && line.contains(none), line);
+        // This opening of the reader is there already. The line of the owner comes from the shared counter, with everything in it.
+        line = get("/", READER).body();
+        assertTrue(line.contains(own) && !line.contains(none), line);
+        assertTrue(line.contains("&quot;n&quot;:1") && line.contains("&quot;day&quot;:&quot;2026-12-27&quot;"), line);
+        assertTrue(get("/", OWNER).body().contains("<p class=\"visits\" id=\"visits\"><a"));
+
+        // The script leaves out what the shared counter saw before the names.
+        assertEquals(true, visits(OWNER).get("before"));
+        assertEquals(false, visits(READER).get("before"));
+        for (String cookie : List.of(session(READER), as)) {
+            String page = call("GET", "/visits", COMPUTER, cookie, Map.of()).body();
+            assertTrue(page.contains("Счёт идёт с 27.12.2026."), page);
+            assertFalse(page.contains("Имена записываются") || page.contains("есть и посещения владельца"), page);
+        }
+        assertTrue(get("/visits", OWNER).body().contains("До 27.12.2026 в этих числах есть и посещения владельца."));
     }
 
     @Test
@@ -479,7 +525,7 @@ class ShelfSiteTest {
         assertTrue(line(page, "101").contains("Хозяин (я) · Mac, Safari") && line(page, "102").contains(">Читатель · Mac, Safari"));
         assertTrue(call("GET", "/history", COMPUTER, session(OWNER) + "; lang=en", Map.of()).body().contains(" · Хозяин (me)"));
         assertTrue(line(get("/", READER).body(), "101").contains(">Хозяин · Mac, Safari"));
-        assertFalse(get("/history", READER).body().contains("(я)"));
+        assertFalse(get("/history", READER).body().contains("Хозяин (я)"));
     }
 
     // ---- the visits
@@ -511,7 +557,7 @@ class ShelfSiteTest {
         for (String path : List.of("/history", "/history/101", "/visits", "/download/999", "/nothing")) {
             get(path, READER);
         }
-        assertEquals(Map.of("Читатель", Map.of()), days(READER));
+        assertEquals(Map.of("Читатель (я)", Map.of()), days(READER));
 
         call("GET", "/", PHONE, cookie, Map.of("sec-fetch-dest", "document"));
         now = now.plusSeconds(1);
@@ -521,7 +567,7 @@ class ShelfSiteTest {
         get("/", READER);
         now = Instant.parse("2026-12-28T06:00:00Z");
         get("/", READER);
-        assertEquals(Map.of("Читатель", Map.of("2026-12-27", 3, "2026-12-28", 1)), days(READER));
+        assertEquals(Map.of("Читатель (я)", Map.of("2026-12-27", 3, "2026-12-28", 1)), days(READER));
         assertEquals("2026-12-27", visits(READER).get("since"));
         assertEquals("2026-12-28", visits(READER).get("today"));
         // The visits are in the table of the downloads, but they are none.
@@ -531,7 +577,7 @@ class ShelfSiteTest {
         assertEquals(404, get("/history/#visit", OWNER).status());
 
         now = now.plus(Duration.ofDays(92));
-        assertEquals(Map.of("Читатель", Map.of()), days(READER));
+        assertEquals(Map.of("Читатель (я)", Map.of()), days(READER));
         assertEquals("2026-12-27", visits(READER).get("since"));
     }
 
@@ -552,14 +598,14 @@ class ShelfSiteTest {
         }
         List<?> readers = (List<?>) visits(READER).get("readers");
         assertEquals(3, readers.size());
-        assertEquals(List.of("O'Reader <b>"), readers.stream().map(r -> ((Map<?, ?>) r).get("name")).filter(n -> n != null).toList());
+        assertEquals(List.of("O'Reader <b> (я)"), readers.stream().map(r -> ((Map<?, ?>) r).get("name")).filter(n -> n != null).toList());
         assertEquals(1, readers.stream().filter(r -> Boolean.TRUE.equals(((Map<?, ?>) r).get("former"))).count());
 
-        assertEquals(Map.of("O'Reader <b>", Map.of("2026-12-27", 1), "owner@example.com", Map.of("2026-12-27", 1), "nameless@example.com", Map.of(),
+        assertEquals(Map.of("O'Reader <b>", Map.of("2026-12-27", 1), "owner@example.com (я)", Map.of("2026-12-27", 1), "nameless@example.com", Map.of(),
             "null", Map.of("2026-12-27", 1)), days(OWNER));
         for (Object r : (List<?>) visits(OWNER).get("readers")) {
             Map<?, ?> reader = (Map<?, ?>) r;
-            assertEquals(OWNER.equals(reader.get("name")), reader.get("own"));
+            assertEquals((OWNER + " (я)").equals(reader.get("name")), reader.get("own"));
             if ("O'Reader <b>".equals(reader.get("name"))) {
                 assertEquals("iPhone, Safari", reader.get("device"));
                 assertEquals("2026-12-27T12:01:00.000Z", reader.get("last"));
@@ -572,13 +618,14 @@ class ShelfSiteTest {
         String counter = "<script src=\"https://visits.krm-demo.org/visits.js\"";
         for (String email : List.of(READER, OWNER)) {
             String page = get("/", email).body();
-            assertTrue(page.contains("<p class=\"visits\" id=\"visits\"><a href=\"/visits\">Посещения полки</a></p>"));
+            assertTrue(Pattern.compile("<p class=\"visits\" id=\"visits\"[^>]*><a href=\"/visits\">Посещения полки</a></p>").matcher(page).find());
             assertEquals(email.equals(READER), page.contains(counter));
             assertTrue(get("/history", email).body().contains("<a href=\"/visits\">Посещения</a>"));
         }
         String page = get("/visits", READER).body();
-        assertTrue(page.contains("Имена записываются с 27.12.2026: раньше") && !page.contains("Свои видите только вы"), page);
-        assertTrue(get("/visits", OWNER).body().contains("Свои видите только вы"));
+        assertTrue(page.contains("Счёт идёт с 27.12.2026.") && !page.contains("Свои видите только вы"), page);
+        String owners = get("/visits", OWNER).body();
+        assertTrue(owners.contains("Имена записываются с 27.12.2026: раньше") && owners.contains("Свои видите только вы"), owners);
         String english = call("GET", "/visits", COMPUTER, session(OWNER) + "; lang=en", Map.of()).body();
         assertTrue(english.contains("Names are recorded since Dec 27, 2026: before") && english.contains("<h1>Who visits the shelf</h1>"));
         assertFalse(page.contains(" th:") || page.contains("<th:block"));
@@ -950,12 +997,12 @@ class ShelfSiteTest {
 
         get("/download/102", READER);
         page = get("/", READER).body();
-        assertEquals("0 книг ждут скачивания Последнее скачивание: Читатель, 27.12.2026, 07:00 · Все скачивания", state(page));
+        assertEquals("0 книг ждут скачивания Последнее скачивание: Читатель (я), 27.12.2026, 07:00 · Все скачивания", state(page));
         assertTrue(page.contains("class=\"zero\""));
 
         now = now.plus(Duration.ofDays(1));
         page = get("/", READER).body();
-        assertEquals("✓ Всё рекомендованное уже скачано, приятного чтения! Последнее скачивание: Читатель, 27.12.2026, 07:00 · Все скачивания", state(page));
+        assertEquals("✓ Всё рекомендованное уже скачано, приятного чтения! Последнее скачивание: Читатель (я), 27.12.2026, 07:00 · Все скачивания", state(page));
         assertTrue(page.contains("class=\"calm\""));
 
         // The history is cleared: nobody is named, and the book waits again.

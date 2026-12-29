@@ -142,7 +142,7 @@ final class ShelfSite {
             only(r, "GET");
             visited(r, v);
             return html(200, pages.list(look(r), v.config().heading(), viewer(v), device(r.headers()),
-                shelf.contents(v.owner(), names(r, v))));
+                shelf.contents(v.owner(), names(r, v)), v.owner() ? null : shelf.visits(v.config())));
         }
         if (path.startsWith("/download/file/")) {
             only(r, "GET");
@@ -180,7 +180,7 @@ final class ShelfSite {
         }
         if (path.equals("/visits")) {
             only(r, "GET");
-            return html(200, pages.visits(look(r), viewer(v), device(r.headers()), shelf.visits(v.owner(), v.config())));
+            return html(200, pages.visits(look(r), viewer(v), device(r.headers()), shelf.visits(v.owner(), v.config(), names(r, v))));
         }
         Matcher change = CHANGE.matcher(path);
         if (change.matches()) {
@@ -260,16 +260,14 @@ final class ShelfSite {
             name == null ? v.as() : name);
     }
 
-    /** The names at the downloads; the owner also sees which ones are their own. */
+    /** The names at the visits and the downloads, with a mark at the one who looks, or on whose behalf the owner looks. */
     private static Function<String, String> names(Request r, Visitor v) {
-        if (!v.owner()) {
-            return v.config()::name;
-        }
+        String mark = Pages.say(v.as() == null ? " {{(я)|(me)}}" : " {{(я от имени)|(me on behalf of)}}", look(r).russian());
         String own = ShelfConfig.mailbox(v.email());
         return email -> {
             String name = v.config().name(email);
             return !ShelfConfig.mailbox(email).equals(own) ? name
-                : (name == null ? email : name) + Pages.say(" {{(я)|(me)}}", look(r).russian());
+                : (name == null ? email : name) + mark;
         };
     }
 

@@ -1,8 +1,8 @@
 // The visits of the closed shelf, in the look of https://krm-demo.org/visits.html. The visits with names come with the page.
-// Those from before the names, the places and the devices come from the shared counter, https://github.com/krm-demo/ai-sites-visits.
+// The places and the devices, and for the owner the visits from before the names, come from the shared counter, https://github.com/krm-demo/ai-sites-visits.
 (() => {
   const by = id => document.getElementById(id);
-  const {today, since, readers} = JSON.parse(by('who').dataset.visits);
+  const {today, since, before, readers} = JSON.parse(by('who').dataset.visits);
   const {lang} = shelfPage;
   const DAY = 86400000;
   const others = readers.filter(r => !r.own); // The owner's own line is in no sum.
@@ -22,7 +22,7 @@
   const total = list => list.reduce((sum, n) => sum + n, 0);
   const visits = reader => total(Object.entries(reader.days).filter(([day]) => within(day)).map(([, n]) => n));
   const on = (day, list) => total(list.map(r => r.days[day] ?? 0));
-  const name = r => (r.name ?? (r.former ? '{{Больше не в списке|Not on the list any more}}' : '{{Без имени|No name}}')) + (r.own ? ' {{(я)|(me)}}' : '');
+  const name = r => r.name ?? (r.former ? '{{Больше не в списке|Not on the list any more}}' : '{{Без имени|No name}}');
 
   /** What the shared counter saw on a day and nobody's name stands at; after the first day with names, nothing is missing. */
   const unknown = day => since && day > since ? 0
@@ -38,7 +38,11 @@
     const shown = only ? [only] : others;
     const list = Array.from({length: days}, (_, i) => new Date(Date.parse(today) - (days - 1 - i) * DAY).toISOString().slice(0, 10))
       .map(day => ({day, named: on(day, shown), rest: only ? 0 : unknown(day)}));
-    const max = Math.max(1, ...list.map(d => d.named + d.rest));
+    const max = Math.max(...list.map(d => d.named + d.rest));
+    if (!max) {
+      by('chart').replaceChildren(el('p', 'note', '{{За эти дни посещений ещё нет.|No visits in these days yet.}}'));
+      return 0;
+    }
     const w = 100 / days;
     const rect = (i, from, n, kind) => n ? `<rect class="${kind}" x="${(i * w + w * .15).toFixed(2)}" y="${(38 - 36 * (from + n) / max).toFixed(2)}"`
       + ` width="${(w * .7).toFixed(2)}" height="${(36 * n / max).toFixed(2)}"/>` : '';
@@ -139,7 +143,8 @@
   draw();
   // Blocked by the browser or out of reach: then the page has only the visits with names.
   fetch('https://visits.krm-demo.org/stats?days=92', {credentials: 'omit'}).then(r => r.ok ? r.json() : null).then(answer => {
-    nameless = answer?.rows ?? [];
+    // Until the day when the names began, that day included, the counter also saw the owner: only the owner sees those numbers.
+    nameless = (answer?.rows ?? []).filter(r => before || (since && r.day > since));
     draw();
   }).catch(() => {});
 })();
