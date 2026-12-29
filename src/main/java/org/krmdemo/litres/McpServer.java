@@ -304,7 +304,7 @@ final class McpServer {
 
     private Map<String, Object> search(JsonNode a) {
         Library.Filter filter = new Library.Filter(string(a, "query"), string(a, "title"), string(a, "author"), string(a, "genre"), null,
-            string(a, "place"), string(a, "event"), null, null, null, null, Library.Range.ANY, Library.Range.ANY,
+            string(a, "place"), string(a, "event"), null, null, null, null, null, Library.Range.ANY, Library.Range.ANY,
             new Library.Range(number(a, "described_from", null), number(a, "described_to", null)), null);
         int limit = number(a, "limit", BOOKS);
         if (limit > MAX_BOOKS) {

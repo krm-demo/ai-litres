@@ -30,7 +30,7 @@ without a review, and the marks of sent books (`Library.OWNER_ONLY`). The owner 
 
 | Request | Answer |
 |---|---|
-| `GET /api/v1/books` | Books. `q` searches the context (below). Filters: `title`, `author`, `genre`, `series`, `place` (also a river, mountains, a sea or a lake), `event` (a war, a battle, a revolution), `year` (bought in) and `status` (both only for the owner), `format`, `language`, and years from and to: `epoch_from`/`epoch_to` (described in the book), `written_from`/`_to`, `published_from`/`_to`. Order: `sort` = `bought`, `rating`, `written`, `published`, `title`; without it the best matches of a search come first, otherwise the newest purchases, for visitors too (they never see the dates). Pages: `limit` (1-200, default 50), `offset` |
+| `GET /api/v1/books` | Books. `q` searches the context (below). Filters: `title`, `author`, `genre`, `series`, `place` (also a river, mountains, a sea or a lake), `event` (a war, a battle, a revolution), `year` (bought in) and `status` (both only for the owner), `format`, `language`, `my_review` (`true`: only the books that the owner wrote a review of), and years from and to: `epoch_from`/`epoch_to` (described in the book), `written_from`/`_to`, `published_from`/`_to`. Order: `sort` = `bought`, `rating`, `written`, `published`, `title`, `reviewed` (the owner's last written reviews first); without it the best matches of a search come first, with `my_review=true` the last written reviews, otherwise the newest purchases, for visitors too (they never see the dates). Pages: `limit` (1-200, default 50), `offset` |
 | `GET /api/v1/books/search?title=&author=` | "Do I have this book?" One of the two is enough |
 | `GET /api/v1/books/{id}` | One book; the id is the litres id |
 | `POST /api/v1/books` | Adds a book (`title` is required); 409 if the id is taken |
@@ -104,7 +104,8 @@ run of [build.yml](.github/workflows/build.yml), as a link to that run, and the 
 build. On a narrow screen a line gets shorter until it fits.
 
 **The order** is the same here and on the closed shelf: the last bought book first; of those bought together the last one on sale at
-litres, then the last written.
+litres, then the last written. The switch "My reviews" on the start page (`/?my_review=true`) leaves only the books that the
+owner wrote a review of, the last written review first.
 
 **Traffic** is counted twice, and `/stats` shows both. Page views come from the shared
 [visit counter](https://github.com/krm-demo/ai-sites-visits), without cookies, IP addresses and known robots. Calls of the

@@ -79,10 +79,6 @@
 .shelf .again:hover{border-color:currentColor}
 .change{padding:.1rem .6rem;border-color:var(--line);background:none;color:var(--link);font-size:.85rem}
 .shelf .take+.take{margin-top:.4rem;font-size:.85rem}
-.toggles{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0 0}
-.toggles label{display:flex;gap:.5rem;align-items:center;padding:.45rem .9rem;border:1px solid var(--line);border-radius:99px;cursor:pointer}
-.toggles label:has(:checked){border-color:var(--link);background:var(--mark)}
-.toggles input{width:1.15rem;height:1.15rem;margin:0;accent-color:var(--link)}
 .shelf [aria-busy=true]{opacity:.6;pointer-events:none}
 .lost{padding-left:1.2rem;overflow-wrap:anywhere}
 .lost li{margin:.3rem 0}

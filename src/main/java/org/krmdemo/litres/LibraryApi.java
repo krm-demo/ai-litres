@@ -35,7 +35,7 @@ public final class LibraryApi {
     /** Scalar draws the page /docs; pages/docs.html also pins the hash of this file. */
     private static final String SCALAR = "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.89.0/dist/browser/standalone.js";
     private static final Set<String> FILTERS = Set.of("q", "title", "author", "genre", "series", "place", "event", "year", "status",
-        "format", "language", "written_from", "written_to", "published_from", "published_to", "epoch_from", "epoch_to", "sort",
+        "format", "language", "my_review", "written_from", "written_to", "published_from", "published_to", "epoch_from", "epoch_to", "sort",
         "offset", "limit");
 
     private static final Pattern LANG = Pattern.compile("(?:^|;\\s*)lang=(en|ru)(?:;|$)");
@@ -324,7 +324,7 @@ public final class LibraryApi {
         return library.list(caller,
             new Library.Filter(value(q, "q"), value(q, "title"), value(q, "author"), value(q, "genre"),
                 value(q, "series"), value(q, "place"), value(q, "event"), number(q, "year"), value(q, "status"), value(q, "format"),
-                value(q, "language"), range(q, "written"), range(q, "published"), range(q, "epoch"), value(q, "sort")),
+                value(q, "language"), flag(q, "my_review"), range(q, "written"), range(q, "published"), range(q, "epoch"), value(q, "sort")),
             offset == null ? 0 : offset, limit == null ? Library.DEFAULT_LIMIT : limit);
     }
 
@@ -359,6 +359,14 @@ public final class LibraryApi {
         } catch (NumberFormatException e) {
             throw new Refusal(400, name + " must be a whole number, got: " + v);
         }
+    }
+
+    private static Boolean flag(Map<String, String> q, String name) {
+        String v = value(q, name);
+        if (v != null && !v.equals("true") && !v.equals("false")) {
+            throw new Refusal(400, name + " must be true or false, got: " + v);
+        }
+        return v == null ? null : Boolean.valueOf(v);
     }
 
     private static void only(String method, String allowed) {

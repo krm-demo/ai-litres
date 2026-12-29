@@ -43,15 +43,15 @@ public final class Library {
 
     /**
      * What to list; a {@code null} filter is not applied. {@code q} searches the context (see {@link ContextIndex}),
-     * {@code epoch} is the time a book describes.
+     * {@code epoch} is the time a book describes, {@code myReview} is whether the owner wrote a review of it.
      */
     public record Filter(String q, String title, String author, String genre, String series, String place, String event, Integer year,
-                         String status, String format, String language, Range written, Range published, Range epoch,
-                         String sort) {
+                         String status, String format, String language, Boolean myReview, Range written, Range published,
+                         Range epoch, String sort) {
 
         /** No filter at all. */
-        static final Filter NONE = new Filter(null, null, null, null, null, null, null, null, null, null, null, Range.ANY,
-            Range.ANY, Range.ANY, null);
+        static final Filter NONE = new Filter(null, null, null, null, null, null, null, null, null, null, null, null,
+            Range.ANY, Range.ANY, Range.ANY, null);
     }
 
     /**
@@ -80,8 +80,11 @@ public final class Library {
     static final Duration CACHE = Duration.ofSeconds(30);
     /** Everything is read again after this time, in case somebody changed the table past this service. */
     static final Duration FULL_CACHE = Duration.ofMinutes(10);
-    /** Orders of a list; without one the best matches come first when words are searched, else the newest purchases. */
-    static final Set<String> SORTS = Set.of("rating", "bought", "written", "published", "title");
+    /**
+     * Orders of a list; without one the best matches come first when words are searched, else the last written reviews when
+     * only the books with a review of the owner are asked for, else the newest purchases.
+     */
+    static final Set<String> SORTS = Set.of("rating", "bought", "written", "published", "title", "reviewed");
 
     private static final int IMPORT_THREADS = 16;
     /** Fields only the owner sees, even on a public book; {@code my_rating} is for everybody beside the owner's review. */
@@ -397,6 +400,7 @@ public final class Library {
                 || f.format() != null && !f.format().equals(r.view().get("format"))
                 || f.language() != null && !f.language().equalsIgnoreCase(text(r.stored(), "language"))
                 || f.year() != null && !f.year().equals(r.bought())
+                || f.myReview() != null && f.myReview() != (r.stored().get("my_review") != null)
                 || !f.written().overlaps(r.written(), r.written())
                 || !f.published().overlaps(r.published(), r.published())
                 || !describes(r.stored(), f.epoch()) ? TextMatch.NONE : distance(f, r);
@@ -406,14 +410,17 @@ public final class Library {
         // Visitors get this order too, but never the dates behind it (OWNER_ONLY).
         Comparator<Hit> newest = Comparator.comparing(h -> h.row().stored(), NEWEST);
         Comparator<Hit> rating = Comparator.comparingDouble(h -> -h.row().rating());
+        Comparator<Hit> reviewed = Comparator.comparing((Hit h) -> h.row().stored().get("my_review") == null)
+            .thenComparing(h -> text(h.row().stored(), "my_reviewed_at"), Comparator.reverseOrder());
         Comparator<Hit> order = switch (f.sort() == null ? "" : f.sort()) {
             case "rating" -> rating;
             case "bought" -> newest;
             case "written" -> Comparator.comparing(h -> h.row().written(), Comparator.nullsLast(Comparator.reverseOrder()));
             case "published" -> Comparator.comparing(h -> h.row().published(), Comparator.nullsLast(Comparator.reverseOrder()));
             case "title" -> Comparator.comparing(h -> String.join(" ", h.row().titles().getFirst()));
-            default -> f.q() == null ? Comparator.comparingInt(Hit::distance)
-                : Comparator.comparingDouble((Hit h) -> -h.relevance()).thenComparingInt(Hit::distance);
+            case "reviewed" -> reviewed;
+            default -> f.q() == null ? Boolean.TRUE.equals(f.myReview()) ? Comparator.comparingInt(Hit::distance).thenComparing(reviewed)
+                : Comparator.comparingInt(Hit::distance) : Comparator.comparingDouble((Hit h) -> -h.relevance()).thenComparingInt(Hit::distance);
         };
         return order.thenComparing(newest);
     }
