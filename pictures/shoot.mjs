@@ -49,11 +49,11 @@ async function shot(name, {start = 'owner', mail = 'usual', path = '/', as, w = 
 const open = page => page.click('.eyes summary');
 const wide = {w: 1280, h: 800};
 // The lines of an element as they stand on the screen
-const lines = page => page.evaluate(() => Object.fromEntries(['.who', '.behalf b'].map(q => {
+const lines = page => page.evaluate(() => Object.fromEntries(['.who', '.behalf b', '#state a'].map(q => {
   const root = document.querySelector(q);
   if (!root) return [q, null];
   const rows = [];
-  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, n => n.parentElement.closest('.eyes ul') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
   while (walk.nextNode()) for (let i = 0; i < walk.currentNode.length; i++) {
     const range = document.createRange();
     range.setStart(walk.currentNode, i);
@@ -63,7 +63,7 @@ const lines = page => page.evaluate(() => Object.fromEntries(['.who', '.behalf b
     const row = rows.find(x => Math.abs(x.y - (r.top + r.bottom) / 2) < 6) ?? rows[rows.push({y: (r.top + r.bottom) / 2, text: ''}) - 1];
     row.text += walk.currentNode.data[i];
   }
-  return [q, rows.map(x => x.text.trim())];
+  return [q, rows.map(x => x.text.trim()).filter(Boolean)];
 })));
 const all = [];
 for (const w of [411, 360, 320, 768, 1280]) for (const lang of ['ru', 'en']) for (const path of ['/', '/history', '/visits'])
@@ -72,7 +72,7 @@ for (const w of [411, 360, 320, 768, 1280]) for (const lang of ['ru', 'en']) for
 const some = async () => { while (all.length) await all.shift()(); };
 await Promise.all(Array.from({length: 10}, some));
 for (const [name, o] of Object.entries({list: {}, visits: {path: '/visits'}, 'list-ru': {lang: 'ru'}, 'open-ru': {lang: 'ru', act: page => page.click('.eyes summary')}}))
-  await shot('p-' + name, {skin: 'pulp', w: 411, h: 560, ...o});
+  await shot('p-' + name, {skin: 'pulp', w: 396, h: 560, ...o});
 await shot('p-wide', {...wide, act: page => page.click('.eyes summary')});
 await shot('p-tablet', {w: 768, h: 500, lang: 'ru'});
 await shot('p-wide-anna', {...wide, as: 'Anna', h: 500});
