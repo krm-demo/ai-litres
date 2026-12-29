@@ -55,7 +55,7 @@
     const answer = await fetch('/').catch(() => null);
     if (!answer?.ok) return;
     const fresh = new DOMParser().parseFromString(await answer.text(), 'text/html');
-    // In another tab somebody else signed in, or the owner looks with other eyes: then this whole page is out of date.
+    // Another tab changed who looks at the shelf: then this whole page is out of date.
     if (looks(fresh) !== looks(document)) return location.reload();
     const old = new Map(books().map(li => [li.id, li]));
     const list = shelf.querySelector('.shelf');
