@@ -52,6 +52,7 @@ final class ShelfPictureServer {
         t.now = Instant.parse("2026-12-28T21:00:00Z");
         t.get("/download/202", "boris.the.owner@example.com");
         t.now = Instant.parse("2026-12-29T02:00:00Z");
+        String usual = t.config;
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 8090), 0);
         server.createContext("/", x -> {
             try {
@@ -63,9 +64,12 @@ final class ShelfPictureServer {
                 x.getRequestHeaders().forEach((k, v) -> h.put(k.toLowerCase(Locale.ROOT), v.get(0)));
                 String cookies = h.getOrDefault("cookie", "");
                 h.put("x-viewer-ip", "203.0.113.7");
+                boolean shorter = cookies.contains("mail=short");
+                boolean longer = cookies.contains("mail=long");
+                t.config = usual.replace(who[0], shorter ? "b@example.com" : who[0]).replace(who[1], longer ? "anna.with.a.very.long.invented.address@example.com" : who[1]);
                 // The browser has the cookie of the shelf under another name, because this server has no HTTPS.
                 h.put("cookie", cookies.contains("pic=") ? cookies.replace("pic=", "__Host-shelf-session=")
-                    : cookies + "; " + t.session(cookies.contains("start=owner") ? who[0] : who[1]));
+                    : cookies + "; " + t.session(cookies.contains("start=owner") ? shorter ? "b@example.com" : who[0] : longer ? "anna.with.a.very.long.invented.address@example.com" : who[1]));
                 Map<String, String> query = new HashMap<>();
                 if (x.getRequestURI().getQuery() != null) {
                     for (String q : x.getRequestURI().getQuery().split("&")) {
