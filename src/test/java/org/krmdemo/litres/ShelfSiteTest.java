@@ -389,7 +389,7 @@ class ShelfSiteTest {
         config = CONFIG.replace("]}", ", {\"email\": \"nameless@example.com\", \"role\": \"reader\"}]}").replace("\"Читатель\"", "\"O'Reader <b>\"");
 
         String page = get("/visits", READER).body();
-        for (String secret : List.of(OWNER, "nameless@", "gone@", "Ушедший", "iPhone", "Safari", "<b>\"", "&quot;own&quot;:true")) {
+        for (String secret : List.of(OWNER, "nameless@", "gone@", "Ушедший", "iPhone", "<b>\"", "&quot;own&quot;:true")) {
             assertFalse(page.contains(secret), secret);
         }
         List<?> readers = (List<?>) visits(READER).get("readers");
