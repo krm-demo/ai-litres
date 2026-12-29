@@ -50,6 +50,7 @@ const open = page => page.click('.eyes summary');
 const wide = {w: 1280, h: 800};
 // How the top stands: heights, what is seen of the words, whether anything is cut off, covered or sticks out
 const top = page => page.evaluate(() => {
+  if (!document.querySelector('.name')) return {head: document.querySelector('.krm-head').getBoundingClientRect().bottom, h1: document.querySelector('h1').getBoundingClientRect().top};
   const box = q => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
   const range = e => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].filter(x => x.width > 1); };
   const rows = e => new Set(range(e).map(r => Math.round((r.top + r.bottom) / 2 / 5))).size;
@@ -64,6 +65,7 @@ const top = page => page.evaluate(() => {
     const [a, x] = solid[i], [b, y] = solid[j];
     if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 8) bad.push(`over ${a}|${b}`);
   }
+  const out2 = document.querySelector('.ways>a span'); out.exitWord = out2.getBoundingClientRect().width > 2;
   out.bad = bad;
   return out;
 });
@@ -86,6 +88,9 @@ for (const [name, o] of Object.entries(pictures)) {
   await shot('wide-' + name, {...wide, h: 420, ...o});
   await shot('tablet-' + name, {skin: 'scientific', w: 768, h: 420, lang: 'ru', ...o});
 }
+await shot('ru-list', {w: 360, h: 440, lang: 'ru'});
+await shot('reader-list', {start: 'reader', w: 360, h: 440, lang: 'ru'});
+await shot('open-list', {w: 360, h: 440, lang: 'ru', act: open});
 await shot('open', {skin: 'pulp', w: 396, h: 440, path: '/visits', act: open});
 await shot('one', {w: 360, h: 440, lang: 'ru', path: '/history/201'});
 await shot('reader', {start: 'reader', w: 360, h: 440, path: '/visits'});
