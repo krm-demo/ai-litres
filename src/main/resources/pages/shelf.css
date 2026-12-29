@@ -11,11 +11,11 @@
 .behalf{background:#a8430c;color:#fff}
 .behalf>div{display:flex;flex-wrap:wrap;gap:.3rem 1rem;align-items:center;max-width:72rem;margin:0 auto;padding:.5rem 1.25rem;font-size:.9rem;line-height:1.35}
 .behalf b{overflow-wrap:anywhere}
-.behalf span{flex:1 1 18rem}
+.behalf span{flex:1 1 11rem}
 .behalf a{padding:.3rem .8rem;border:1px solid;border-radius:99px;color:inherit;font-weight:600;text-decoration:none}
 .behalf a:hover{background:#fff;color:#a8430c}
 .behalf :focus-visible{outline-color:currentColor}
-@media(max-width:40rem){.behalf>div{padding-inline:1rem}}
+@media(max-width:40rem){.behalf>div{padding-inline:1rem}.behalf b{flex:1 0 100%}}
 /* The top of the list. On a phone one thing stands below another; with more room the address goes beside the heading, and on
    a big screen a grandmother reads in the empty corner: the edge of the search is her floor, and the low things on the right
    leave room for the address above them */

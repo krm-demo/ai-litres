@@ -253,7 +253,8 @@ final class ShelfSite {
             .filter(p -> p.getValue().role() == ShelfConfig.Role.READER)
             .map(p -> Map.of("id", ShelfSession.id(p.getKey(), secrets.get().cookieKey()), "email", p.getKey(),
                 "name", p.getValue().name() == null ? "" : p.getValue().name()))
-            .sorted(Comparator.comparing((Map<String, String> p) -> p.get("name")).thenComparing(p -> p.get("email"))).toList();
+            .sorted(Comparator.comparing((Map<String, String> p) -> p.get(p.get("name").isEmpty() ? "email" : "name"),
+                String.CASE_INSENSITIVE_ORDER)).toList();
         String name = v.as() == null ? null : v.config().name(v.as());
         return new ShelfPages.Viewer(v.email(), v.owner(), readers, v.as() == null ? null : v.session().account().email(),
             name == null ? v.as() : name);
