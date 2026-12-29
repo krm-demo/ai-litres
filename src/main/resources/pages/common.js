@@ -82,9 +82,11 @@ const krm = (() => {
   const time = buildLine?.querySelector('time');
   const at = new Date(time?.dateTime);
   // From the counter that krm-demo.org uses (https://github.com/krm-demo/ai-sites-visits). Not counted here (a local copy),
-  // or blocked by the browser: the line stays without numbers.
-  const visits = visitsLine ? fetch('https://visits.krm-demo.org/stats?days=92', {credentials: 'omit'})
-    .then(r => r.ok ? r.json() : Promise.reject(r.status)).catch(() => null) : Promise.resolve(null);
+  // or blocked by the browser: the line stays without numbers. A page that has numbers of its own brings them along.
+  const own = visitsLine?.dataset.counted;
+  const visits = own || !visitsLine ? Promise.resolve(JSON.parse(own ?? 'null'))
+    : fetch('https://visits.krm-demo.org/stats?days=92', {credentials: 'omit'})
+      .then(r => r.ok ? r.json() : Promise.reject(r.status)).catch(() => null);
   let counted;
 
   const fit = (line, forms) => {

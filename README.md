@@ -318,7 +318,7 @@ A file without a book in the library has no `bookId`, so its downloads are not k
 items are deleted.
 
 The visits are in this table too, one small item for every opening of the list: `bookId` is `#visit`, `downloadedAt` the time, with the
-`email` and the `device` in plain words. The page `/visits` counts them by reader, without those of the owner. It adds what the visit counter
+`email` and the `device` in plain words. The page `/visits` counts them by reader, without those of the owner, and so does the last line of the list for the readers. For the owner it adds what the visit counter
 below knows: the visits from before there were names, the places and the devices.
 
 **Private parts**, never in this repository:
