@@ -71,7 +71,7 @@ Books bought after the last export from litres are missing until the next export
 | 2.15 | Show a photo of the author where a good one exists. An author without one is shown without it | live |
 | 2.16 | Authors are stored in the database, apart from the books. On the site the book is primary and the author secondary | live |
 | 2.17 | One press shows only the books that have the owner's own review, the last written review first, with its date; the next press brings all books back. It works together with the search and the other filters and has an address of its own. Visitors have it too, because these reviews are for everybody (5.4); a book with stars but without a review is not in it | live |
-| 2.18 | The owner's own review can be read in the list, without opening the book: it is open while the switch of 2.17 is on and closed while it is off, and a press on it changes that. What was opened or closed by hand stays so in that browser, apart for both positions of the switch; one press opens or closes all | live |
+| 2.18 | The owner's own review can be read in the list, without opening the book: it is open while the switch of 2.17 is on and closed while it is off, and a press on it changes that. What was opened or closed by hand stays so in that browser, apart for both positions of the switch: the last 20 books, for 90 days, and never sent to the server. One press opens or closes all | live |
 
 The years come from litres and can be wrong: the year written is sometimes that of a later edition, and the year published
 often only repeats it. Known corrections are in [library/original-years.json](library/original-years.json).

@@ -96,6 +96,8 @@ final class Pages {
         }
         vars.put("query", q);
         vars.put("asked", FIELDS.stream().anyMatch(f -> !f.equals("sort") && query.containsKey(f)));
+        // The switch "My reviews" is its own way back.
+        vars.put("clear", FIELDS.stream().anyMatch(f -> !f.equals("my_review") && query.containsKey(f)));
         vars.put("heading", say(switch (query.getOrDefault("sort", "")) {
             case "rating" -> "{{Книги с лучшей оценкой|Best rated books}}";
             case "written" -> "{{Недавно написанные книги|Newest written books}}";
