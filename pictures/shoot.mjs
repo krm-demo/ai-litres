@@ -58,7 +58,6 @@ await Promise.all([
   shot('v-wide-anna', {...wide, path: '/visits', as: 'Anna', full: true, skin: 'dark', act: text}),
   shot('l-anna', {as: 'Anna', act: text, full: true}),
   shot('l-owner', {act: text, pic: false}),
-  shot('l-reader', {start: 'reader', act: text, pic: false}),
 ]);
 await fetch(url + '/empty');
 await Promise.all([
