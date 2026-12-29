@@ -830,6 +830,10 @@ class LibraryApiTest {
         String all = owner("GET", "/", null).body();
         assertFalse(all.contains("checked=") || all.contains("2024-06-15"), all);
 
+        // The switch is its own way back; with anything else there is a link to clear it all.
+        assertFalse(page.contains(">Clear</a>"), page);
+        assertTrue(owner("GET", "/?my_review=true&q=ёжик", null).body().contains(">Clear</a>"));
+
         // The review itself is in the list: open with the switch, closed without; stars alone have nothing to open.
         assertTrue(page.contains("data-reviews=\"on\"") && page.contains("<button type=\"button\" id=\"all-reviews\""), page);
         assertTrue(page.contains("<details class=\"my\" data-id=\"101\" open=\"open\">") && page.contains("<p lang=\"ru\">Кот лучше всех</p>"), page);
