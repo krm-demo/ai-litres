@@ -179,13 +179,15 @@ browser --> CloudFront --> the Lambda ai-litres-bookshelf --> 302 to a link of o
 | `dynamodb:GetItem`, `Scan` | `ai-litres-books` | Titles, authors, covers, and the mark of a sent book |
 | `dynamodb:UpdateItem`, only the attributes `recommended` and `changes` | `ai-litres-books` | The owner recommends a book on the shelf. Nothing else in a book can be changed |
 | `dynamodb:Scan` | `ai-litres-files` | Which books have a file |
-| `dynamodb:Scan`, `Query`, `PutItem`, `DeleteItem` | `ai-litres-bookshelf-downloads` | The history of the downloads. The owner can clear that of a book |
+| `dynamodb:Scan`, `Query`, `PutItem`, `DeleteItem` | `ai-litres-bookshelf-downloads` | The history of the downloads, of which the owner can clear that of a book, and the visits |
 | `s3:GetObject` | `books/*` and `config/bookshelf.json` of `ai-litres-files-<account>` | A link can only do what the one who signed it may do, so the Lambda itself needs this right. The list of people |
 | `ssm:GetParameters` | its two parameters | The client secret of Google and the key of the cookies |
 | `logs:CreateLogStream`, `logs:PutLogEvents` | its own log | Error messages, never an address |
 
 - **The history has the book as the partition key and the time as the sort key.** One book is one `Query`, the last download first. The
   list needs the marks of all books, and the history of the shelf has all of it, so both read the whole table: with a family of readers that stays small.
+- **The visits need no table of their own.** They stand in the table of the downloads under one partition key that no book has, so the visits
+  since a day are one `Query`. A scan for the downloads passes over them: five readers leave far less than a megabyte a year.
 - **The IP address comes from CloudFront.** The Lambda is behind it and would see only its address. A small function in CloudFront writes the
   address of the visitor into the header `x-viewer-ip`, over anything that the browser sent under this name.
 - **The marks are not a field of the book.** Every download would make the public site read all books again. `recommended` is one,

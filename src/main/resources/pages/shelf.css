@@ -110,6 +110,7 @@
 .own .bar i{opacity:.45}
 .bar{display:block}
 .bar i{display:block;height:.55rem;border-radius:3px;background:var(--link)}
+.four{grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))}
 .bar-list{list-style:none;margin:0;padding:0}
 .bar-list li{display:grid;grid-template-columns:minmax(0,9rem) 1fr 2.5rem;gap:.5rem;align-items:center;padding:.12rem 0}
 .bar-list li>:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -63,12 +63,12 @@
       button.type = 'button';
       button.setAttribute('aria-pressed', String(r === only));
       const first = el('td', '', button);
-      if (r.own) first.append(el('small', 'soft', '{{эту строку видите только вы, в суммы она не входит|only you see this line, and no sum includes it}}'));
+      if (r.own) first.append(el('small', 'soft', '{{видно только вам, в суммы не входит|only you see it, not in the sums}}'));
       const last = el('small', 'soft');
       if (r.last) {
         const time = el('time');
         time.dateTime = r.last;
-        last.append('{{последний раз|the last time}}: ', time, r.device ? ` · ${r.device}` : '');
+        last.append('{{последний раз|last visit}}: ', time, r.device ? ` · ${r.device}` : '');
       } else {
         last.append('{{посещений пока нет|no visits yet}}');
       }
