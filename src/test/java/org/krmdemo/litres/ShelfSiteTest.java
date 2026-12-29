@@ -383,7 +383,9 @@ class ShelfSiteTest {
     void theVisitsOfTheOwnerAreForTheOwnerOnly() throws Exception {
         config = CONFIG.replace("]}", ", {\"email\": \"nameless@example.com\", \"role\": \"reader\"}, {\"email\": \"gone@example.com\", \"role\": \"reader\", \"name\": \"Ушедший\"}]}");
         get("/", OWNER);
+        now = now.plusMillis(1);
         get("/", "gone@example.com");
+        now = now.minusMillis(1);
         now = now.plusSeconds(60);
         call("GET", "/", PHONE, session(READER), Map.of());
         config = CONFIG.replace("]}", ", {\"email\": \"nameless@example.com\", \"role\": \"reader\"}]}").replace("\"Читатель\"", "\"O'Reader <b>\"");

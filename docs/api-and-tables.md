@@ -20,7 +20,7 @@ Six tables in the region `us-east-1`. None has a secondary index, streams or an 
 | [`ai-litres-authors`](#ai-litres-authors) | an author | `id` (S) | | 347 | 0.3 MB | no | [`ai-litres`](../infra/library-api.yaml) |
 | [`ai-litres-reviews`](#ai-litres-reviews) | a page of readers' reviews of a book | `id` (S) | `page` (N) | 3,092 | 34 MB | no | [`ai-litres`](../infra/library-api.yaml) |
 | [`ai-litres-files`](#ai-litres-files) | a MOBI file | `sha256` (S) | | 1,741 | 0.6 MB | yes | [`ai-litres-files`](../infra/book-files.yaml) |
-| [`ai-litres-bookshelf-downloads`](#ai-litres-bookshelf-downloads) | a download from the closed shelf | `bookId` (S) | `downloadedAt` (S) | 0 | 0 | no | [`ai-litres-bookshelf`](../infra/bookshelf.yaml) |
+| [`ai-litres-bookshelf-downloads`](#ai-litres-bookshelf-downloads) | a download from the closed shelf, or a visit there | `bookId` (S) | `downloadedAt` (S) | 0 | 0 | no | [`ai-litres-bookshelf`](../infra/bookshelf.yaml) |
 | [`sites-visits`](#sites-visits) | page views, for all sites of krm-demo.org | `pk` (S) | `sk` (S) | 184 | 18 KB | yes | [ai-sites-visits](https://github.com/krm-demo/ai-sites-visits) |
 
 How they belong together, always by the id of the book:
@@ -28,7 +28,7 @@ How they belong together, always by the id of the book:
 ```
 ai-litres-books.id  <--  ai-litres-reviews.id
                     <--  ai-litres-files.litresId
-                    <--  ai-litres-bookshelf-downloads.bookId
+                    <--  ai-litres-bookshelf-downloads.bookId     (not of a visit)
 ai-litres-books.authors[]  <-->  ai-litres-authors.names[]     (the same text, letter by letter)
 ```
 
@@ -148,6 +148,15 @@ The history of the closed shelf. On 27 Dec 2026 it was still empty, so these att
 | `email`, `googleId` | S | always | The Google account of the reader |
 | `ip` | S | when known | The address of the visitor |
 | `userAgent` | S | when known | What the browser says about itself, 500 characters at most |
+
+A visit is an item of the same table, one for every opening of the list. No book has its `bookId`:
+
+| Attribute | Type | Stored | Meaning |
+|---|---|---|---|
+| `bookId` | S | always | `#visit` |
+| `downloadedAt` | S | always | When the list was opened, written like the time of a download |
+| `email` | S | always | The Google account of the reader |
+| `device` | S | when known | The device and the browser in plain words: `iPhone, Safari` |
 
 These are data about people: do not copy them into this repository, an issue or a chat.
 
@@ -325,6 +334,14 @@ The downloads of one book, the last one first:
 ```bash
 aws dynamodb query --table-name ai-litres-bookshelf-downloads --output json --no-scan-index-forward \
   --key-condition-expression 'bookId = :b' --expression-attribute-values '{":b": {"S": "72720973"}}' | plain
+```
+
+The visits of the shelf since a day, the first one first:
+
+```bash
+aws dynamodb query --table-name ai-litres-bookshelf-downloads --output json \
+  --key-condition-expression 'bookId = :v AND downloadedAt >= :d' \
+  --expression-attribute-values '{":v": {"S": "#visit"}, ":d": {"S": "2026-12-29"}}' | plain
 ```
 
 The page views of one day:
