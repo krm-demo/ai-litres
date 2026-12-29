@@ -25,11 +25,12 @@
 .behalf :focus-visible{outline-color:currentColor}
 @media(max-width:40rem){.behalf>div{padding-inline:1rem}.behalf b{flex:1 0 100%}}
 /* The top of the other pages: the ways back on the left, the address on the right, in one line. On a phone in two lines, both
-   full from edge to edge: the shelf and the address, then the other pages and what the address has beside it */
+   full from edge to edge: the shelf and the address, then the other pages and what the address has beside it. Beside the eye the
+   way out is an icon only */
 .path{position:relative;display:flex;flex-wrap:wrap;gap:0 1.5rem;align-items:center;margin-bottom:.75rem}
 .path p,.path p span{display:flex;flex-wrap:wrap;gap:0 1.1rem;margin:0}
 .path .who{margin-left:auto}
-@media(max-width:40rem){.ways>a span{position:absolute;overflow:hidden;width:1px;height:1px;clip-path:inset(50%)}
+@media(max-width:40rem){.who:has(.eyes) .ways>a span{position:absolute;overflow:hidden;width:1px;height:1px;clip-path:inset(50%)}
 .path{gap:.15rem .8rem;margin-bottom:.4rem}.path p,.path .who{display:contents}.path::before{order:1;flex-basis:100%;content:""}.path .name{flex:1 1 0;margin:0;font-size:.85rem}.path p span,.path .ways{order:2}.path .ways{display:flex;flex:1 1 0;justify-content:flex-end;min-width:4.9rem;font-size:.85rem}}
 /* The top of the list. On a phone one thing stands below another; with more room the address goes beside the heading, and on
    a big screen a grandmother reads in the empty corner: the edge of the search is her floor, and the low things on the right
@@ -41,8 +42,8 @@
 [data-skin=dark] .reader{--bloom:#c0777a;--book2:#56779f;--book3:#8792a5;--cat:#76849a;--cat2:#636f81;--chair:#2f5a9c;--cover:#7ba9dd;--deep:#202836;--dress:#7680b0;--fold:#b9c2d1;--gold:#c39c58;--gold2:#aa884d;--gold3:#886d3e;--hair:#cfd7e3;--hair2:#c6cfdc;--leaf:#5d8078;--leaf2:#4e6c65;--paper:#d5dce7;--pot:#7d5f5b;--rose:#b57d85;--rose2:#8d6268;--shawl:#b4bfd0;--skin:#dfbba3;--skin2:#cdac96;--sleeve:#8f97be;--slippers:#b57d85;--tea:#a9743f;--wall:#26324a;--wood:#56627a;--wood2:#454e62}
 [data-skin=scientific] .reader{--bloom:#a5424e;--book2:#a5a19a;--book3:#cdb98f;--cat:#aaa49a;--cat2:#8f8a81;--chair:#7e2a35;--cover:#5b5552;--deep:#403638;--dress:#8b8a86;--fold:#b6b5b3;--gold:#cdb98f;--gold2:#b2a17c;--gold3:#908264;--hair:#f6f5f1;--hair2:#dcdbd8;--leaf:#8d9683;--leaf2:#767e6e;--paper:#ffffff;--pot:#9a8272;--rose:#b9747b;--rose2:#905a60;--shawl:#ece8de;--skin:#efd4c0;--skin2:#dcc3b1;--sleeve:#a09f9c;--slippers:#c9b48c;--tea:#8a5a48;--wall:#ebe7dc;--wood:#8f877b;--wood2:#726c62}
 [data-skin=pulp] .reader{--bloom:#b8382a;--book2:#8b7c58;--book3:#d3a13a;--cat:#c08a4a;--cat2:#a1743e;--chair:#b8382a;--cover:#8c5a34;--deep:#4a3420;--dress:#6f7352;--fold:#bbb2a1;--gold:#d9a940;--gold2:#bd9338;--gold3:#98762d;--hair:#faf3e1;--hair2:#e1d9c7;--leaf:#7d8156;--leaf2:#696c48;--paper:#fbf4e0;--pot:#a4633c;--rose:#cf7a62;--rose2:#a15f4c;--shawl:#f3e6c4;--skin:#ecc8a0;--skin2:#d9b893;--sleeve:#898c71;--slippers:#d3a13a;--tea:#a5512f;--wall:#e0cf9f;--wood:#84683f;--wood2:#6a5332}
-@media(max-width:47.99rem){.welcome .name{flex:1;text-align:left}}
-@media(min-width:48rem){.welcome{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem 1.5rem;align-items:start}.welcome+.find{margin-top:0}.welcome h1{grid-area:1/1;margin:0}.welcome .who{flex-wrap:wrap;grid-area:1/2;z-index:1;max-width:21rem;justify-self:end}.welcome .ways{display:flex}.welcome #state{grid-area:2/1/auto/3;margin-top:0}}
+@media(max-width:47.99rem){.welcome .name{flex:1 1 auto;text-align:left}}
+@media(min-width:48rem){.welcome{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem 1.5rem;align-items:start}.welcome+.find{margin-top:0}.welcome h1{grid-area:1/1;margin:0}.welcome .who{flex-wrap:wrap;grid-area:1/2;z-index:1;max-width:21rem;justify-self:end}.welcome .name{margin:0}.welcome .ways{display:flex}.welcome #state{grid-area:2/1/auto/3;margin-top:0}}
 @media(min-width:74rem){.welcome #state{grid-column:1}.reader{display:block;grid-area:1/2/3;align-self:end;width:32.5rem;height:8.25rem;margin-top:-1rem;pointer-events:none}}
 .shelf .unmarked{font-size:.8rem}
 /* "bookshelf" is a longer name than "books" */
