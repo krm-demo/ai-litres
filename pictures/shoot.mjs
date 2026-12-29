@@ -48,33 +48,46 @@ async function shot(name, {start = 'owner', mail = 'usual', path = '/', as, w = 
 }
 const open = page => page.click('.eyes summary');
 const wide = {w: 1280, h: 800};
-// The lines of an element as they stand on the screen
-const lines = page => page.evaluate(() => Object.fromEntries(['.who', '.behalf b', '#state a'].map(q => {
-  const root = document.querySelector(q);
-  if (!root) return [q, null];
-  const rows = [];
-  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, n => n.parentElement.closest('.eyes ul') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
-  while (walk.nextNode()) for (let i = 0; i < walk.currentNode.length; i++) {
-    const range = document.createRange();
-    range.setStart(walk.currentNode, i);
-    range.setEnd(walk.currentNode, i + 1);
-    const r = range.getClientRects()[0];
-    if (!r || !r.width) continue;
-    const row = rows.find(x => Math.abs(x.y - (r.top + r.bottom) / 2) < 6) ?? rows[rows.push({y: (r.top + r.bottom) / 2, text: ''}) - 1];
-    row.text += walk.currentNode.data[i];
+// How the top stands: heights, what is seen of the words, whether anything is cut off, covered or sticks out
+const top = page => page.evaluate(() => {
+  const box = q => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+  const range = e => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].filter(x => x.width > 1); };
+  const rows = e => new Set(range(e).map(r => Math.round((r.top + r.bottom) / 2 / 5))).size;
+  const bad = [];
+  const out = {head: box('.krm-head')[3], bar: box('.behalf'), name: box('.name'), exit: box('.ways>a'), eye: box('.eyes summary'), h1: box('h1')[1], path: box('.path p>a'), more: box('.path p>span')};
+  out.nameRows = rows(document.querySelector('.name'));
+  const word = document.querySelector('.eyes summary span');
+  if (word) { const r = word.getBoundingClientRect(), s = document.querySelector('.eyes summary').getBoundingClientRect(); out.word = r.top < s.bottom - 3; if (out.word && (r.bottom > s.bottom || r.left < s.left || r.right > s.right + 1)) bad.push('word cut'); }
+  const solid = [...document.querySelectorAll('.name, .ways>a, .eyes summary, .path p>a, .path p>span a')].map(e => [e.className || e.textContent.trim(), e.getBoundingClientRect()]);
+  for (const [n, r] of solid) if (r.left < 0 || r.right > innerWidth) bad.push('out ' + n);
+  for (let i = 0; i < solid.length; i++) for (let j = i + 1; j < solid.length; j++) {
+    const [a, x] = solid[i], [b, y] = solid[j];
+    if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 8) bad.push(`over ${a}|${b}`);
   }
-  return [q, rows.map(x => x.text.trim()).filter(Boolean)];
-})));
+  out.bad = bad;
+  return out;
+});
+const pictures = {list: {}, history: {path: '/history'}, visits: {path: '/visits'}};
+if (process.env.TAG) {
+  for (const [name, o] of Object.entries(pictures)) await shot(process.env.TAG + '-' + name, {skin: 'pulp', w: 396, h: 440, act: top, ...o});
+  await b.close();
+  process.exit();
+}
 const all = [];
-for (const w of [411, 360, 320, 768, 1280]) for (const lang of ['ru', 'en']) for (const path of ['/', '/history', '/visits'])
-  for (const who of [{}, {mail: 'short'}, {as: 'Anna'}, {start: 'reader'}, {start: 'reader', mail: 'long'}])
-    all.push(() => shot(['m', w, lang, path, who.start ?? 'owner', who.mail ?? '', who.as ?? ''].join(':'), {...who, w, lang, path, skin: 'pulp', pic: false, quick: true, act: lines}));
+for (const skin of ['light', 'dark', 'scientific', 'pulp']) for (const w of [411, 396, 360, 320, 700, 768, 1280]) for (const lang of ['ru', 'en']) for (const path of ['/', '/history', '/history/101', '/visits'])
+  for (const who of [{}, {mail: 'short'}, {mail: 'long'}, {as: 'Anna'}, {start: 'reader'}, {start: 'reader', mail: 'long'}])
+    if (skin === 'light' || skin === 'pulp' || w < 400) all.push(() => shot(['m', w, lang, skin, path, who.start ?? 'owner', who.mail ?? '', who.as ?? ''].join(':'), {...who, w, lang, path, skin, pic: false, quick: true, act: top}));
 const some = async () => { while (all.length) await all.shift()(); };
-await Promise.all(Array.from({length: 10}, some));
-for (const [name, o] of Object.entries({list: {}, visits: {path: '/visits'}, 'list-ru': {lang: 'ru'}, 'open-ru': {lang: 'ru', act: page => page.click('.eyes summary')}}))
-  await shot('p-' + name, {skin: 'pulp', w: 396, h: 560, ...o});
-await shot('p-wide', {...wide, act: page => page.click('.eyes summary')});
-await shot('p-tablet', {w: 768, h: 500, lang: 'ru'});
-await shot('p-wide-anna', {...wide, as: 'Anna', h: 500});
-await shot('p-reader-long', {start: 'reader', mail: 'long', w: 320, h: 500});
+await Promise.all(Array.from({length: 12}, some));
+for (const [name, o] of Object.entries(pictures)) {
+  await shot('after-' + name, {skin: 'pulp', w: 396, h: 440, act: top, ...o});
+  await shot('ru320-' + name, {w: 320, h: 440, lang: 'ru', ...o});
+  await shot('anna-' + name, {skin: 'dark', w: 360, h: 440, as: 'Anna', ...o});
+  await shot('wide-' + name, {...wide, h: 420, ...o});
+  await shot('tablet-' + name, {skin: 'scientific', w: 768, h: 420, lang: 'ru', ...o});
+}
+await shot('open', {skin: 'pulp', w: 396, h: 440, path: '/visits', act: open});
+await shot('one', {w: 360, h: 440, lang: 'ru', path: '/history/101'});
+await shot('reader', {start: 'reader', w: 360, h: 440, path: '/visits'});
+await shot('long', {start: 'reader', mail: 'long', w: 320, h: 440, path: '/visits'});
 await b.close();

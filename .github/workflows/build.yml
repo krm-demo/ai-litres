@@ -17,3 +17,8 @@ jobs:
           (cd pictures && npm install --no-save --silent puppeteer-core)
           for i in $(seq 60); do curl -sf -o /dev/null http://localhost:8090/ && break; sleep 1; done
           (cd pictures && node shoot.mjs) || { tail -40 server.log; exit 1; }
+          kill %1; sleep 1
+          git fetch -q --depth 1 origin main && git checkout -q FETCH_HEAD -- src/main/resources/pages && cp -r src/main/resources/pages target/classes/
+          java -cp "target/test-classes:target/classes:$(cat target/classpath.txt)" org.krmdemo.litres.ShelfPictureServer >server2.log 2>&1 &
+          for i in $(seq 60); do curl -sf -o /dev/null http://localhost:8090/ && break; sleep 1; done
+          (cd pictures && TAG=before node shoot.mjs) || { tail -40 server2.log; exit 1; }
