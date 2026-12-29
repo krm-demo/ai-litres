@@ -734,7 +734,7 @@ class ShelfSiteTest {
         assertTrue(russian.contains("<html lang=\"ru\">") && russian.contains(">Выйти</a>") && russian.contains(">Книги</a>"));
         String english = call("GET", "/", COMPUTER, owner + "; lang=en", Map.of()).body();
         assertTrue(english.contains("<html lang=\"en\">") && english.contains(">Sign out</a>") && english.contains(">Books</a>"));
-        assertEquals("1 book to download Last download: Читатель, Dec 27, 2026, 7:00 AM · All downloads", state(english));
+        assertEquals("1 book to download Last download: Читатель, Dec 27, 2026, 7:00 AM All downloads", state(english));
         assertTrue(call("GET", "/history", COMPUTER, owner + "; lang=en", Map.of()).body()
             .contains("All on the shelf: 3 · recommended: 3 · sent by email: 1, the last one on Feb 3, 2021"));
         assertTrue(line(english, "101").contains(">Download again<") && line(english, "101").contains("Sent by email Feb 3, 2021"));
@@ -949,7 +949,7 @@ class ShelfSiteTest {
         assertEquals(2, one.split("<time ", -1).length - 1);
         String list = get("/", READER).body();
         assertTrue(line(list, "102").contains("href=\"/history/102\""));
-        assertEquals("0 книг ждут скачивания Последнее скачивание: 27.12.2026, 07:03 · Все скачивания", state(list));
+        assertEquals("0 книг ждут скачивания Последнее скачивание: 27.12.2026, 07:03 Все скачивания", state(list));
         for (String page : List.of(all, one, list)) {
             assertTrue(page.contains("<a href=\"/history\"><svg ") && page.contains("</svg>Скачивания</a>"));
             for (String secret : List.of("Тайная", OWNER, "203.0.113.7", "id-of-", "Mozilla", "iPhone", "/clear/", "class=\"change\"")) {
@@ -989,7 +989,7 @@ class ShelfSiteTest {
     @Test
     void theTopSaysHowManyBooksWaitAndWhoDownloadedLast() {
         String page = get("/", READER).body();
-        assertEquals("1 книга ждёт скачивания Остальные отправлены по почте, последняя 03.02.2021 · Все скачивания", state(page));
+        assertEquals("1 книга ждёт скачивания Остальные отправлены по почте, последняя 03.02.2021 Все скачивания", state(page));
         assertTrue(get("/history", READER).body().contains("С полки ещё ничего не скачивали"));
         // From a phone there is no mark, so the book still waits.
         call("GET", "/download/102", PHONE, session(READER), Map.of());
@@ -997,17 +997,17 @@ class ShelfSiteTest {
 
         get("/download/102", READER);
         page = get("/", READER).body();
-        assertEquals("0 книг ждут скачивания Последнее скачивание: Читатель (я), 27.12.2026, 07:00 · Все скачивания", state(page));
+        assertEquals("0 книг ждут скачивания Последнее скачивание: Читатель (я), 27.12.2026, 07:00 Все скачивания", state(page));
         assertTrue(page.contains("class=\"zero\""));
 
         now = now.plus(Duration.ofDays(1));
         page = get("/", READER).body();
-        assertEquals("✓ Всё рекомендованное уже скачано, приятного чтения! Последнее скачивание: Читатель (я), 27.12.2026, 07:00 · Все скачивания", state(page));
+        assertEquals("✓ Всё рекомендованное уже скачано, приятного чтения! Последнее скачивание: Читатель (я), 27.12.2026, 07:00 Все скачивания", state(page));
         assertTrue(page.contains("class=\"calm\""));
 
         // The history is cleared: nobody is named, and the book waits again.
         assertEquals(204, call("POST", "/clear/102", COMPUTER, session(OWNER), Map.of("origin", SITE)).status());
-        assertEquals("1 книга ждёт скачивания Остальные отправлены по почте, последняя 03.02.2021 · Все скачивания", state(get("/", READER).body()));
+        assertEquals("1 книга ждёт скачивания Остальные отправлены по почте, последняя 03.02.2021 Все скачивания", state(get("/", READER).body()));
 
         // A new book ends the calm.
         table.store.merge(Map.of("id", "102", "sent", List.of(Map.of("to", "somebody", "date", "2026-12-20"))));

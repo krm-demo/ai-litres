@@ -77,8 +77,8 @@
 #state{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 .8rem;align-items:center;margin:.75rem 0 1rem}
 #state b{grid-row:1/3;min-width:3.3rem;padding:.3rem .6rem;border-radius:11px;background:var(--button);color:var(--button-ink);font:700 2.3rem/1.1 var(--head);text-align:center}
 #state p{align-self:end;margin:0;font:700 1.15rem/1.2 var(--head)}
-#state a{align-self:start;padding:.2rem 0;color:var(--soft);font-size:.85rem;text-decoration:none}
-#state a span{color:var(--link);text-decoration:underline}
+#state a{display:flex;flex-wrap:wrap;gap:0 .7rem;align-self:start;padding:.2rem 0;color:var(--soft);font-size:.85rem;text-decoration:none}
+#state .go{color:var(--link);text-decoration:underline;white-space:nowrap}
 #state.zero b{background:var(--mark);color:var(--ink)}
 #state.calm b{background:#1e7b3a;color:#fff}
 #state.calm p{font-size:1.05rem}
