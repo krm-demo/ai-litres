@@ -63,7 +63,7 @@
 <dialog id="past" aria-label="{{Скачивания книги|Downloads of a book}}"><div><button type="button" class="close" aria-label="{{Закрыть|Close}}">✕</button><div></div></div></dialog>
 <footer>
 <p class="tip-line"><a href="https://krm-demo.org/tips.{{ru|en}}.html?from=bookshelf" target="_blank" rel="noopener noreferrer">{{Понравилась полка? Забашлять её автору|Like the shelf? Tip its author}} →</a></p>
-<p class="visits" id="visits"><a href="/visits">{{Посещения полки|Shelf visits}}</a></p>
+<p class="visits" id="visits" th:attr="data-counted=${counted}"><a href="/visits">{{Посещения полки|Shelf visits}}</a></p>
 <p id="build"><a href="https://books.krm-demo.org/docs">API</a> · <a href="https://github.com/krm-demo/ai-litres" target="_blank" rel="noopener noreferrer">GitHub</a><!--BUILD--></p>
 </footer>
 <script src="https://visits.krm-demo.org/visits.js" defer th:unless="${owner or as != null}"></script>
