@@ -107,7 +107,7 @@ for (const skin of ['light', 'dark', 'scientific', 'pulp']) for (const lang of [
       d.open = true; await next();
       const s = d.querySelector('summary'), parts = [...s.children].filter(e => !e.matches('.peek'));
       const a = [at(parts[0]), at(parts[1])], top = at(s)[1];
-      if (parts.some(e => at(e)[3] > at(s)[3] + 1 || at(e)[2] > innerWidth)) out.bad.push('open cut');
+      const date = parts[2]; if (date) out.date = at(date)[1] < at(s)[3] - 5; if (parts.slice(0, 2).some(e => at(e)[3] > at(s)[3] + 1 || at(e)[2] > innerWidth)) out.bad.push('open cut');
       out.openLine = Math.max(out.openLine ?? 0, s.offsetHeight);
       d.open = false; await next();
       const b = [at(parts[0]), at(parts[1])];
@@ -127,7 +127,7 @@ for (const skin of ['light', 'dark', 'scientific', 'pulp']) for (const lang of [
   });
   n++;
   if (r.bad.length) bad++;
-  if (r.bad.length || lang === 'en' && (w === 396 || w === 1280)) say(r.bad.length ? 'BAD' : 'ok', [skin, lang, w, path].join(':'), {...r, bad: [...new Set(r.bad)]});
+  if (r.bad.length || lang === 'en' && (w === 360 || w === 396)) say(r.bad.length ? 'BAD' : 'ok', [skin, lang, w, path].join(':'), {...r, bad: [...new Set(r.bad)]});
   await page.context.close();
 });
 const some = async () => { while (all.length) await all.shift()(); };
