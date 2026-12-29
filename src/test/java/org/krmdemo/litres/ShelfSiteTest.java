@@ -368,7 +368,7 @@ class ShelfSiteTest {
             assertEquals(expected.replaceAll("\\s+", " "),
                 seen.body().replaceFirst("(?s)<div class=\"behalf\".*?</div></div>", "").replace("Читатель (я от имени)", "Читатель (я)").replaceAll("\\s+", " "), path);
         }
-        assertTrue(get("/", OWNER).body().contains("<span>" + OWNER + "</span> (я) · "));
+        assertTrue(get("/", OWNER).body().contains("<span>" + OWNER + "</span> (я)</span><span class=\"ways\"><details class=\"eyes\">"));
         assertTrue(call("GET", "/visits", COMPUTER, as + "; lang=en", Map.of()).body().contains(OWNER + " (me on behalf of Читатель)</b>"));
     }
 
@@ -506,7 +506,7 @@ class ShelfSiteTest {
         // An owner who is a reader now sees what is theirs, and an owner who is off the list sees nothing.
         config = CONFIG.replace("\"role\": \"owner\"", "\"role\": \"reader\"");
         page = call("GET", "/", COMPUTER, as, Map.of()).body();
-        assertTrue(page.contains("<span>" + OWNER + "</span> · <a"));
+        assertTrue(page.contains("<span>" + OWNER + "</span></span><span class=\"ways\"><a href=\"/logout\">"));
         assertFalse(page.contains("class=\"behalf\"") || page.contains("Тайная книга"));
         config = NOBODY;
         assertEquals(401, call("GET", "/", COMPUTER, as, Map.of()).status());

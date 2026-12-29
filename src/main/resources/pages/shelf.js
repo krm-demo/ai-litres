@@ -48,7 +48,7 @@
     state.querySelector('p').textContent = form + ' {{скачивания|to download}}';
   };
 
-  const looks = page => [...page.querySelectorAll('.behalf b, .who > span')].map(e => e.textContent).join(' ');
+  const looks = page => [...page.querySelectorAll('.behalf b, .who .name')].map(e => e.textContent).join(' ');
 
   /** Asks the server how the shelf is now. A book keeps its element with the cover, so nothing blinks. */
   const refresh = async () => {

@@ -1,10 +1,13 @@
 /* The closed shelf: who is signed in */
-.who{position:relative;margin:0;text-align:right;font-size:.85rem;overflow-wrap:anywhere}
+/* The address and the links: beside each other, or on a narrow screen one below the other. No dot between them, it would hang at the end of a line */
+.who{position:relative;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.1rem .9rem;margin:0;text-align:right;font-size:.85rem}
+.name{min-width:0;overflow-wrap:anywhere}
+.ways{white-space:nowrap}
 /* Only for the owner: on whose behalf to look, and, as long as it lasts, a bar in the same loud color in every skin */
 .eyes{display:inline-block}
 .eyes summary{list-style:none;color:var(--link);text-decoration:underline;cursor:pointer}
 .eyes summary::-webkit-details-marker{display:none}
-.eyes ul{position:absolute;z-index:4;top:100%;right:0;min-width:13rem;max-width:100%;margin:.25rem 0 0;padding:.3rem;list-style:none;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0003}
+.eyes ul{position:absolute;z-index:4;top:100%;right:0;min-width:13rem;max-width:100%;margin:.25rem 0 0;padding:.3rem;list-style:none;text-align:left;white-space:normal;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0003}
 .eyes a{display:block;padding:.45rem .7rem;border-radius:6px;color:var(--ink);font-size:1rem;text-decoration:none}
 .eyes a:hover{background:var(--mark)}
 .eyes small{display:block}
