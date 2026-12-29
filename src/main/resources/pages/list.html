@@ -23,7 +23,7 @@
   <div class="tools">
   <div class="toggles"><label><input type="checkbox" name="my_review" value="true" th:checked="${query.my_review == 'true'}"> {{Мои отзывы|My reviews}}</label></div>
   <details class="more" th:open="${filtered}">
-    <summary>{{Фильтры и порядок|Filters and order}}</summary>
+    <summary>{{Фильтры|Filters}}<span class="more-words"> {{и порядок|and order}}</span></summary>
     <div class="fields">
       <label>{{Название|Title}} <input name="title" th:value="${query.title}"></label>
       <label>{{Автор|Author}} <input name="author" list="authors" th:value="${query.author}"></label>

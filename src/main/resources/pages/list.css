@@ -42,3 +42,5 @@
 .my a:hover{color:var(--link)}
 .my .stars{font-size:1.05rem}
 .my .soft{font-size:.85rem}
+/* on a narrow phone the switch and the filters, and the stars and the date, share a line */
+@media(max-width:24rem){.more-words{display:none}.my:has(.soft):has(.stars) a>:first-child{position:absolute;clip-path:inset(50%)}}
