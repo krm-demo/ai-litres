@@ -33,13 +33,14 @@ const say = (...a) => console.log('INFO', ...a.map(x => typeof x === 'string' ? 
 const press = async page => { await page.click('.toggles label'); await sleep(600); };
 
 // ---- how it works
-{
+async function flow() {
   const page = await open({});
   say('start', await state(page));
   await press(page); say('on', await state(page));
   await press(page); say('off', await state(page));
   await page.goBack(); await sleep(500); say('back', await state(page));
   await page.type('#q', 'teapots'); await sleep(900); say('and words', await state(page));
+  await page.keyboard.press('Escape');
   await press(page); say('words without the switch', await state(page));
   await page.goBack(); await sleep(500); say('back', await state(page));
   await page.goto(url + '/?my_review=true', {waitUntil: 'load'});
@@ -53,9 +54,23 @@ const press = async page => { await page.click('.toggles label'); await sleep(60
   await page.focus('[name=my_review]'); await page.keyboard.press('Space'); await sleep(600); say('keyboard', await state(page));
   say('problems', page.problems);
 }
+// ---- pictures
+async function pictures() {
+for (const [name, o] of Object.entries({phone: {w: 396, h: 780, skin: 'pulp'}, wide: {w: 1280, h: 760, skin: 'pulp'}, ru: {w: 360, h: 780, lang: 'ru'}, dark: {w: 360, h: 780, skin: 'dark'}, sci: {w: 320, h: 700, skin: 'scientific', lang: 'ru'}})) {
+  const page = await open(o);
+  await sleep(500);
+  await picture(name + '-off', page);
+  await press(page);
+  await page.evaluate(() => document.activeElement.blur());
+  await picture(name + '-on', page);
+  if (name === 'phone') { await page.click('.tools summary'); await sleep(300); await picture(name + '-open', page); }
+  say(name, page.problems);
+}
+}
 // ---- how it stands
 let n = 0, bad = 0;
-for (const skin of ['light', 'dark', 'scientific', 'pulp']) for (const lang of ['ru', 'en']) for (const w of [320, 344, 360, 396, 412, 768, 1280]) {
+const all = [];
+for (const skin of ['light', 'dark', 'scientific', 'pulp']) for (const lang of ['ru', 'en']) for (const w of [320, 344, 360, 396, 412, 768, 1280]) all.push(async () => {
   const page = await open({path: '/?my_review=true', w, skin, lang});
   for (const unfolded of [false, true]) {
     if (unfolded) await page.click('.tools summary');
@@ -72,17 +87,8 @@ for (const skin of ['light', 'dark', 'scientific', 'pulp']) for (const lang of [
     if (wrong || skin === 'pulp' || w === 320) say(wrong ? 'BAD' : 'ok', [skin, lang, w, unfolded].join(':'), r);
   }
   await page.browserContext().close();
-}
+});
+const some = async () => { while (all.length) await all.shift()(); };
+await Promise.all([flow(), pictures(), ...Array.from({length: 6}, some)]);
 say('checked', n, 'bad', bad);
-// ---- pictures
-for (const [name, o] of Object.entries({phone: {w: 396, h: 780, skin: 'pulp'}, wide: {w: 1280, h: 760, skin: 'pulp'}, ru: {w: 360, h: 780, lang: 'ru'}, dark: {w: 360, h: 780, skin: 'dark'}, sci: {w: 320, h: 700, skin: 'scientific', lang: 'ru'}})) {
-  const page = await open(o);
-  await sleep(500);
-  await picture(name + '-off', page);
-  await press(page);
-  await page.evaluate(() => document.activeElement.blur());
-  await picture(name + '-on', page);
-  if (name === 'phone') { await page.click('.tools summary'); await sleep(300); await picture(name + '-open', page); }
-  say(name, page.problems);
-}
 await b.close();
