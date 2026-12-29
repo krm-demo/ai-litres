@@ -54,8 +54,9 @@
       // The click comes before the change.
       const now = !review.open;
       const {all, taps} = state(mode(review));
+      // The choice for all lives as long as its last exception, which would mean the opposite without it.
       const others = taps.filter(([id]) => id !== review.dataset.id);
-      keep(mode(review), all, now === all[0] ? others : [...others, [review.dataset.id, today()]]);
+      keep(mode(review), [all[0], today()], now === all[0] ? others : [...others, [review.dataset.id, today()]]);
     }
     const all = e.target.closest('#all-reviews');
     if (all) {
