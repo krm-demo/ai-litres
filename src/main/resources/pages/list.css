@@ -43,7 +43,7 @@
 #all-reviews svg{width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #all-reviews.closes .apart,#all-reviews:not(.closes) .together{display:none}
 /* a book that the owner rated or reviewed. A closed review is one quiet line: a thin strip, and the beginning of the text that
-   fades out where more is hidden; what has no room in the line falls out of it. An open one has a thick strip and a ground,
+   fades out where more is hidden. What has no room in the line falls out of it, from its end. An open one has a thick strip and a ground,
    and the text at its full size. The words and the stars stay in their places. */
 .books .my{max-width:45rem;margin:.3rem 0;border-left:2px solid var(--line);padding-left:3px}
 .my summary,.my a{display:flex;flex-wrap:wrap;gap:0 .5rem;align-items:center;height:1.6rem;overflow:hidden;padding:0 .6rem;color:var(--soft);font-size:.9rem;font-weight:600;line-height:1.6rem;text-decoration:none}
@@ -51,12 +51,12 @@
 .my summary::-webkit-details-marker{display:none}
 .my .stars{font-size:1.05rem}
 .my .soft,.peek{font-size:.85rem;font-weight:400}
-.peek{flex:1 1 4.5rem;min-width:0;height:1.6rem;overflow:hidden;word-break:break-all}
+.peek{flex:1 1 3rem;margin-right:-.6rem;min-width:0;height:1.6rem;overflow:hidden;word-break:break-all}
 .peek>span{display:block;position:relative}
 .peek>span::after{content:"";position:absolute;top:0;right:0;width:min(6rem,60%);height:clamp(0px,(100% - 1.6rem)*999,1.6rem);background:linear-gradient(to right,transparent,var(--bg))}
 .my:not([open])>summary:hover,.my a:hover{color:var(--link)}
 .books .my[open]{width:fit-content;border-left:5px solid var(--link);padding-left:0;background:var(--mark)}
-.my[open] summary{height:auto;color:var(--ink)}
+.my[open] summary{color:var(--ink)}
 .my[open] .peek{display:none}
 .my>p{padding:0 .6rem .5rem;white-space:pre-line;overflow-wrap:anywhere}
 @media(max-width:40rem){.my:not([open]) .soft{display:none}}
