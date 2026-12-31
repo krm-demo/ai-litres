@@ -97,7 +97,8 @@ in the templates in both, as `{{Найти|Find}}`, while titles, descriptions a
 text about an author start in that language and have `EN` and `RU` of their own, which change only that text and are not kept.
 
 The tip link leads to the tips page of krm-demo.org and is the only link that names the page it stands on (`referrerpolicy`), so
-that the tips page can lead back to it.
+that the tips page can lead back to it. Beside it stands the link "About me" to the author's page there: the rule of krm-demo.org is
+that the two always go together.
 
 The last line leads to the API reference and to this repository, and says which build made the page and when: the number of the
 run of [build.yml](.github/workflows/build.yml), as a link to that run, and the time. A program that was built by hand names no
