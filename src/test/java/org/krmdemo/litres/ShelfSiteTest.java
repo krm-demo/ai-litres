@@ -681,6 +681,7 @@ class ShelfSiteTest {
         assertTrue(get("/", READER).body().contains(counter));
         assertTrue(get("/", READER).headers().get("content-security-policy").contains("; connect-src 'self' https://visits.krm-demo.org; "));
         assertTrue(get("/", READER).body().contains("<a href=\"https://krm-demo.org/tips.ru.html?from=bookshelf\" target=\"_blank\""));
+        assertTrue(get("/", READER).body().contains("<a class=\"me\" href=\"https://krm-demo.org/resume.ru.html\" target=\"_blank\""));
         for (Response r : List.of(get("/history", READER), get("/history/101", OWNER), get("/visits", READER), get("/download/999", READER), call("GET", "/", COMPUTER, null, Map.of()))) {
             assertFalse(r.body().contains("visits.js") || r.body().contains("id=\"visits\""));
         }
