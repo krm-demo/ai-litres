@@ -23,6 +23,8 @@ name no machine and no cluster.
 On Google Cloud it would stay that way: Cloud Run, Firestore and Cloud Storage are [serverless](https://cloud.google.com/serverless) too. The load balancer is also a service without a
 machine to look after, only it is paid by the hour, also when nobody comes.
 
+What both clouds offer when a whole region fails is on [a page of its own](regions.md).
+
 ## The data and the files
 
 The library needs little from its database: read one item, read all of them, add one that isn't there yet, change a few fields, count up, delete, and take the
