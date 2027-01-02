@@ -10,7 +10,7 @@ One AWS Lambda (Java 21) over three DynamoDB tables answers in three ways:
 - **HTML pages** for people, made with [th-tool](https://github.com/krm-demo/core-utils)
 - **MCP server** for AI assistants such as Claude, ChatGPT and Gemini: [below](#ai-assistants)
 
-It runs at https://books.krm-demo.org.
+It runs at https://books.krm-demo.org, and it is serverless: Lambda, DynamoDB, S3 and CloudFront are services of AWS, so there is no server or cluster to look after.
 
 The architecture, privacy rules and stages are in [PROJECT.md](PROJECT.md).
 The DynamoDB tables with all attributes, and commands for the Terminal, are in [docs/api-and-tables.md](docs/api-and-tables.md).
