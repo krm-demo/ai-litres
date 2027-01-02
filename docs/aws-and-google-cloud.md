@@ -2,7 +2,7 @@
 
 [← README](../README.md)
 
-The library runs on AWS. Could it run on Google Cloud? Yes, and most of it would hardly notice. The difference is at the front door.
+The library runs on AWS, without a server of its own. Could it run on Google Cloud? Yes, and most of it would hardly notice. The difference is at the front door.
 This is a comparison, checked in the documentation of both on January 2, 2027. Nothing of it is built.
 
 ## The short answer
@@ -13,6 +13,15 @@ This is a comparison, checked in the documentation of both on January 2, 2027. N
 | Files | S3 | [Cloud Storage](https://cloud.google.com/storage/docs) | easy: the same names, the same kind of access |
 | Code | Lambda with SnapStart | [Cloud Run](https://cloud.google.com/run/docs) | easy to move, slower to wake up |
 | Front door | CloudFront, one service | a load balancer, Cloud CDN, Cloud Armor and Service Extensions | possible, but more parts and a price by the hour |
+
+## Serverless, here and there
+
+The library has no server, no virtual machine and no cluster that somebody has to start, patch or watch. Lambda runs the code when a request comes, DynamoDB keeps the
+books and is paid by the request, S3 keeps the files, and CloudFront stands in front: AWS gives all of it as a service. The templates in [infra/](../infra)
+name no machine and no cluster.
+
+On Google Cloud it would stay that way: Cloud Run, Firestore and Cloud Storage are [serverless](https://cloud.google.com/serverless) too. The load balancer is also a service without a
+machine to look after, only it is paid by the hour, also when nobody comes.
 
 ## The data and the files
 
