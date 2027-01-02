@@ -18,7 +18,7 @@ This is a comparison, checked in the documentation of both on January 2, 2027. N
 
 The library has no server, no virtual machine and no cluster that somebody has to start, patch or watch. Lambda runs the code when a request comes, DynamoDB keeps the
 books and is paid by the request, S3 keeps the files, and CloudFront stands in front: AWS gives all of it as a service. The templates in [infra/](../infra)
-name nothing else.
+name no machine and no cluster.
 
 On Google Cloud it would stay that way: Cloud Run, Firestore and Cloud Storage are [serverless](https://cloud.google.com/serverless) too. The load balancer is also a service without a
 machine to look after, only it is paid by the hour, also when nobody comes.
