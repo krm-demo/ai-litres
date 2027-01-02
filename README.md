@@ -16,6 +16,7 @@ The architecture, privacy rules and stages are in [PROJECT.md](PROJECT.md).
 The DynamoDB tables with all attributes, and commands for the Terminal, are in [docs/api-and-tables.md](docs/api-and-tables.md).
 How the search finds a book while you type, and how fast, is in [docs/search.md](docs/search.md).
 What the library would look like on Google Cloud is in [docs/aws-and-google-cloud.md](docs/aws-and-google-cloud.md).
+What it would take to survive the failure of a whole AWS region, with DynamoDB global tables, is in [docs/regions.md](docs/regions.md).
 
 The service stores only facts about books (title, author, dates, reading status). It never shares book files ([the owner's own](#the-book-files) are kept apart from it), and it never needs Litres credentials. The people on a private list take files from a separate [closed shelf](#the-closed-shelf).
 
